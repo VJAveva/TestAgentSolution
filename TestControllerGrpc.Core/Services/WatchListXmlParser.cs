@@ -61,6 +61,7 @@ public static class WatchListXmlParser
                 BuildBasePath = Attr(wiEl, "BuildBasePath"),
                 XmlSourceElement = new XElement(wiEl),
             }, wiEl);
+            ReadPatch(wi, wiEl);
             foreach (var evEl in wiEl.Elements("Event"))
             {
                 wi.Events.Add(ReadSkip(new EventConfig
@@ -89,6 +90,7 @@ public static class WatchListXmlParser
                         Tag = Attr(el, "Tag"),
                         ExecutionType = ParseExecMode(Attr(el, "ExecutionType")),
                         FailAndContinue = AttrBool(el, "FailAndContinue"),
+                        RunWhen = Attr(el, "RunWhen"),
                         Children = ParseChildren(el),
                     }, el));
                     break;
@@ -138,6 +140,7 @@ public static class WatchListXmlParser
                     list.Add(new RefConfig
                     {
                         TemplateID = Attr(el, "TemplateID"),
+                        RunWhen = Attr(el, "RunWhen"),
                     });
                     break;
             }
@@ -228,6 +231,7 @@ public static class WatchListXmlParser
             AddIfNotEmpty(wiEl, "DropLocationField", wi.DropLocationField);
             AddIfNotEmpty(wiEl, "BuildBasePath", wi.BuildBasePath);
             WriteSkip(wiEl, wi);
+            WritePatch(wiEl, wi);
 
             foreach (var ev in wi.Events)
             {
@@ -271,6 +275,7 @@ public static class WatchListXmlParser
                         new XAttribute("Tag", ag.Tag),
                         new XAttribute("ExecutionType", ag.ExecutionType.ToString()));
                     if (ag.FailAndContinue) agEl.Add(new XAttribute("FailAndContinue", "true"));
+                    AddIfNotEmpty(agEl, "RunWhen", ag.RunWhen);
                     WriteSkip(agEl, ag);
                     WriteChildren(agEl, ag.Children);
                     parent.Add(agEl);
@@ -320,8 +325,9 @@ public static class WatchListXmlParser
                     break;
 
                 case RefConfig r:
-                    parent.Add(new XElement("Ref",
-                        new XAttribute("TemplateID", r.TemplateID)));
+                    var refEl = new XElement("Ref", new XAttribute("TemplateID", r.TemplateID));
+                    AddIfNotEmpty(refEl, "RunWhen", r.RunWhen);
+                    parent.Add(refEl);
                     break;
             }
         }
@@ -345,6 +351,7 @@ public static class WatchListXmlParser
         AddIfNotEmpty(wiEl, "DropLocationField", wi.DropLocationField);
         AddIfNotEmpty(wiEl, "BuildBasePath", wi.BuildBasePath);
         WriteSkip(wiEl, wi);
+        WritePatch(wiEl, wi);
 
         foreach (var ev in wi.Events)
         {
@@ -375,6 +382,7 @@ public static class WatchListXmlParser
             BuildBasePath = Attr(wiEl, "BuildBasePath"),
             XmlSourceElement = new XElement(wiEl),
         }, wiEl);
+        ReadPatch(wi, wiEl);
         foreach (var evEl in wiEl.Elements("Event"))
         {
             wi.Events.Add(ReadSkip(new EventConfig
@@ -442,6 +450,7 @@ public static class WatchListXmlParser
             AddIfNotEmpty(wiEl, "DropLocationField", wi.DropLocationField);
             AddIfNotEmpty(wiEl, "BuildBasePath", wi.BuildBasePath);
             WriteSkip(wiEl, wi);
+            WritePatch(wiEl, wi);
 
             foreach (var ev in wi.Events)
             {
@@ -508,6 +517,7 @@ public static class WatchListXmlParser
                 IsEnabled = !string.Equals(Attr(wiEl, "IsEnabled"), "false", StringComparison.OrdinalIgnoreCase),
                 XmlSourceElement = new XElement(wiEl),
             }, wiEl);
+            ReadPatch(wi, wiEl);
             foreach (var evEl in wiEl.Elements("Event"))
             {
                 wi.Events.Add(ReadSkip(new EventConfig
@@ -551,6 +561,29 @@ public static class WatchListXmlParser
 
     private static string Attr(XElement el, string name, string def = "")
         => el.Attribute(name)?.Value?.Trim() ?? def;
+
+    /// <summary>Patch attributes are optional: absent means no patch, so older files load unchanged.</summary>
+    private static void ReadPatch(WatchItemConfig wi, XElement el)
+    {
+        wi.PatchEnabled = AttrBool(el, "PatchEnabled");
+        wi.PatchBuildsField = Attr(el, "PatchBuildsField");
+        wi.PatchBuildBasePath = Attr(el, "PatchBuildBasePath");
+    }
+
+    /// <summary>
+    /// Written only when used, so a WatchList with no patch round-trips byte-identically. Once any patch value is
+    /// set, PatchEnabled is written explicitly so unticking reads back as "false" rather than vanishing.
+    /// </summary>
+    private static void WritePatch(XElement el, WatchItemConfig wi)
+    {
+        var used = wi.PatchEnabled
+                   || !string.IsNullOrEmpty(wi.PatchBuildsField)
+                   || !string.IsNullOrEmpty(wi.PatchBuildBasePath);
+        if (!used) return;
+        el.Add(new XAttribute("PatchEnabled", wi.PatchEnabled ? "true" : "false"));
+        AddIfNotEmpty(el, "PatchBuildsField", wi.PatchBuildsField);
+        AddIfNotEmpty(el, "PatchBuildBasePath", wi.PatchBuildBasePath);
+    }
 
     /// <summary>
     /// Reads skip/comment state. Absent attributes mean "not skipped, no comment", so a WatchList written by
@@ -831,6 +864,7 @@ public static class WatchListXmlParser
         AddIfNotEmpty(wiEl, "BuildNumberField", wi.BuildNumberField);
         AddIfNotEmpty(wiEl, "DropLocationField", wi.DropLocationField);
         WriteSkip(wiEl, wi);
+        WritePatch(wiEl, wi);
 
         foreach (var ev in wi.Events)
         {
@@ -857,6 +891,7 @@ public static class WatchListXmlParser
             IsEnabled = !string.Equals(Attr(wiEl, "IsEnabled"), "false", StringComparison.OrdinalIgnoreCase),
             XmlSourceElement = new XElement(wiEl),
         }, wiEl);
+        ReadPatch(wi, wiEl);
         foreach (var evEl in wiEl.Elements("Event"))
         {
             wi.Events.Add(ReadSkip(new EventConfig

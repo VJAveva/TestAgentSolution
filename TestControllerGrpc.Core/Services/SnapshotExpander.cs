@@ -78,6 +78,7 @@ public static class SnapshotExpander
                         Tag = group.Tag,
                         ExecutionType = group.ExecutionType,
                         FailAndContinue = group.FailAndContinue,
+                        RunWhen = group.RunWhen,
                         Children = expanded,
                         Skip = group.Skip,
                         SkipReason = group.SkipReason,

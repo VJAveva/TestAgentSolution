@@ -110,11 +110,13 @@ public static class WatchListValidator
                 case ActionGroupConfig group:
                     if (string.IsNullOrWhiteSpace(group.Tag))
                         errors.Add(new(context, "", "ActionGroup has empty Tag"));
+                    ValidateRunWhen(group.RunWhen, context, group.Tag, errors);
 
                     ValidateChildren(group.Children, $"{context}.Group[{group.Tag}]", config, errors);
                     break;
 
                 case RefConfig refNode:
+                    ValidateRunWhen(refNode.RunWhen, context, refNode.TemplateID, errors);
                     if (string.IsNullOrWhiteSpace(refNode.TemplateID))
                         errors.Add(new(context, "", "Ref has empty TemplateID"));
                     else if (!config.Templates.Any(t =>
@@ -131,6 +133,14 @@ public static class WatchListValidator
                     break;
             }
         }
+    }
+
+    // A typo must block, not degrade to "always run": that would install a patch on a release-only run.
+    private static void ValidateRunWhen(string runWhen, string context, string label, List<WatchListValidationError> errors)
+    {
+        if (RunWhenValues.IsKnown(runWhen)) return;
+        errors.Add(new(context, label,
+            $"Unknown RunWhen '{runWhen}'. Use '{RunWhenValues.EachPatch}', '{RunWhenValues.AnyPatch}' or leave it empty."));
     }
 
     private static void ValidateAction(ActionConfig action, string context, List<WatchListValidationError> errors)

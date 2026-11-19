@@ -182,6 +182,11 @@ Notes:
 - [Installer and team setup guide](features/Installer/README.md) - README.md - Current
 - [Installer + Setup Guide — approach and Copilot prompts](features/Installer/prompts/Prompt_Installer_SetupGuide.md) - prompts/Prompt_Installer_SetupGuide.md - Draft
 
+### PatchBuild
+
+- [Patch builds on top of the product build](features/PatchBuild/README.md) - README.md - Current
+- [Requirement — Patch build support in Node Properties](features/PatchBuild/PatchBuild_Requirement.md) - PatchBuild_Requirement.md - Draft
+
 ### PipelineBuilder
 
 - [Pipeline Builder](features/PipelineBuilder/README.md) - README.md - Current

@@ -61,6 +61,19 @@ public sealed class WatchItemConfig : ISkippableNode
     /// <summary>Network base path for build browser (e.g., \\server\repl\Ado\SP\)</summary>
     public string BuildBasePath { get; set; } = "";
 
+    /// <summary>This pipeline installs patches on top of the product build. Off keeps the other patch values.</summary>
+    public bool PatchEnabled { get; set; }
+
+    /// <summary>Parameter key holding the ordered patch folder list. Empty means <see cref="PatchKeys.Builds"/>.</summary>
+    public string PatchBuildsField { get; set; } = "";
+
+    /// <summary>Network base path the patch browser lists (e.g. \\server\repl\Ado\SP-Patch\).</summary>
+    public string PatchBuildBasePath { get; set; } = "";
+
+    [JsonIgnore]
+    public string EffectivePatchBuildsField
+        => string.IsNullOrWhiteSpace(PatchBuildsField) ? PatchKeys.Builds : PatchBuildsField;
+
     // Runtime-only: populated when trigger fires (not serialized to XML)
     [System.Xml.Serialization.XmlIgnore]
     public string? LastBuildNumber { get; set; }
@@ -130,6 +143,9 @@ public sealed class ActionGroupConfig : IActionNode, ISkippableNode
     public ExecutionMode ExecutionType { get; set; } = ExecutionMode.Sequential;
     public bool FailAndContinue { get; set; }
     public List<IActionNode> Children { get; set; } = new();
+
+    /// <summary>Raw <c>RunWhen</c> value (see <see cref="RunWhenValues"/>); kept verbatim so a typo round-trips and is reported.</summary>
+    public string RunWhen { get; set; } = "";
 
     public bool Skip { get; set; }
     public string? SkipReason { get; set; }
@@ -309,6 +325,9 @@ public sealed class RefConfig : IActionNode
     [JsonIgnore]
     public string NodeId { get; set; } = Guid.NewGuid().ToString("N");
     public string TemplateID { get; set; } = "";
+
+    /// <summary>Raw <c>RunWhen</c> value (see <see cref="RunWhenValues"/>); kept verbatim so a typo round-trips and is reported.</summary>
+    public string RunWhen { get; set; } = "";
 
     /// <inheritdoc />
     public IActionNode DeepClone() => (RefConfig)MemberwiseClone();
@@ -696,6 +715,39 @@ public static class WatchListConstants
     /// substitution works as <c>[BuildNumber]</c>. The dashboard reads from
     /// this key when displaying the build number on a session card.</summary>
     public const string BuildNumberKey = "_BuildNumber";
+}
+
+/// <summary>Parameter keys for patch builds installed on top of the product build.</summary>
+public static class PatchKeys
+{
+    /// <summary>Ordered, <c>;</c>-separated patch folder names - the only patch value that is saved.</summary>
+    public const string Builds = "_PatchBuilds";
+
+    // Set per pass of a RunWhen="EachPatch" step, never persisted.
+    public const string BuildNumber = "_PatchBuildNumber";
+    public const string DropLocation = "_PatchDropLocation";
+    public const string Setup = "_PatchSetup";
+    public const string Index = "_PatchIndex";
+    public const string Count = "_PatchCount";
+
+    /// <summary>Splits a <see cref="Builds"/> value into folder names, in order, blanks dropped.</summary>
+    public static IReadOnlyList<string> SplitBuilds(string? value)
+        => string.IsNullOrWhiteSpace(value)
+            ? []
+            : value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+}
+
+/// <summary>Values of the <c>RunWhen</c> attribute on <c>ActionGroup</c> and <c>Ref</c>.</summary>
+public static class RunWhenValues
+{
+    public const string EachPatch = "EachPatch";
+    public const string AnyPatch = "AnyPatch";
+
+    /// <summary>Empty (always run) or one of the known values, case-insensitive.</summary>
+    public static bool IsKnown(string? value)
+        => string.IsNullOrWhiteSpace(value)
+           || string.Equals(value, EachPatch, StringComparison.OrdinalIgnoreCase)
+           || string.Equals(value, AnyPatch, StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>Per-agent execution summary for dashboard rendering.</summary>
