@@ -63,7 +63,7 @@ public sealed partial class MainViewModel
         int select;
         using (BeginEdit(label)) select = edit(list, index);
         RefreshChildren(parent, select);
-        _executor.LoadTemplates(_config.Templates);
+        _executor.LoadConfig(_config);
     }
 
     public void DuplicateNode(TreeNodeViewModel node) =>
@@ -124,7 +124,7 @@ public sealed partial class MainViewModel
             root.RefreshDisplayText();
         }
         RebuildTemplateIds();
-        _executor.LoadTemplates(_config.Templates);
+        _executor.LoadConfig(_config);
         AddLog($"Saved group '{group.Tag}' as template '{template.ID}'");
     }
 

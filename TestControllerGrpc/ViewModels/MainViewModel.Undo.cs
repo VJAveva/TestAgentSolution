@@ -71,7 +71,7 @@ public sealed partial class MainViewModel
     private void ReplaceConfigAfterHistoryStep(WatchListConfig restored, string message)
     {
         _config = restored;
-        _executor.LoadTemplates(restored.Templates);
+        _executor.LoadConfig(restored);
         if (_sessionManager.HasAnyActiveExecution) _watcherManager.ApplyDiff(restored.WatchItems);
         else _watcherManager.ApplyConfig(restored);
 

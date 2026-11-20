@@ -436,6 +436,31 @@ public sealed class PipelineExecutionContext
     /// cannot go and fix.
     /// </summary>
     public bool IsStandaloneTemplateRun { get; set; }
+
+    /// <summary>The pipeline's patch settings. Null means "not loaded": the executor fills it from the WatchList.</summary>
+    public PipelinePatchSettings? Patch { get; set; }
+
+    /// <summary>Set only inside one pass of a <c>RunWhen="EachPatch"</c> step.</summary>
+    public PatchPass? CurrentPatch { get; private set; }
+
+    /// <summary>
+    /// A copy for one patch pass, carrying that patch's tokens. The copy owns its own Parameters so passes never see
+    /// each other's values and nothing per-patch is written back to the run.
+    /// </summary>
+    public PipelineExecutionContext ForPatch(PatchPass pass)
+    {
+        var copy = (PipelineExecutionContext)MemberwiseClone();
+        copy.Parameters = new Dictionary<string, string>(Parameters, StringComparer.OrdinalIgnoreCase)
+        {
+            [PatchKeys.BuildNumber] = pass.Folder,
+            [PatchKeys.DropLocation] = pass.DropLocation,
+            [PatchKeys.Index] = pass.Index.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            [PatchKeys.Count] = pass.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        };
+        if (!string.IsNullOrEmpty(pass.Setup)) copy.Parameters[PatchKeys.Setup] = pass.Setup;
+        copy.CurrentPatch = pass;
+        return copy;
+    }
 }
 
 // =============================================================================
@@ -665,6 +690,9 @@ public sealed class ActionExecutionResult
     public int? ExitCode { get; set; }
     public TimeSpan Duration { get; set; }
     public string? ErrorMessage { get; set; }
+
+    /// <summary>Plain-language remark on a successful result, e.g. "installed - restart needed".</summary>
+    public string? Note { get; set; }
     public DateTime StartedUtc { get; set; } = DateTime.UtcNow;
 
     /// <summary>For retry: the original frozen node.</summary>

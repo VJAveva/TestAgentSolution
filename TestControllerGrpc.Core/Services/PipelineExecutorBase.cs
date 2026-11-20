@@ -81,6 +81,154 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
         _logger.LogInformation("Loaded {Count} templates", _templates.Count);
     }
 
+    /// <summary>Per-pipeline patch settings, keyed by WatchItem tag. Replaced wholesale on every load.</summary>
+    private Dictionary<string, PipelinePatchSettings> _patchSettings = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Loads templates and each pipeline's patch settings. Use instead of <see cref="LoadTemplates"/>.</summary>
+    public void LoadConfig(WatchListConfig config)
+    {
+        LoadTemplates(config.Templates);
+        _patchSettings = config.WatchItems
+            .Where(wi => !string.IsNullOrWhiteSpace(wi.Tag))
+            .GroupBy(wi => wi.Tag, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => PipelinePatchSettings.From(g.First()), StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Lists patch installers in a folder. Replaced by tests so no share is needed.</summary>
+    internal Func<string, IEnumerable<string>>? ListPatchInstallers { get; set; }
+
+    private PipelinePatchSettings? PatchSettingsFor(PipelineExecutionContext ctx)
+        => ctx.Patch ??= _patchSettings.GetValueOrDefault(ctx.WatchItemTag);
+
+    /// <summary>
+    /// Collects the note for the action being dispatched. A box, not a plain AsyncLocal value: a value set inside
+    /// the awaited dispatch would not flow back out to the caller that records the result.
+    /// </summary>
+    private readonly AsyncLocal<System.Runtime.CompilerServices.StrongBox<string?>?> _actionNote = new();
+
+    /// <summary>
+    /// Whether a dispatcher result counts as success. Inside a patch pass, exit 3010 (installed, restart needed) is
+    /// success: the restart is the template's own next step.
+    /// </summary>
+    protected bool AcceptsResult(ActionResult result, PipelineExecutionContext ctx)
+    {
+        if (result.Success) return true;
+        if (ctx.CurrentPatch is null || result.ExitCode != PatchPlan.RestartNeededExitCode) return false;
+
+        Log("Patch", $"{ctx.CurrentPatch.Label}: {PatchPlan.RestartNeededNote} (exit {result.ExitCode})");
+        if (_actionNote.Value is { } note) note.Value = PatchPlan.RestartNeededNote;
+        return true;
+    }
+
+    private static string? RunWhenOf(IActionNode node) => node switch
+    {
+        ActionGroupConfig g when !string.IsNullOrWhiteSpace(g.RunWhen) => g.RunWhen,
+        RefConfig r when !string.IsNullOrWhiteSpace(r.RunWhen) => r.RunWhen,
+        _ => null,
+    };
+
+    /// <summary>
+    /// Decides a RunWhen node outside a patch pass: null = run it normally, otherwise the passes to run it in.
+    /// An empty list means skip. Inside a pass every node runs once, for that pass.
+    /// </summary>
+    private IReadOnlyList<PatchPass>? PatchPassesFor(IActionNode node, PipelineExecutionContext ctx, out string? skipReason)
+    {
+        skipReason = null;
+        if (ctx.CurrentPatch is not null || RunWhenOf(node) is not { } runWhen) return null;
+
+        // An unknown value is blocked at Save; one that still reaches a run is skipped, never run as "always".
+        if (!RunWhenValues.IsKnown(runWhen))
+        {
+            skipReason = $"unknown RunWhen '{runWhen}'";
+            return [];
+        }
+
+        var passes = PatchPlan.For(PatchSettingsFor(ctx), ctx.Parameters);
+        if (passes.Count == 0)
+        {
+            skipReason = "patch not selected";
+            return [];
+        }
+
+        return runWhen.Equals(RunWhenValues.EachPatch, StringComparison.OrdinalIgnoreCase) ? passes : null;
+    }
+
+    private static string LabelOf(IActionNode node) => node switch
+    {
+        ActionGroupConfig g => $"ActionGroup '{g.Tag}'",
+        RefConfig r => $"Ref '{r.TemplateID}'",
+        _ => node.GetType().Name,
+    };
+
+    /// <summary>The pass with its installer, or null (logged and reported) when the folder has none or several.</summary>
+    private PatchPass? WithSetup(IActionNode node, PatchPass pass)
+    {
+        var setup = PatchPlan.FindSetup(pass.DropLocation, ListPatchInstallers);
+        if (setup is not null) return pass with { Setup = setup };
+
+        var message = $"{pass.Label}: expected exactly one patch installer (*_Patch*.exe) in "
+                      + $"'{Path.Combine(pass.DropLocation, PatchPlan.SetupFolder)}'";
+        Log("Patch", message);
+        OnNodeFailed(node, -1, message);
+        return null;
+    }
+
+    /// <summary>Runs <paramref name="node"/> once per patch, in order; a failed pass stops the later ones.</summary>
+    private async Task<bool> ExecutePatchPassesTrackedAsync(
+        IActionNode node, IReadOnlyList<PatchPass> passes, PipelineExecutionContext ctx,
+        ExecutionSession session, CancellationToken ct, string groupPath)
+    {
+        foreach (var planned in passes)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (WithSetup(node, planned) is not { } pass)
+            {
+                OnNodeProgress(node, "Failed");
+                return false;
+            }
+
+            Log("Patch", $"{pass.Label}: {pass.DropLocation} ({pass.Setup})");
+            var passCtx = ctx.ForPatch(pass);
+            var path = groupPath.Length == 0 ? pass.Label : groupPath + ActionExecutionResult.GroupSeparator + pass.Label;
+            var ok = await ExecuteNodeTrackedAsync(node, passCtx, session, ct, path);
+            ctx.FatalError ??= passCtx.FatalError;
+            // A Ref runs its template with FailAndContinue, so its result alone never reports a failed install.
+            var passFailed = session.ActionResults.Any(r =>
+                r.IsRetryable
+                && r.GroupPath.StartsWith(path, StringComparison.Ordinal)
+                && r.OriginalNode is not ActionConfig { FailAndContinue: true });
+            if (ok && !passFailed) continue;
+
+            Log("Patch", $"{pass.Label} failed - later patches are not installed");
+            return false;
+        }
+        return true;
+    }
+
+    private async Task<bool> ExecutePatchPassesAsync(
+        IActionNode node, IReadOnlyList<PatchPass> passes, PipelineExecutionContext ctx, CancellationToken ct)
+    {
+        foreach (var planned in passes)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (WithSetup(node, planned) is not { } pass)
+            {
+                OnNodeProgress(node, "Failed");
+                return false;
+            }
+
+            Log("Patch", $"{pass.Label}: {pass.DropLocation} ({pass.Setup})");
+            var passCtx = ctx.ForPatch(pass);
+            var ok = await ExecuteNodeAsync(node, passCtx, ct);
+            ctx.FatalError ??= passCtx.FatalError;
+            if (ok) continue;
+
+            Log("Patch", $"{pass.Label} failed - later patches are not installed");
+            return false;
+        }
+        return true;
+    }
+
     // ?? Top-level entry points ????????????????????????????????????????????
 
     public async Task ExecuteEventAsync(
@@ -457,6 +605,14 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             return true;
         }
 
+        if (PatchPassesFor(node, ctx, out var patchSkip) is { } untrackedPasses)
+        {
+            if (untrackedPasses.Count > 0) return await ExecutePatchPassesAsync(node, untrackedPasses, ctx, ct);
+            Log("Skip", $"{LabelOf(node)} skipped \u2014 {patchSkip}");
+            MarkSubtreeSkipped(node, null);
+            return true;
+        }
+
         OnNodeProgress(node, "Running");
         bool success;
         try
@@ -567,6 +723,14 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             Log("Skip", DescribeSkip(node, skippable));
             MarkSubtreeSkipped(node, session);
             // Skipped is not failure: returning false would abort the sequence under FailAndContinue=false.
+            return true;
+        }
+
+        if (PatchPassesFor(node, ctx, out var patchSkip) is { } passes)
+        {
+            if (passes.Count > 0) return await ExecutePatchPassesTrackedAsync(node, passes, ctx, session, ct, groupPath);
+            Log("Skip", $"{LabelOf(node)} skipped \u2014 {patchSkip}");
+            MarkSubtreeSkipped(node, session);
             return true;
         }
 
@@ -736,8 +900,11 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             }
             else
             {
+                var note = new System.Runtime.CompilerServices.StrongBox<string?>();
+                _actionNote.Value = note;
                 var actionSuccess = await DispatchActionAsync(action, ctx, ct);
                 result.Outcome = actionSuccess ? ActionOutcome.Success : ActionOutcome.Failed;
+                result.Note = note.Value;
             }
 
             sw.Stop();
@@ -807,6 +974,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
         ActionConfig action, PipelineExecutionContext ctx, CancellationToken ct)
     {
         using var permit = await PipelineConcurrency.AcquireAsync(ct);
+        PatchSettingsFor(ctx);
         return await ExecuteActionAsync(action, ctx, ct);
     }
 

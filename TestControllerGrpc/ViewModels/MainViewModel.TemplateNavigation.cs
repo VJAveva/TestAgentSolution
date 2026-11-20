@@ -92,7 +92,7 @@ public sealed partial class MainViewModel
 
         using (BeginEdit($"Create template {id}"))
             _config.Templates.Add(new TemplateConfig { ID = id });
-        _executor.LoadTemplates(_config.Templates);
+        _executor.LoadConfig(_config);
         RebuildAllTrees();
         AddLog($"Created empty template '{id}'. Add its steps in the Library.");
     }

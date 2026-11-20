@@ -109,7 +109,7 @@ public sealed partial class MainViewModel
             {
                 // DIFFERENTIAL reload - preserve running watchers
                 _config = config;
-                _executor.LoadTemplates(config.Templates);
+                _executor.LoadConfig(config);
                 _watcherManager.ApplyDiff(config.WatchItems);
 
                 Application.Current?.Dispatcher.InvokeAsync(() =>

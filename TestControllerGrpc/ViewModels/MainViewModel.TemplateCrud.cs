@@ -54,7 +54,7 @@ public sealed partial class MainViewModel
                 TemplateRoots.Clear();
                 TemplateRoots.Add(TreeNodeViewModel.FromTemplateList(_config.Templates));
                 RebuildTemplateIds();
-                _executor.LoadTemplates(_config.Templates);
+                _executor.LoadConfig(_config);
                 IsDirty = true;
                 RunValidation();
 
@@ -154,7 +154,7 @@ public sealed partial class MainViewModel
                 }
 
                 RebuildTemplateIds();
-                _executor.LoadTemplates(_config.Templates);
+                _executor.LoadConfig(_config);
                 IsDirty = true;
                 AddLog($"Template '{newTemplate.ID}' updated via XML editor", LogSeverity.Success);
             }

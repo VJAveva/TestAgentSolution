@@ -14,10 +14,10 @@ public sealed class GlobalVariablesConfig
     /// <summary>
     /// Keys that say WHICH BUILD is selected, and therefore the only ones the release guard gates.
     /// Pushing an SP2026 build into an SP2023R2SP2 pipeline would install the wrong product, so
-    /// these three are applied only on an exact release match.
+    /// these are applied only on an exact release match. Patches are release-specific too.
     /// </summary>
     public static readonly string[] ReleaseScopedKeys =
-        ["_ReleaseName", "_BuildNumber", "_DropLocation"];
+        ["_ReleaseName", "_BuildNumber", "_DropLocation", PatchKeys.Builds];
 
     public int Version { get; set; } = 1;
 

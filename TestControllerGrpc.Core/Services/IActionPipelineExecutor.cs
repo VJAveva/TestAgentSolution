@@ -34,6 +34,9 @@ public interface IActionPipelineExecutor
     /// </summary>
     void LoadTemplates(IEnumerable<TemplateConfig> templates);
 
+    /// <summary>Loads templates and each pipeline's patch settings. Prefer this over <see cref="LoadTemplates"/>.</summary>
+    void LoadConfig(WatchListConfig config) => LoadTemplates(config.Templates);
+
     /// <summary>Executes an Event's children (the top-level entry point).</summary>
     Task ExecuteEventAsync(EventConfig ev, PipelineExecutionContext ctx, CancellationToken ct);
 

@@ -92,7 +92,7 @@ public sealed class ControllerHostedService : IHostedService
 
     private void ApplyConfig(WatchListConfig config)
     {
-        _executor.LoadTemplates(config.Templates);
+        _executor.LoadConfig(config);
         _watcherManager.ApplyConfig(config);
     }
 

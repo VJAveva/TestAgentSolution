@@ -194,7 +194,7 @@ public sealed partial class MainViewModel
                 _config.GlobalVariablesFile = newConfig.GlobalVariablesFile;
                 _config.FilePath = VocabFilePath;
 
-                _executor.LoadTemplates(_config.Templates);
+                _executor.LoadConfig(_config);
                 Application.Current?.Dispatcher.InvokeAsync(() =>
                 {
                     try
@@ -247,7 +247,7 @@ public sealed partial class MainViewModel
         TemplateRoots.Clear();
         TemplateRoots.Add(TreeNodeViewModel.FromTemplateList(_config.Templates));
         RebuildTemplateIds();
-        _executor.LoadTemplates(_config.Templates);
+        _executor.LoadConfig(_config);
     }
 
     private IReadOnlyCollection<XmlEditorAgent> GetXmlEditorAgents() =>

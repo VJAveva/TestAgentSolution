@@ -106,7 +106,7 @@ public sealed class ActionPipelineExecutor : PipelineExecutorBase
                     break;
             }
 
-            if (result.Success)
+            if (AcceptsResult(result, ctx))
             {
                 if (attempt > 1)
                     Log("Retry", $"\u2713 Succeeded on attempt {attempt} of {maxAttempts}");

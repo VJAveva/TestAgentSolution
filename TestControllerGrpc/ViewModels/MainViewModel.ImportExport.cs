@@ -84,7 +84,7 @@ public sealed partial class MainViewModel
             }
 
             // Update executor templates
-            _executor.LoadTemplates(_config.Templates);
+            _executor.LoadConfig(_config);
 
             // INCREMENTAL tree update - insert new nodes, update replaced nodes
             // WITHOUT destroying existing TreeNodeViewModels (preserves execution status)
@@ -295,7 +295,7 @@ public sealed partial class MainViewModel
 
             if (added > 0)
             {
-                _executor.LoadTemplates(_config.Templates);
+                _executor.LoadConfig(_config);
                 Application.Current?.Dispatcher.InvokeAsync(() =>
                 {
                     try

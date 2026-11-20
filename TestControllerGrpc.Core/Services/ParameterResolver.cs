@@ -562,9 +562,32 @@ public static partial class ParameterResolver
     {
         return ReferencedTokens(action, ctx)
             .Select(t => t.Name)
-            .Where(name => !ctx.Parameters.ContainsKey(name))
+            .Where(name => !TryGetParameter(ctx, name, out _))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
+    }
+
+    /// <summary>Computed token: the product build, plus the selected patches when the pipeline installs any.</summary>
+    public const string BuildLabelKey = "_BuildLabel";
+
+    /// <summary>A parameter value, including computed tokens that are never stored.</summary>
+    public static bool TryGetParameter(PipelineExecutionContext ctx, string key, out string value)
+    {
+        if (ctx.Parameters.TryGetValue(key, out var stored))
+        {
+            value = stored;
+            return true;
+        }
+
+        if (key.Equals(BuildLabelKey, StringComparison.OrdinalIgnoreCase)
+            && ctx.Parameters.TryGetValue("_BuildNumber", out var build))
+        {
+            value = PatchPlan.BuildLabel(build, ctx.Patch, ctx.Parameters);
+            return true;
+        }
+
+        value = "";
+        return false;
     }
 
     /// <summary>Canonical token names and consuming fields, shared by authoring and the execution gate.</summary>
@@ -663,7 +686,7 @@ public static partial class ParameterResolver
         {
             var key = match.Groups[1].Value;
             var lookupKey = key.StartsWith('_') ? key : "_" + key;
-            return ctx.Parameters.TryGetValue(lookupKey, out var val) ? val : match.Value;
+            return TryGetParameter(ctx, lookupKey, out var val) ? val : match.Value;
         });
     }
 

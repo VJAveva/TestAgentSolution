@@ -187,7 +187,7 @@ public sealed partial class MainViewModel
     private void ApplyConfig(WatchListConfig config)
     {
         _config = config;
-        _executor.LoadTemplates(config.Templates);
+        _executor.LoadConfig(config);
         _watcherManager.ApplyConfig(config);
         Application.Current?.Dispatcher.InvokeAsync(() =>
         {
@@ -579,7 +579,7 @@ public sealed partial class MainViewModel
             AddLog("Hot-reload (differential - executions active)");
             _watcherManager.ApplyDiff(config.WatchItems);
             _config = config;
-            _executor.LoadTemplates(config.Templates);
+            _executor.LoadConfig(config);
             Application.Current?.Dispatcher.InvokeAsync(() =>
             {
                 try
