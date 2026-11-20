@@ -293,9 +293,7 @@ public partial class ExecutionDashboardVM : ObservableObject, IDisposable
                 UserRole = session?.UserRole ?? "",
                 Source = e.Source,
                 Status = "Running",
-                BuildNumber = session != null &&
-                    session.ResolvedParameters.TryGetValue(WatchListConstants.BuildNumberKey, out var bn)
-                        ? bn : "",
+                BuildNumber = session?.BuildLabel ?? "",
                 LockedAgentsList = session != null
                     ? string.Join(", ", session.LockedAgents)
                     : "",
@@ -338,9 +336,7 @@ public partial class ExecutionDashboardVM : ObservableObject, IDisposable
                     UserDisplayName = session?.UserDisplayName ?? "",
                     UserRole = session?.UserRole ?? "",
                     Source = session?.Source ?? "",
-                    BuildNumber = session != null &&
-                        session.ResolvedParameters.TryGetValue(WatchListConstants.BuildNumberKey, out var bn)
-                            ? bn : "",
+                    BuildNumber = session?.BuildLabel ?? "",
                     LockedAgentsList = session != null
                         ? string.Join(", ", session.LockedAgents)
                         : "",
@@ -384,9 +380,7 @@ public partial class ExecutionDashboardVM : ObservableObject, IDisposable
                     UserRole = session?.UserRole ?? "",
                     Source = session?.Source ?? "",
                     Status = "Running",
-                    BuildNumber = session != null &&
-                        session.ResolvedParameters.TryGetValue(WatchListConstants.BuildNumberKey, out var bn)
-                            ? bn : "",
+                    BuildNumber = session?.BuildLabel ?? "",
                     LockedAgentsList = session != null
                         ? string.Join(", ", session.LockedAgents)
                         : "",
@@ -775,7 +769,7 @@ public partial class ExecutionDashboardVM : ObservableObject, IDisposable
             UserRole = session.UserRole,
             Source = session.Source,
             Status = "Running",
-            BuildNumber = session.ResolvedParameters.TryGetValue(WatchListConstants.BuildNumberKey, out var bn) ? bn : "",
+            BuildNumber = session.BuildLabel,
             LockedAgentsList = string.Join(", ", session.LockedAgents),
             IsExpanded = true,
         };
@@ -873,8 +867,9 @@ public partial class ExecutionDashboardVM : ObservableObject, IDisposable
                 UserRole = entry.UserRole,
                 Source = entry.Source + (entry.State == nameof(SessionState.Running) ? " (Crashed)" : " (Recovered)"),
                 Status = state,
-                BuildNumber = entry.ResolvedParameters?.TryGetValue(WatchListConstants.BuildNumberKey, out var bn) == true
-                    ? bn : "",
+                BuildNumber = PatchPlan.LabelOf(
+                    entry.ResolvedParameters?.GetValueOrDefault(WatchListConstants.BuildNumberKey, "") ?? "",
+                    entry.Patches ?? ""),
                 LockedAgentsList = entry.LockedAgents != null ? string.Join(", ", entry.LockedAgents) : "",
                 IsExpanded = false,
                 ProgressPercent = 100,

@@ -405,6 +405,7 @@ public sealed class ExecutionSessionManager
                         UserDisplayName = entry.UserDisplayName,
                         UserRole = entry.UserRole,
                         Source = entry.Source,
+                        Patches = entry.Patches ?? "",
                         LockedAgents = entry.LockedAgents ?? Array.Empty<string>(),
                         ResolvedParameters = entry.ResolvedParameters ?? new(),
                         State = state,
@@ -461,6 +462,7 @@ public sealed class ExecutionSessionManager
         UserDisplayName = s.UserDisplayName,
         UserRole = s.UserRole,
         Source = s.Source,
+        Patches = s.Patches,
         LockedAgents = s.LockedAgents,
         ResolvedParameters = new Dictionary<string, string>(s.ResolvedParameters),
         ActionResults = s.ActionResults.Select(a => new PersistedActionResult
@@ -491,6 +493,7 @@ public sealed class ExecutionSessionManager
         public string UserDisplayName { get; init; } = "";
         public string UserRole { get; init; } = "";
         public string Source { get; init; } = "";
+        public string Patches { get; init; } = "";
         public string[] LockedAgents { get; init; } = [];
         public Dictionary<string, string> ResolvedParameters { get; init; } = new();
         public PersistedActionResult[] ActionResults { get; init; } = [];

@@ -100,6 +100,11 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
     private PipelinePatchSettings? PatchSettingsFor(PipelineExecutionContext ctx)
         => ctx.Patch ??= _patchSettings.GetValueOrDefault(ctx.WatchItemTag);
 
+    /// <summary>Stamps the patches this run installs on its session, for mail, history and the dashboard.</summary>
+    private void RecordPatches(ExecutionSession session, string watchItemTag, PipelineExecutionContext ctx)
+        => session.Patches = PatchPlan.Describe(PatchPlan.For(
+            ctx.Patch ?? _patchSettings.GetValueOrDefault(watchItemTag), ctx.Parameters));
+
     /// <summary>
     /// Collects the note for the action being dispatched. A box, not a plain AsyncLocal value: a value set inside
     /// the awaited dispatch would not flow back out to the caller that records the result.
@@ -349,6 +354,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             _templates);
 
         ApplyOwnerAttribution(session, ctx);
+        RecordPatches(session, watchItemTag, ctx);
 
         ctx.SessionId = session.SessionId;
 
@@ -425,6 +431,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             _templates);
 
         ApplyOwnerAttribution(session, ctx);
+        RecordPatches(session, watchItemTag, ctx);
 
         ctx.SessionId = session.SessionId;
         Log("Session", $"Started {session.SessionId} for {watchItemTag}:Group:{group.Tag}");
@@ -473,6 +480,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             _templates);
 
         ApplyOwnerAttribution(session, ctx);
+        RecordPatches(session, watchItemTag, ctx);
 
         ctx.SessionId = session.SessionId;
         Log("Session", $"Started {session.SessionId} for {watchItemTag}:Action:{action.ResolvedTag}");
@@ -518,6 +526,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             failedNodes,
             sessionId: null,
             templates: _templates);
+        retrySession.Patches = previousSession.Patches;
 
         Log("Retry", $"Retrying {failedNodes.Count} failed action(s) for '{previousSession.WatchItemTag}'");
 

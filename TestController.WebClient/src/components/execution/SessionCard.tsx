@@ -74,10 +74,10 @@ export function SessionCard({
           {/* Pipeline name */}
           <span className="text-text-primary">{session.watchItemTag}</span>
 
-          {/* Build number */}
-          {session.buildNumber && (
+          {/* Build number, plus patches when the run installed any */}
+          {(session.buildLabel || session.buildNumber) && (
             <span className="text-[11px] font-mono text-text-muted">
-              {session.buildNumber}
+              {session.buildLabel || session.buildNumber}
             </span>
           )}
         </div>

@@ -16,6 +16,10 @@ export interface SessionSummary {
   progressPercent: number;
   lockedAgents: string[];
   buildNumber?: string;
+  /** Patch folders installed on top of the product build, in order ("P01, P02"). */
+  patches?: string;
+  /** Product build plus patches, e.g. "B1 + P01". */
+  buildLabel?: string;
   /** Fabricated by the Demo toggle. Never counted in the real totals. */
   isDemo?: boolean;
 }

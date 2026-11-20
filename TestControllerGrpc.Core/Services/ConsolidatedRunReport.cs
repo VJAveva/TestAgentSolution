@@ -48,9 +48,13 @@ public sealed record ConsolidatedRunReport(
     string TriggeredBy,
     string Source,
     IReadOnlyList<string> Phases,
-    IReadOnlyList<ConsolidatedAgentRow> Agents)
+    IReadOnlyList<ConsolidatedAgentRow> Agents,
+    string Patches = "")
 {
     public string Verdict => Passed ? "PASSED" : "FAILED";
+
+    /// <summary>Product build plus patches ("B1 + P01"); <see cref="BuildNumber"/> alone stays the product build.</summary>
+    public string BuildLabel => PatchPlan.LabelOf(BuildNumber, Patches);
 
     /// <summary>Subject-line summary; leads with the failure count because that is what gets acted on.</summary>
     public string Headline => Passed

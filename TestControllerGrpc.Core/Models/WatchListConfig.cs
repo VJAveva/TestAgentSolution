@@ -490,6 +490,13 @@ public sealed class ExecutionSession
     /// <summary>"WebClient" or "WPF".</summary>
     public string Source { get; set; } = "";
 
+    /// <summary>Patch folders this run installs on top of the product build, in order ("P01, P02"); empty when none.</summary>
+    public string Patches { get; set; } = "";
+
+    /// <summary>Product build plus patches, as shown in mail, history and the dashboard.</summary>
+    public string BuildLabel => Services.PatchPlan.LabelOf(
+        ResolvedParameters.GetValueOrDefault(WatchListConstants.BuildNumberKey, ""), Patches);
+
     /// <summary>Agents locked by this session (resolved names).</summary>
     public string[] LockedAgents { get; set; } = Array.Empty<string>();
 

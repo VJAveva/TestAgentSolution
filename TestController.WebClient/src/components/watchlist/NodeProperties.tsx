@@ -65,6 +65,8 @@ function WatchItemProps({ model }: { model: WatchItemConfig }) {
   // build through the API so this shows what the pipeline will run.
   const [build, setBuild] = useState('');
   const [drop, setDrop] = useState('');
+  const [patches, setPatches] = useState('');
+  const patchKey = model.patchBuildsField || '_PatchBuilds';
 
   useEffect(() => {
     if (!model.tag) return;
@@ -75,14 +77,16 @@ function WatchItemProps({ model }: { model: WatchItemConfig }) {
         if (cancelled) return;
         setBuild(data.parameters?.['_BuildNumber'] ?? '');
         setDrop(data.parameters?.['_DropLocation'] ?? '');
+        setPatches(data.parameters?.[patchKey] ?? '');
       })
       .catch(() => {
         if (cancelled) return;
         setBuild('');
         setDrop('');
+        setPatches('');
       });
     return () => { cancelled = true; };
-  }, [model.tag]);
+  }, [model.tag, patchKey]);
 
   return (
     <Card>
@@ -94,6 +98,14 @@ function WatchItemProps({ model }: { model: WatchItemConfig }) {
       <PropRow label="Drop location" value={drop} />
       <PropRow label="Build # Field" value={model.buildNumberField} />
       <PropRow label="Drop Field" value={model.dropLocationField} />
+      <PropRow label="Install patch" value={model.patchEnabled ?? false} />
+      {model.patchEnabled && (
+        <>
+          <PropRow label="Patches" value={patches || 'none selected'} />
+          <PropRow label="Patch list field" value={patchKey} />
+          <PropRow label="Patch base path" value={model.patchBuildBasePath} />
+        </>
+      )}
       <PropRow label="Events" value={model.events.length} />
     </Card>
   );
@@ -140,12 +152,22 @@ function ActionGroupProps({ model }: { model: ActionGroupConfig }) {
       <PropRow label="Tag" value={model.tag} />
       <PropRow label="Execution" value={model.executionType} />
       <PropRow label="FailAndContinue" value={model.failAndContinue} />
+      <PropRow label="Run" value={runLabel(model.runWhen)} />
       <PropRow label="Skip evaluator" value={model.skip} />
       <PropRow label="Skip reason" value={model.skipReason ?? undefined} />
       <PropRow label="Comment" value={model.comment ?? undefined} />
       <PropRow label="Children" value={model.children.length} />
     </Card>
   );
+}
+
+/** RunWhen in the words the WPF "Run" box uses. */
+function runLabel(runWhen?: string): string {
+  switch ((runWhen ?? '').toLowerCase()) {
+    case 'eachpatch': return 'once per patch';
+    case 'anypatch': return 'once if any patch';
+    default: return 'always';
+  }
 }
 
 function InitializeProps({ model }: { model: InitializeConfig }) {
@@ -161,6 +183,7 @@ function RefProps({ model }: { model: RefConfig }) {
   return (
     <Card>
       <PropRow label="Template ID" value={model.templateID} />
+      <PropRow label="Run" value={runLabel(model.runWhen)} />
     </Card>
   );
 }

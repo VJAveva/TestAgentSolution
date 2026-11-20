@@ -31,7 +31,7 @@ public static class ConsolidatedRunEmailBuilder
     {
         ArgumentNullException.ThrowIfNull(report);
         var sep = EmailPalette.SubjectSeparator;
-        var build = string.IsNullOrWhiteSpace(report.BuildNumber) ? "" : $"{sep}{report.BuildNumber}";
+        var build = string.IsNullOrWhiteSpace(report.BuildLabel) ? "" : $"{sep}{report.BuildLabel}";
         return $"[{report.Verdict}] {report.PipelineTag}{build}{sep}{report.Headline}";
     }
 
@@ -74,6 +74,9 @@ public static class ConsolidatedRunEmailBuilder
         if (r.BuildNumber.Length > 0)
             sb.Append("Build <b style=\"color:#fff;font-family:Consolas,monospace;\">")
               .Append(E(r.BuildNumber)).Append("</b> &middot; ");
+        if (r.Patches.Length > 0)
+            sb.Append("Patch <b style=\"color:#fff;font-family:Consolas,monospace;\">")
+              .Append(E(r.Patches)).Append("</b> &middot; ");
 
         sb.Append(E($"{r.AgentsTotal} agent(s)"));
         if (r.TriggeredBy.Length > 0)
@@ -112,6 +115,8 @@ public static class ConsolidatedRunEmailBuilder
 
         if (r.BuildNumber.Length > 0)
             sb.Append(" Build <b style=\"font-family:Consolas,monospace;\">").Append(E(r.BuildNumber)).Append("</b>.");
+        if (r.Patches.Length > 0)
+            sb.Append(" Patch <b style=\"font-family:Consolas,monospace;\">").Append(E(r.Patches)).Append("</b>.");
 
         if (r.ActionsSkipped > 0)
             sb.Append("<br><span style=\"color:").Append(Muted).Append(";\">")

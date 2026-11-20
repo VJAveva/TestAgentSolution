@@ -188,6 +188,40 @@ public class PatchExecutionTests
         Assert.Equal(["B7"], p.Executor.Ran);
     }
 
+    [Theory]
+    [InlineData(true, "OAK_P01_1, OAK_P02_1", "B7 + OAK_P01_1, OAK_P02_1")]
+    [InlineData(false, "", "B7")]
+    public async Task Session_Should_RecordThePatchesForHistoryAndMail(bool patchEnabled, string patches, string label)
+    {
+        var p = Build(patchEnabled, null, "plain");
+
+        var session = await p.RunAsync("OAK_P01_1;OAK_P02_1", "B7");
+
+        Assert.Equal(patches, session.Patches);
+        Assert.Equal(label, session.BuildLabel);
+    }
+
+    [Fact]
+    public void Patches_Should_SurviveARestart_When_TheSessionIsPersisted()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"sessions-{Guid.NewGuid():N}.json");
+        try
+        {
+            var first = new ExecutionSessionManager(new EventAggregator(), file);
+            var session = first.BeginSession(Tag, "Renamed", new() { ["_BuildNumber"] = "B7" }, []);
+            session.Patches = "OAK_P01_1";
+            first.CompleteSession(session.SessionId);
+
+            var restored = new ExecutionSessionManager(new EventAggregator(), file).GetLastSession(Tag);
+
+            Assert.Equal("B7 + OAK_P01_1", restored?.BuildLabel);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     [Fact]
     public void GlobalVariables_Should_TreatPatchListAsReleaseScoped()
     {

@@ -45,7 +45,8 @@ public static class ConsolidatedRunReportBuilder
             TriggeredBy: string.IsNullOrWhiteSpace(session.UserDisplayName) ? session.UserId : session.UserDisplayName,
             Source: session.Source,
             Phases: phases,
-            Agents: agents);
+            Agents: agents,
+            Patches: session.Patches);
     }
 
     private static ConsolidatedAgentRow BuildAgent(AgentSessionSummary summary, IReadOnlyList<string> phases)

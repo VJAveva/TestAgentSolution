@@ -63,10 +63,16 @@ public static class PatchPlan
 
     /// <summary><c>[_BuildLabel]</c>: the product build, plus the selected patches when patching is on.</summary>
     public static string BuildLabel(string buildNumber, PipelinePatchSettings? settings, IReadOnlyDictionary<string, string> parameters)
-    {
-        var passes = For(settings, parameters);
-        return passes.Count == 0 ? buildNumber : $"{buildNumber} + {string.Join(", ", passes.Select(p => p.Folder))}";
-    }
+        => LabelOf(buildNumber, Describe(For(settings, parameters)));
+
+    /// <summary>Patch folders in install order, comma-separated; empty when there are none.</summary>
+    public static string Describe(IEnumerable<PatchPass> passes) => string.Join(", ", passes.Select(p => p.Folder));
+
+    /// <summary>"B1 + P01, P02", or just the build when there is no patch.</summary>
+    public static string LabelOf(string buildNumber, string patches)
+        => string.IsNullOrWhiteSpace(patches) ? buildNumber
+            : string.IsNullOrWhiteSpace(buildNumber) ? patches
+            : $"{buildNumber} + {patches}";
 
     private static IEnumerable<string> ListInstallers(string folder)
         => Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "*_Patch*.exe") : [];

@@ -166,6 +166,18 @@ public class ConsolidatedRunEmailBuilderTests
     }
 
     [Fact]
+    public void Email_Should_ShowProductBuildAndPatch_When_TheRunInstalledAPatch()
+    {
+        var session = Session(Act("warmgr", ActionOutcome.Success, "PHASE 1 / Pool"));
+        session.Patches = "OAK_P01_1";
+        var report = ConsolidatedRunReportBuilder.Build(session);
+
+        Assert.Contains("OAK_SP-2023-R2-SP2_20260915.5 + OAK_P01_1", ConsolidatedRunEmailBuilder.BuildSubject(report), StringComparison.Ordinal);
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(ConsolidatedRunEmailBuilder.BuildHtml(report), "Patch <b").Count);
+        Assert.Equal("OAK_SP-2023-R2-SP2_20260915.5", report.BuildNumber);
+    }
+
+    [Fact]
     public void BuildSubject_Should_BeAscii_When_SeparatingFields()
     {
         var report = ConsolidatedRunReportBuilder.Build(Session(

@@ -44,7 +44,12 @@ last-verified: 2026-11-21
   - Per-pass tokens (`[_PatchDropLocation]`, `[_PatchSetup]`, ...) inside a RunWhen step are not reported as unresolved.
 - Pre-flight argument checks (all pipelines, group "Settings"): WARN when a value with spaces is passed unquoted in
   Parameters, and when a UNC value has a doubled backslash inside (JSON over-escape).
-- Mail/history and web: not built yet (Part 5).
+- Mail, history, dashboard, web (Part 5): each run records the patches it installs (`ExecutionSession.Patches`,
+  saved with the session). The result email subject shows "<build> + <patches>" and its body adds
+  "Patch <list>"; the report-card link still uses the plain build number. WPF dashboard cards (live and
+  recovered) and web session cards show the same label. Session API: `buildNumber` unchanged, new `patches`
+  and `buildLabel`. Web Node Properties shows Install patch / Patches / patch fields on a pipeline and
+  "Run" on a group or Ref (view only).
 
 ## Config / files
 - `_PatchBuilds` in the pipeline's `pipelines[tag]` entry, GlobalVariables.json, or a trigger file.
@@ -53,12 +58,17 @@ last-verified: 2026-11-21
 
 ## How to test
 ```powershell
-dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~PatchBuildXmlTests|FullyQualifiedName~PatchExecutionTests|FullyQualifiedName~PatchBuildStoreTests|FullyQualifiedName~PreflightPatchTests"
+dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~PatchBuildXmlTests|FullyQualifiedName~PatchExecutionTests|FullyQualifiedName~PatchBuildStoreTests|FullyQualifiedName~PreflightPatchTests|FullyQualifiedName~ConsolidatedRunEmailBuilderTests"
 ```
 
 ## Known gaps
 - Running a RunWhen step directly (Execute group / Execute template) runs it once, without patch passes.
 - The Node Properties layout is checked only by the static UI guards, not visually.
+- A SendMail step's own Title/Body are used as written (there is no default); put `[_BuildLabel]` in them to show
+  the patch. The live template uses `[_BuildNumber]` until Part 6.
+- Web: the trigger dialog neither shows nor overrides the patch list (a web run installs the pipeline's saved
+  patches); patch settings cannot be edited from the web.
+- Runs saved before this version have no patch record, so their label is the build number only.
 - The standalone WebApi host never loads templates or patch settings (pre-existing: it does not call LoadTemplates).
 - A custom `PatchBuildsField` key is not covered by the Global Variables release guard (only `_PatchBuilds` is).
 - Do not add `RunWhen` to a live WatchList before this code is deployed: an older controller drops the attribute on save.

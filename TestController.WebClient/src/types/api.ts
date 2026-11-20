@@ -16,6 +16,9 @@ export interface WatchItemConfig {
   dropLocationField: string;
   lastBuildNumber?: string;
   lastDropLocation?: string;
+  patchEnabled?: boolean;
+  patchBuildsField?: string;
+  patchBuildBasePath?: string;
 }
 
 export interface EventConfig {
@@ -38,6 +41,7 @@ export interface ActionGroupConfig {
   tag: string;
   executionType: ExecutionMode;
   failAndContinue: boolean;
+  runWhen?: string;
   skip?: boolean;
   skipReason?: string | null;
   comment?: string | null;
@@ -79,6 +83,7 @@ export interface InitializeConfig {
 export interface RefConfig {
   nodeType: 'Ref';
   templateID: string;
+  runWhen?: string;
 }
 
 export interface TemplateConfig {

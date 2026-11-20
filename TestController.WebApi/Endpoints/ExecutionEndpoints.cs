@@ -596,6 +596,8 @@ public static class ExecutionEndpoints
         lockedAgents = s.LockedAgents,
         buildNumber = s.ResolvedParameters
             .GetValueOrDefault("_BuildNumber", ""),
+        patches = s.Patches,
+        buildLabel = s.BuildLabel,
         totalActions = SnapshotExpander.CountLeafActions(s.SnapshotNodes, s.SnapshotTemplates),
         completedActions = s.ActionResults.Count,
         passedActions = s.SucceededCount,
