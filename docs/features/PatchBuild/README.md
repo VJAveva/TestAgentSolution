@@ -2,8 +2,8 @@
 feature: PatchBuild
 status: In progress
 owner: wwApps
-code: [TestControllerGrpc.Core/Models/WatchListConfig.cs, TestControllerGrpc.Core/Services/WatchListXmlParser.cs, TestControllerGrpc.Core/Services/WatchListValidator.cs, TestControllerGrpc.Core/Services/PatchPlan.cs, TestControllerGrpc.Core/Services/PipelineExecutorBase.cs, TestControllerGrpc.Core/Services/PatchBuildStore.cs, TestControllerGrpc/ViewModels/MainViewModel.PatchBuild.cs]
-tests: [TestControllerGrpc.Tests/Services/PatchBuildXmlTests.cs, TestControllerGrpc.Tests/Services/PatchExecutionTests.cs, TestControllerGrpc.Tests/Services/PatchBuildStoreTests.cs]
+code: [TestControllerGrpc.Core/Models/WatchListConfig.cs, TestControllerGrpc.Core/Services/WatchListXmlParser.cs, TestControllerGrpc.Core/Services/WatchListValidator.cs, TestControllerGrpc.Core/Services/PatchPlan.cs, TestControllerGrpc.Core/Services/PipelineExecutorBase.cs, TestControllerGrpc.Core/Services/PatchBuildStore.cs, TestControllerGrpc/ViewModels/MainViewModel.PatchBuild.cs, TestControllerGrpc.Core/Preflight/PreflightRunner.Patch.cs]
+tests: [TestControllerGrpc.Tests/Services/PatchBuildXmlTests.cs, TestControllerGrpc.Tests/Services/PatchExecutionTests.cs, TestControllerGrpc.Tests/Services/PatchBuildStoreTests.cs, TestControllerGrpc.Tests/Preflight/PreflightPatchTests.cs]
 last-verified: 2026-11-21
 ---
 
@@ -33,7 +33,18 @@ last-verified: 2026-11-21
   - Current patches: each patch with its installer, release (red when it differs from the pipeline's) and source
     (Pipeline / GlobalVars / Trigger / Config).
 - ActionGroup and Ref panels: **Run** = always / once per patch (`EachPatch`) / once if any patch (`AnyPatch`).
-- Pre-flight, mail/history and web: not built yet (Parts 4-5).
+- Pre-flight (Part 4, WPF, web and mail share one runner), group "Install sources", when patching is on:
+  - FAIL: no patch set; patch folder missing; no installer or more than one in `Deliverables\System Platform`
+    (the run refuses to guess, so several is FAIL, not the WARN the requirement first said); installer release
+    differs from `_ReleaseName`; `_PatchInstaller` not set.
+  - WARN: folder access denied (never FAIL - the run account may see it); installer name not `<Release>_PatchNN.exe`;
+    patch numbers not ascending; product and patch paths look swapped.
+  - INFO when patching is off: RunWhen steps that will be skipped, and steps using `[_Patch*]` that are not marked
+    to run per patch (today's live pipeline).
+  - Per-pass tokens (`[_PatchDropLocation]`, `[_PatchSetup]`, ...) inside a RunWhen step are not reported as unresolved.
+- Pre-flight argument checks (all pipelines, group "Settings"): WARN when a value with spaces is passed unquoted in
+  Parameters, and when a UNC value has a doubled backslash inside (JSON over-escape).
+- Mail/history and web: not built yet (Part 5).
 
 ## Config / files
 - `_PatchBuilds` in the pipeline's `pipelines[tag]` entry, GlobalVariables.json, or a trigger file.
@@ -42,7 +53,7 @@ last-verified: 2026-11-21
 
 ## How to test
 ```powershell
-dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~PatchBuildXmlTests|FullyQualifiedName~PatchExecutionTests|FullyQualifiedName~PatchBuildStoreTests"
+dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~PatchBuildXmlTests|FullyQualifiedName~PatchExecutionTests|FullyQualifiedName~PatchBuildStoreTests|FullyQualifiedName~PreflightPatchTests"
 ```
 
 ## Known gaps

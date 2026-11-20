@@ -118,7 +118,7 @@ Node Properties for a Ref / ActionGroup gets a choice **Run: always / once per p
 |---|---|
 | `_PatchBuilds` resolved and not empty | FAIL: "Patch selected but no patch build set - use Browse Patch" |
 | Each patch folder exists and is readable by the service account (access denied reported as denied, not missing) | FAIL with the path |
-| Each folder has exactly one `Deliverables\System Platform\*_Patch*.exe` | FAIL "no patch installer in <folder>"; WARN if several |
+| Each folder has exactly one `Deliverables\System Platform\*_Patch*.exe` | FAIL "no patch installer in <folder>"; FAIL if several (was WARN: the run refuses to guess, so pre-flight must agree) |
 | Installer release (`<Release>_PatchNN.exe`) matches `_ReleaseName` | FAIL: "Patch is for <x>, pipeline release is <y>"; WARN if the name does not follow the pattern |
 | Patch numbers ascending, no duplicates | WARN |
 | `_PatchInstaller` resolved and exists on the controller copy source | FAIL |

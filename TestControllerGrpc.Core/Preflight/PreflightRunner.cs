@@ -44,7 +44,7 @@ public sealed class PreflightRequest
 /// Agent state comes from the heartbeat the agents already report - pre-flight opens no connection,
 /// which is what keeps it well inside the 60s budget regardless of fleet size.
 /// </remarks>
-public sealed class PreflightRunner
+public sealed partial class PreflightRunner
 {
     private readonly IPreflightFileSystem _fs;
     private readonly Func<string, PreflightAgentFacts> _agentFacts;
@@ -78,6 +78,8 @@ public sealed class PreflightRunner
         CheckFeatureUsage(request, ctx, report);
         CheckControllerFiles(request, ctx, report);
         CheckInstallSources(request, ctx, report);
+        CheckPatch(request, ctx, report);
+        CheckArguments(request, ctx, report);
         CheckAgents(request, ctx, report);
         CheckStructure(request, report);
         CheckDisk(request, ctx, report);
@@ -248,9 +250,10 @@ public sealed class PreflightRunner
     {
         var unresolved = new SortedDictionary<string, SortedSet<string>>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var action in ActionsInScope(request))
+        foreach (var (action, runWhen) in ActionsWithRunWhen(request))
             foreach (var token in ParameterResolver.FindUnresolvedTokens(action, ctx))
             {
+                if (IsPerPassToken(token, runWhen.Length > 0)) continue;
                 if (!unresolved.TryGetValue(token, out var users))
                     unresolved[token] = users = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
                 users.Add(string.IsNullOrWhiteSpace(action.Tag) ? action.ResolvedTag : action.Tag);

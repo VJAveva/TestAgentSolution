@@ -27,12 +27,29 @@ public interface IPreflightFileSystem
 
     /// <summary>Who is doing the checking. Named in an access-denied warning so it is actionable.</summary>
     string Identity { get; }
+
+    /// <summary>File names in <paramref name="folder"/> matching <paramref name="pattern"/>, or null when they cannot be listed.</summary>
+    IReadOnlyList<string>? ListFiles(string folder, string pattern) => null;
 }
 
 /// <inheritdoc />
 public sealed class PreflightFileSystem : IPreflightFileSystem
 {
     public string Identity { get; } = $@"{Environment.UserDomainName}\{Environment.UserName}";
+
+    public IReadOnlyList<string>? ListFiles(string folder, string pattern)
+    {
+        try
+        {
+            return Directory.Exists(folder)
+                ? Directory.EnumerateFiles(folder, pattern).Select(f => Path.GetFileName(f)).ToList()
+                : [];
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            return null;
+        }
+    }
 
     public PathAccess CheckFile(string path)
     {
