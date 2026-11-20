@@ -97,6 +97,45 @@ public class ParameterResolverTests : IDisposable
         Assert.Equal("echo [PASS] [DEMO]", ParameterResolver.Resolve("echo [PASS] [DEMO]", ctx));
     }
 
+    [Theory]
+    [InlineData("[_PatchInstaller]", @"C:\TestSetup\Patch\Install_WSP_Patch.bat")]
+    [InlineData("[_Installer]", @"C:\TestSetup\Base\Install-Build.bat")]
+    [InlineData("[_Patch]", "PATCH")]
+    [InlineData("[_PatchInstallerX]", "[_PatchInstallerX]")]
+    public void Resolve_Should_ReplaceOnlyTheWholeToken_When_AShorterKeyIsPartOfALongerOne(string template, string expected)
+    {
+        // JVGR22 investigation: [_PatchInstaller] must never pick up _Installer or _Patch.
+        var ctx = new PipelineExecutionContext();
+        ctx.Parameters["_Installer"] = @"C:\TestSetup\Base\Install-Build.bat";
+        ctx.Parameters["_Patch"] = "PATCH";
+        ctx.Parameters["_PatchInstaller"] = @"C:\TestSetup\Patch\Install_WSP_Patch.bat";
+
+        Assert.Equal(expected, ParameterResolver.Resolve(template, ctx));
+    }
+
+    [Fact]
+    public void LoadJsonConfig_Should_KeepPatchAndProductInstallersApart_When_BothAreInGlobal()
+    {
+        var path = WriteTempFile("patch-config.json", """
+            {
+              "global": {
+                "_Installer": "C:\\TestSetup\\SP2023R2SP2\\Base\\Install-Build.bat",
+                "_BaseInstaller": "C:\\TestSetup\\SP2023R2SP2\\Base\\Install-Build.bat",
+                "_PatchInstaller": "C:\\TestSetup\\SP2023R2SP2\\Patch\\Install_WSP_Patch.bat",
+                "_PatchDropLocation": "\\\\DevTFSBldoaksp\\REPL\\Ado\\SP-Patch"
+              },
+              "profiles": { "Sanity": {} }
+            }
+            """);
+        var ctx = new PipelineExecutionContext();
+
+        ParameterResolver.LoadJsonConfig(ctx, path, profile: "Sanity", pipelineTag: null);
+
+        Assert.Equal(@"C:\TestSetup\SP2023R2SP2\Patch\Install_WSP_Patch.bat", ParameterResolver.Resolve("[_PatchInstaller]", ctx));
+        // A JSON-decoded UNC value is passed through as is: no doubling, no stripping.
+        Assert.Equal(@"\\DevTFSBldoaksp\REPL\Ado\SP-Patch 30", ParameterResolver.Resolve("[_PatchDropLocation] 30", ctx));
+    }
+
     // ???????????????????????????????????????????????????????????????????
     // ParseParameterFile
     // ???????????????????????????????????????????????????????????????????
