@@ -23,6 +23,7 @@ Batch files for deploying the **TestControllerGrpc** (Controller) and **TestAgen
 | `Invoke-LogCleanup.ps1`       | Log/audit retention cleanup (configurable retention days) |
 | `Invoke-NodeCleanup.ps1`      | **Run ON a node**: housekeeping, version check, surgical config edit, health report |
 | `New-NodeManifest.ps1`        | Build a node manifest (path + file version + SHA256) from a publish folder |
+| `Set-PatchBuildLiveConfig.ps1` | PatchBuild Part 6: switch the live SP2023R2SP2 pipeline to patch builds. Report only unless `-Apply`; refuses on a pre-PatchBuild controller or while locks are held; backs up first |
 
 ## Node cleanup (run locally on the node)
 

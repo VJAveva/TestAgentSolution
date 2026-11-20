@@ -4,7 +4,7 @@ status: In progress
 owner: wwApps
 code: [TestControllerGrpc.Core/Models/WatchListConfig.cs, TestControllerGrpc.Core/Services/WatchListXmlParser.cs, TestControllerGrpc.Core/Services/WatchListValidator.cs, TestControllerGrpc.Core/Services/PatchPlan.cs, TestControllerGrpc.Core/Services/PipelineExecutorBase.cs, TestControllerGrpc.Core/Services/PatchBuildStore.cs, TestControllerGrpc/ViewModels/MainViewModel.PatchBuild.cs, TestControllerGrpc.Core/Preflight/PreflightRunner.Patch.cs]
 tests: [TestControllerGrpc.Tests/Services/PatchBuildXmlTests.cs, TestControllerGrpc.Tests/Services/PatchExecutionTests.cs, TestControllerGrpc.Tests/Services/PatchBuildStoreTests.cs, TestControllerGrpc.Tests/Preflight/PreflightPatchTests.cs]
-last-verified: 2026-11-21
+last-verified: 2026-11-20
 ---
 
 # Patch builds on top of the product build
@@ -73,7 +73,22 @@ dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~Pat
 - A custom `PatchBuildsField` key is not covered by the Global Variables release guard (only `_PatchBuilds` is).
 - Do not add `RunWhen` to a live WatchList before this code is deployed: an older controller drops the attribute on save.
 - Live JVGR22 template passes `30` as the installer's ResponseFolder and points `_PatchDropLocation` at the share
-  root; fixed in Part 6 with explicit go-ahead.
+  root. Part 6 is ready as `deploy/Set-PatchBuildLiveConfig.ps1` but NOT applied: JVGR22 still runs the 11-18
+  controller (pre-Part 1). Order: deploy the PatchBuild build (deploy-controller skill) -> run the script without
+  `-Apply` and review -> `-Apply` (refuses on an old controller or while agent locks are held; backs up to
+  `C:\TestControllerService\_patchbuild_backup\<time>`) -> run pre-flight on the pipeline.
+- Part 6 adds a settle + agent check after each patch restart: the reboot wait returns while a delayed
+  `shutdown /t 90` is still pending (see BACKLOG), which would let the next patch pass start before the reboot.
+
+## Part 6 - live change (`deploy/Set-PatchBuildLiveConfig.ps1`)
+Default is report only (writes proposed files to `%TEMP%\PatchBuildPart6`). Changes on the SP2023R2SP2 pipeline:
+- InstallPatch installer arguments -> `"[_PatchDropLocation]" "[_PatchSetup]" "[_PatchResponse]"`.
+- After each patch restart: wait 180 s on the controller, then a no-op on the agent.
+- Ref InstallPatch gets `RunWhen="EachPatch"`; WatchItem gets `PatchEnabled="true"` and the patch base path.
+- Mail title uses `[_BuildLabel]`.
+- Config: `_PatchSetup` and `_PatchDropLocation` removed from Global; `_PatchBuilds` set in the pipeline entry
+  (default `OAK_SP2023R2SP2-P01_20261118.3`, what runs today; `-PatchBuilds` to choose another).
+- Idempotent; checks that nothing else in the JSON changed and that the XML keeps its BOM and escaped newlines.
 
 ## Links
 - [Requirement and plan](PatchBuild_Requirement.md)
