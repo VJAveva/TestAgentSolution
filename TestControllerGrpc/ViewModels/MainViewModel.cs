@@ -1008,13 +1008,35 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             if (string.IsNullOrWhiteSpace(wi.Tag)) continue;
 
-            var session = _sessionManager.GetActiveSessions()
-                              .FirstOrDefault(s => string.Equals(s.WatchItemTag, wi.Tag, StringComparison.OrdinalIgnoreCase))
-                          ?? _sessionManager.GetLastSession(wi.Tag);
+            var active = _sessionManager.GetActiveSessions()
+                .FirstOrDefault(s => string.Equals(s.WatchItemTag, wi.Tag, StringComparison.OrdinalIgnoreCase));
+            var session = active ?? _sessionManager.GetLastSession(wi.Tag);
 
             if (session is null || session.ResolvedParameters.Count == 0) continue;
 
-            TreeNodeViewModel.SetSessionValues(wi.Tag, session.SessionId, session.ResolvedParameters);
+            if (TreeNodeViewModel.RunValuesStillCurrent(active is not null, session.StartedUtc, ParameterFileWriteTimes(wi)))
+                TreeNodeViewModel.SetSessionValues(wi.Tag, session.SessionId, session.ResolvedParameters);
+            else
+                TreeNodeViewModel.SetFileChangedSinceRun(wi.Tag, session.SessionId);
+        }
+    }
+
+    /// <summary>Last-write times of every file a pipeline's values come from (null when unreadable).</summary>
+    private IEnumerable<DateTime?> ParameterFileWriteTimes(WatchItemConfig wi)
+    {
+        var files = ParameterResolver.CollectInitializeNodes(wi).Select(i => i.ParameterFile).ToList();
+        files.Add(_config.GlobalVariablesFile);
+
+        foreach (var file in files)
+        {
+            if (string.IsNullOrWhiteSpace(file)) continue;
+            DateTime? written = null;
+            try
+            {
+                if (System.IO.File.Exists(file)) written = System.IO.File.GetLastWriteTimeUtc(file);
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { }
+            yield return written;
         }
     }
 

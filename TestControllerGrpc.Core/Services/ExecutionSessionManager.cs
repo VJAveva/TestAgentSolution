@@ -396,6 +396,11 @@ public sealed class ExecutionSessionManager
                         ? SessionState.Failed
                         : Enum.TryParse<SessionState>(entry.State, out var s) ? s : SessionState.Failed;
 
+                    // Without the saved times every restored run looked like it started at the restart,
+                    // which also made it outrank parameter-file edits made after the real run.
+                    DateTime? started = TryParseUtc(entry.StartedUtc, out var st) ? st : null;
+                    DateTime? completed = TryParseUtc(entry.CompletedUtc, out var ct) ? ct : null;
+
                     var session = new ExecutionSession
                     {
                         SessionId = entry.SessionId,
@@ -409,9 +414,8 @@ public sealed class ExecutionSessionManager
                         LockedAgents = entry.LockedAgents ?? Array.Empty<string>(),
                         ResolvedParameters = entry.ResolvedParameters ?? new(),
                         State = state,
-                        CompletedUtc = DateTime.TryParse(entry.CompletedUtc, null,
-                            System.Globalization.DateTimeStyles.RoundtripKind, out var dt)
-                            ? dt : DateTime.UtcNow,
+                        StartedUtc = started ?? completed ?? DateTime.UtcNow,
+                        CompletedUtc = completed ?? started ?? DateTime.UtcNow,
                     };
 
                     // Restore action results
@@ -448,6 +452,16 @@ public sealed class ExecutionSessionManager
         {
             // Restore failure is non-fatal; start fresh
         }
+    }
+
+    private static bool TryParseUtc(string? value, out DateTime utc)
+    {
+        if (DateTime.TryParse(value, null, System.Globalization.DateTimeStyles.RoundtripKind, out utc))
+        {
+            utc = utc.Kind == DateTimeKind.Local ? utc.ToUniversalTime() : DateTime.SpecifyKind(utc, DateTimeKind.Utc);
+            return true;
+        }
+        return false;
     }
 
     private static PersistedSession ToPersistedSession(ExecutionSession s) => new()

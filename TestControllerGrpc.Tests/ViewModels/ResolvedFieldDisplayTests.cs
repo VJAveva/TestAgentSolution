@@ -289,4 +289,40 @@ public class ResolvedFieldDisplayTests : IDisposable
         Assert.Equal(@"C:\Actually\Used.bat", child.ResolvedCommand);
         Assert.Equal("Values used in run d91937", child.ValuesSourceLabel);
     }
+
+    // ── parameter file changed after the run ────────────────────────────────
+
+    [Fact]
+    public void RunValuesStillCurrent_Should_BeFalse_When_AParameterFileChangedAfterTheRunStarted()
+    {
+        var started = new DateTime(2026, 11, 19, 10, 0, 0, DateTimeKind.Utc);
+
+        Assert.False(TreeNodeViewModel.RunValuesStillCurrent(false, started, [started.AddMinutes(-5), started.AddHours(2)]));
+    }
+
+    [Fact]
+    public void RunValuesStillCurrent_Should_BeTrue_When_TheFilesAreOlderOrUnknownOrTheRunIsActive()
+    {
+        var started = new DateTime(2026, 11, 19, 10, 0, 0, DateTimeKind.Utc);
+
+        Assert.True(TreeNodeViewModel.RunValuesStillCurrent(false, started, [started.AddMinutes(-5), null]));
+        Assert.True(TreeNodeViewModel.RunValuesStillCurrent(true, started, [started.AddHours(2)]));
+    }
+
+    [Fact]
+    public void Display_Should_ShowTheFileValue_When_TheFileChangedSinceTheLastRun()
+    {
+        // JVGR22: the file said Install_WSP_Patch.bat, the panel kept showing the last run's Install-Build.bat.
+        TreeNodeViewModel.TokensFor("Sanity")["_Installer"] = @"C:\TestSetup\Patch\Install_WSP_Patch.bat";
+        TreeNodeViewModel.SetSessionValues("Sanity", "d91937",
+            new Dictionary<string, string> { ["_Installer"] = @"C:\TestSetup\Patch\Install-Build.bat" });
+
+        TreeNodeViewModel.SetFileChangedSinceRun("Sanity", "d91937");
+        var node = ActionIn(OnePipeline());
+
+        Assert.Equal(@"C:\TestSetup\Patch\Install_WSP_Patch.bat", node.ResolvedCommand);
+        Assert.False(node.HasSessionValues);
+        Assert.True(node.HasFileChangedSinceRun);
+        Assert.Contains("changed since run d91937", node.FileChangedSinceRunLabel);
+    }
 }

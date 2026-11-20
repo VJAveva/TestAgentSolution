@@ -679,7 +679,34 @@ public sealed partial class TreeNodeViewModel : ObservableObject
         SessionScopes[pipelineTag] = (sessionId, new Dictionary<string, string>(values, StringComparer.OrdinalIgnoreCase));
     }
 
-    public static void ClearSessionValues() => SessionScopes.Clear();
+    // Pipelines whose last run is older than a parameter-file edit: the file's values are shown, and
+    // the panel says which run they no longer match.
+    private static readonly Dictionary<string, string> FileChangedSinceRun = new(StringComparer.OrdinalIgnoreCase);
+
+    public static void ClearSessionValues()
+    {
+        SessionScopes.Clear();
+        FileChangedSinceRun.Clear();
+    }
+
+    /// <summary>
+    /// The parameter file was edited after <paramref name="sessionId"/> started, so its values - not
+    /// the run's - are what the next run will send. Seen on JVGR22: the panel kept showing the old
+    /// installer for hours after the file was fixed.
+    /// </summary>
+    public static void SetFileChangedSinceRun(string? pipelineTag, string sessionId)
+    {
+        if (string.IsNullOrWhiteSpace(pipelineTag)) return;
+        SessionScopes.Remove(pipelineTag);
+        FileChangedSinceRun[pipelineTag] = sessionId;
+    }
+
+    /// <summary>
+    /// A run's values outrank the parameter files only while it is running or while none of the files
+    /// it read changed after it started. Unknown write times (missing file) never make a run stale.
+    /// </summary>
+    public static bool RunValuesStillCurrent(bool running, DateTime runStartedUtc, IEnumerable<DateTime?> fileWritesUtc)
+        => running || !fileWritesUtc.Any(w => w is { } t && t > runStartedUtc);
 
     /// <summary>Run whose values this node is showing, or null when it is a plain preview.</summary>
     public static string? SessionIdFor(string? scope) =>
@@ -692,6 +719,17 @@ public sealed partial class TreeNodeViewModel : ObservableObject
         ValuesFromSessionId is { } id ? $"Values used in run {id}" : "";
 
     public bool HasSessionValues => ValuesFromSessionId is not null;
+
+    /// <summary>Run the parameter file changed after, or null.</summary>
+    public string? FileChangedSinceRunId =>
+        TokenScope is { } scope && FileChangedSinceRun.TryGetValue(scope, out var id) ? id : null;
+
+    public bool HasFileChangedSinceRun => FileChangedSinceRunId is not null;
+
+    public string FileChangedSinceRunLabel =>
+        FileChangedSinceRunId is { } id
+            ? $"Parameter file changed since run {id} - showing the file's values (what the next run sends)."
+            : "";
 
     /// <summary>
     /// Pipeline whose values this node's preview resolves against, or null when nothing may be
@@ -900,6 +938,9 @@ public sealed partial class TreeNodeViewModel : ObservableObject
         OnPropertyChanged(nameof(ValuesFromSessionId));
         OnPropertyChanged(nameof(ValuesSourceLabel));
         OnPropertyChanged(nameof(HasSessionValues));
+        OnPropertyChanged(nameof(FileChangedSinceRunId));
+        OnPropertyChanged(nameof(HasFileChangedSinceRun));
+        OnPropertyChanged(nameof(FileChangedSinceRunLabel));
         foreach (var c in Children) c.RefreshResolvedTextRecursive();
     }
 
