@@ -2,9 +2,9 @@
 feature: PatchBuild
 status: In progress
 owner: wwApps
-code: [TestControllerGrpc.Core/Models/WatchListConfig.cs, TestControllerGrpc.Core/Services/WatchListXmlParser.cs, TestControllerGrpc.Core/Services/WatchListValidator.cs, TestControllerGrpc.Core/Services/PatchPlan.cs, TestControllerGrpc.Core/Services/PipelineExecutorBase.cs]
-tests: [TestControllerGrpc.Tests/Services/PatchBuildXmlTests.cs, TestControllerGrpc.Tests/Services/PatchExecutionTests.cs]
-last-verified: 2026-11-20
+code: [TestControllerGrpc.Core/Models/WatchListConfig.cs, TestControllerGrpc.Core/Services/WatchListXmlParser.cs, TestControllerGrpc.Core/Services/WatchListValidator.cs, TestControllerGrpc.Core/Services/PatchPlan.cs, TestControllerGrpc.Core/Services/PipelineExecutorBase.cs, TestControllerGrpc.Core/Services/PatchBuildStore.cs, TestControllerGrpc/ViewModels/MainViewModel.PatchBuild.cs]
+tests: [TestControllerGrpc.Tests/Services/PatchBuildXmlTests.cs, TestControllerGrpc.Tests/Services/PatchExecutionTests.cs, TestControllerGrpc.Tests/Services/PatchBuildStoreTests.cs]
+last-verified: 2026-11-21
 ---
 
 # Patch builds on top of the product build
@@ -22,7 +22,18 @@ last-verified: 2026-11-20
   `[_PatchSetup]` (read from the folder), `[_PatchIndex]`, `[_PatchCount]`; results are labelled "Patch k/N - folder";
   a failed patch stops the later ones. Exit 3010 inside a patch step = success, note "installed - restart needed".
   `[_BuildLabel]` = build number, plus the patch list when patches are selected.
-- WPF Node Properties, pre-flight, mail/history and web: not built yet (Parts 3-5).
+- WPF Node Properties (Part 3), pipeline: section PRODUCT BUILD (was BUILD SOURCE), then the checkbox
+  "Install a patch on top of the product build". Ticked shows PATCH BUILD:
+  - Patch list field (empty = `_PatchBuilds`) and patch base path: saved to the WatchList with Apply Changes.
+  - **Browse Patch**: pick one folder, or several with Ctrl+click (installed in name order). Saves the list to this
+    pipeline's `pipelines[tag]` entry at once. Never touches `_BuildNumber` / `_DropLocation`.
+  - Patches box: edit to reorder or remove, then **Save** (same target).
+  - **Save Patch to All Pipelines**: writes `_PatchBuilds` to GlobalVariables.json. Refused when that file names
+    another release. The log lists pipelines not changed (patching off / own patch entry / other release).
+  - Current patches: each patch with its installer, release (red when it differs from the pipeline's) and source
+    (Pipeline / GlobalVars / Trigger / Config).
+- ActionGroup and Ref panels: **Run** = always / once per patch (`EachPatch`) / once if any patch (`AnyPatch`).
+- Pre-flight, mail/history and web: not built yet (Parts 4-5).
 
 ## Config / files
 - `_PatchBuilds` in the pipeline's `pipelines[tag]` entry, GlobalVariables.json, or a trigger file.
@@ -31,11 +42,12 @@ last-verified: 2026-11-20
 
 ## How to test
 ```powershell
-dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~PatchBuildXmlTests|FullyQualifiedName~PatchExecutionTests"
+dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~PatchBuildXmlTests|FullyQualifiedName~PatchExecutionTests|FullyQualifiedName~PatchBuildStoreTests"
 ```
 
 ## Known gaps
 - Running a RunWhen step directly (Execute group / Execute template) runs it once, without patch passes.
+- The Node Properties layout is checked only by the static UI guards, not visually.
 - The standalone WebApi host never loads templates or patch settings (pre-existing: it does not call LoadTemplates).
 - A custom `PatchBuildsField` key is not covered by the Global Variables release guard (only `_PatchBuilds` is).
 - Do not add `RunWhen` to a live WatchList before this code is deployed: an older controller drops the attribute on save.

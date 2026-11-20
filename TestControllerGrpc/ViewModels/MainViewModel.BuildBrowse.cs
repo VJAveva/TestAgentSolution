@@ -15,26 +15,10 @@ public sealed partial class MainViewModel
         if (ActiveEditNode is null) return;
 
         var basePath = ActiveEditNode.BuildBasePath;
+        var picked = PickFolders("Select Build Folder", basePath, multiselect: false);
+        if (picked.Count == 0) return;
 
-        var dlg = new OpenFolderDialog
-        {
-            Title = "Select Build Folder",
-            InitialDirectory = string.IsNullOrEmpty(basePath) || !Directory.Exists(basePath) ? "" : basePath,
-        };
-
-        try
-        {
-            if (dlg.ShowDialog() != true) return;
-        }
-        catch (Exception ex) when (ex is System.IO.FileNotFoundException || ex is System.IO.DirectoryNotFoundException)
-        {
-            // Network path unreachable - retry without InitialDirectory
-            AddLog($"Initial directory unreachable ({basePath}), opening default location. Error: {ex.Message}", LogSeverity.Warning);
-            dlg = new OpenFolderDialog { Title = "Select Build Folder" };
-            if (dlg.ShowDialog() != true) return;
-        }
-
-        var selectedPath = dlg.FolderName;
+        var selectedPath = picked[0];
         var folderName = Path.GetFileName(selectedPath.TrimEnd('\\', '/'));
         var parentPath = Path.GetDirectoryName(selectedPath.TrimEnd('\\', '/'));
 

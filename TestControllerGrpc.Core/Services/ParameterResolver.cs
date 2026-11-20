@@ -117,6 +117,17 @@ public static partial class ParameterResolver
         string? pipelineTag,
         string buildNumber,
         string dropLocation)
+        => TryUpdateJsonKeys(filePath, pipelineTag, new Dictionary<string, string>
+        {
+            ["_BuildNumber"] = buildNumber,
+            ["_DropLocation"] = dropLocation,
+        });
+
+    /// <summary>
+    /// Sets keys inside a layered JSON config, leaving every other key untouched. Targets pipelines[tag] when a tag
+    /// is supplied, otherwise the global layer. Returns false when the file is missing or unreadable.
+    /// </summary>
+    public static bool TryUpdateJsonKeys(string filePath, string? pipelineTag, IReadOnlyDictionary<string, string> values)
     {
         var config = ReadJsonConfig(filePath);
         if (config is null) return false;
@@ -127,14 +138,37 @@ public static partial class ParameterResolver
                 ? pinned
                 : config.Pipelines[pipelineTag] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-        target["_BuildNumber"] = buildNumber;
-        target["_DropLocation"] = dropLocation;
+        foreach (var (key, value) in values) target[key] = value;
 
         var json = JsonSerializer.Serialize(config, WriteJsonOptions);
         var tempPath = filePath + ".tmp";
         File.WriteAllText(tempPath, json);
         File.Move(tempPath, filePath, overwrite: true);
         return true;
+    }
+
+    /// <summary>
+    /// Sets keys in the flat GlobalVariables.json, keeping every other property (including the numeric Version).
+    /// Never creates the file: an absent file is the "feature off" state.
+    /// </summary>
+    public static bool TryUpdateGlobalVariables(string filePath, IReadOnlyDictionary<string, string> values)
+    {
+        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath)) return false;
+        try
+        {
+            if (System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(filePath)) is not System.Text.Json.Nodes.JsonObject obj)
+                return false;
+            foreach (var (key, value) in values) obj[key] = value;
+
+            var tempPath = filePath + ".tmp";
+            File.WriteAllText(tempPath, obj.ToJsonString(WriteJsonOptions));
+            File.Move(tempPath, filePath, overwrite: true);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     private static readonly JsonSerializerOptions WriteJsonOptions = new()
@@ -656,19 +690,24 @@ public static partial class ParameterResolver
     /// outranks GlobalVars, so "Apply build to all pipelines" does not change what these pipelines run.
     /// </summary>
     public static IReadOnlyList<string> PipelinesWithOwnBuild(IEnumerable<WatchItemConfig> watchItems)
+        => PipelinesWithOwnKeys(watchItems, _ => ["_BuildNumber", "_DropLocation"]);
+
+    /// <summary>Tags of the pipelines whose own "pipelines" entry sets any of the keys <paramref name="keysOf"/> names.</summary>
+    public static IReadOnlyList<string> PipelinesWithOwnKeys(
+        IEnumerable<WatchItemConfig> watchItems, Func<WatchItemConfig, IReadOnlyCollection<string>> keysOf)
     {
         var tags = new List<string>();
         foreach (var wi in watchItems)
         {
             if (string.IsNullOrWhiteSpace(wi.Tag)) continue;
 
+            var keys = keysOf(wi);
             var hasOwn = CollectInitializeNodes(wi)
                 .Where(init => IsLayeredConfig(init.ParameterFile))
                 .Select(init => ReadJsonConfig(init.ParameterFile))
                 .Any(cfg => cfg is not null
                             && cfg.Pipelines.TryGetValue(wi.Tag, out var entry)
-                            && entry.Keys.Any(k => k.Equals("_BuildNumber", StringComparison.OrdinalIgnoreCase)
-                                                   || k.Equals("_DropLocation", StringComparison.OrdinalIgnoreCase)));
+                            && entry.Keys.Any(k => keys.Contains(k, StringComparer.OrdinalIgnoreCase)));
             if (hasOwn) tags.Add(wi.Tag);
         }
         return tags;

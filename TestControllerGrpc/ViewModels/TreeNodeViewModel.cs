@@ -45,6 +45,14 @@ public sealed partial class TreeNodeViewModel : ObservableObject
     [ObservableProperty] private string _lastDropLocation = "";
     [ObservableProperty] private string _buildBasePath = "";
     [ObservableProperty] private string _selectedBuildPath = "";
+    [ObservableProperty] private bool _patchEnabled;
+    [ObservableProperty] private string _patchBuildsField = "";
+    [ObservableProperty] private string _patchBuildBasePath = "";
+    /// <summary>The patch list (<c>;</c>-separated, install order) being edited; saved with Save Patch, not Apply.</summary>
+    [ObservableProperty] private string _patchBuilds = "";
+    [ObservableProperty] private IReadOnlyList<PatchRow> _currentPatches = [];
+    /// <summary>Raw <c>RunWhen</c> of an ActionGroup or Ref: empty (always), EachPatch or AnyPatch.</summary>
+    [ObservableProperty] private string _runWhen = "";
     [ObservableProperty] private string _actionTypeText = "RunCommand";
     [ObservableProperty] private string _agentName = "";
     [ObservableProperty] private string _command = "";
@@ -1012,6 +1020,9 @@ public sealed partial class TreeNodeViewModel : ObservableObject
             BuildNumberField = wi.BuildNumberField,
             DropLocationField = wi.DropLocationField,
             BuildBasePath = wi.BuildBasePath,
+            PatchEnabled = wi.PatchEnabled,
+            PatchBuildsField = wi.PatchBuildsField,
+            PatchBuildBasePath = wi.PatchBuildBasePath,
             LastBuildNumber = wi.LastBuildNumber ?? "",
             LastDropLocation = wi.LastDropLocation ?? "",
             DisplayText = label, ModelObject = wi,
@@ -1064,7 +1075,7 @@ public sealed partial class TreeNodeViewModel : ObservableObject
             NodeIcon = ag.ExecutionType == ExecutionMode.Parallel ? "||" : ">>",
             NodeIconGlyph = ResolveNodeIconGlyph(NodeKinds.ActionGroup),
             Tag = ag.Tag, ExecutionTypeText = ag.ExecutionType.ToString(),
-            FailAndContinue = ag.FailAndContinue,
+            FailAndContinue = ag.FailAndContinue, RunWhen = ag.RunWhen,
             DisplayText = $"[{ag.ExecutionType}] {ag.Tag}", ModelObject = ag,
         };
         foreach (var child in ag.Children) { var c = FromActionNode(child, templates); c.Parent = node; node.Children.Add(c); }
@@ -1179,7 +1190,7 @@ public sealed partial class TreeNodeViewModel : ObservableObject
         {
             NodeKind = NodeKinds.Ref, NodeIcon = ">",
             NodeIconGlyph = ResolveNodeIconGlyph(NodeKinds.Ref),
-            TemplateID = r.TemplateID,
+            TemplateID = r.TemplateID, RunWhen = r.RunWhen,
             DisplayText = $"Ref > {r.TemplateID}", ModelObject = r,
         };
 
@@ -1230,7 +1241,7 @@ public sealed partial class TreeNodeViewModel : ObservableObject
             NodeIcon = ag.ExecutionType == ExecutionMode.Parallel ? "||" : ">>",
             NodeIconGlyph = ResolveNodeIconGlyph(NodeKinds.ActionGroup),
             Tag = ag.Tag, ExecutionTypeText = ag.ExecutionType.ToString(),
-            FailAndContinue = ag.FailAndContinue,
+            FailAndContinue = ag.FailAndContinue, RunWhen = ag.RunWhen,
             DisplayText = $"[{ag.ExecutionType}] {ag.Tag}", ModelObject = ag,
         };
         foreach (var child in ag.Children)
@@ -1264,6 +1275,9 @@ public sealed partial class TreeNodeViewModel : ObservableObject
                 wi.BuildNumberField = BuildNumberField;
                 wi.DropLocationField = DropLocationField;
                 wi.BuildBasePath = BuildBasePath;
+                wi.PatchEnabled = PatchEnabled;
+                wi.PatchBuildsField = PatchBuildsField;
+                wi.PatchBuildBasePath = PatchBuildBasePath;
                 break;
             case EventConfig ev:
                 ev.Type = EventType;
@@ -1272,7 +1286,7 @@ public sealed partial class TreeNodeViewModel : ObservableObject
             case ActionGroupConfig ag:
                 ag.Tag = Tag;
                 ag.ExecutionType = Enum.TryParse<ExecutionMode>(ExecutionTypeText, out var am) ? am : ExecutionMode.Sequential;
-                ag.FailAndContinue = FailAndContinue; break;
+                ag.FailAndContinue = FailAndContinue; ag.RunWhen = RunWhen; break;
             case ActionConfig a:
                 EnsureDefaultActionTag();
                 a.Type = Enum.TryParse<ActionType>(ActionTypeText, out var at) ? at : ActionType.RunCommand;
@@ -1290,7 +1304,7 @@ public sealed partial class TreeNodeViewModel : ObservableObject
             case InitializeConfig init:
                 init.Tag = Tag; init.ParameterFile = ParameterFile; init.Profile = Profile; break;
             case RefConfig r:
-                r.TemplateID = TemplateID; break;
+                r.TemplateID = TemplateID; r.RunWhen = RunWhen; break;
             case TemplateConfig t:
                 t.ID = TemplateName; break;
         }

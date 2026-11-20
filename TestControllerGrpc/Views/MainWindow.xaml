@@ -2542,8 +2542,8 @@
                                             </StackPanel>
                                         </Grid>
 
-                                        <!-- ══ Build Source ══ -->
-                                        <TextBlock Text="BUILD SOURCE" Style="{StaticResource Sec}" />
+                                        <!-- ══ Product Build ══ -->
+                                        <TextBlock Text="PRODUCT BUILD" Style="{StaticResource Sec}" />
 
                                         <Label Content="BUILD BASE PATH" Style="{StaticResource Lbl}" />
                                         <Grid>
@@ -2603,6 +2603,100 @@
                                                 <TextBlock Text="Select Build &amp; Trigger" FontSize="{StaticResource FontSize10}" FontWeight="SemiBold" />
                                             </StackPanel>
                                         </Button>
+
+                                        <!-- ══ Patch Build (PatchBuild requirement section 1) ══ -->
+                                        <CheckBox Content="Install a patch on top of the product build" IsChecked="{Binding PatchEnabled}"
+                                                  Foreground="{DynamicResource TextP}" Margin="0,10,0,4"
+                                                  AutomationProperties.Name="Install a patch on top of the product build"
+                                                  ToolTip="Steps marked 'once per patch' / 'once if any patch' run only when this is ticked and a patch is selected. Unticking keeps the values below." />
+                                        <StackPanel Visibility="{Binding PatchEnabled, Converter={StaticResource BoolVis}}">
+                                            <TextBlock Text="PATCH BUILD" Style="{StaticResource Sec}" />
+
+                                            <Label Content="PATCH LIST FIELD" Style="{StaticResource Lbl}" />
+                                            <TextBox Text="{Binding PatchBuildsField, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Fld}" FontFamily="Consolas"
+                                                     AutomationProperties.Name="Patch list field"
+                                                     ToolTip="Parameter key holding the patch folder list. Empty = _PatchBuilds." />
+
+                                            <Label Content="PATCH BASE PATH" Style="{StaticResource Lbl}" />
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBox Grid.Column="0"
+                                                         Text="{Binding PatchBuildBasePath, UpdateSourceTrigger=PropertyChanged}"
+                                                         Style="{StaticResource Fld}"
+                                                         FontFamily="Consolas" FontSize="{StaticResource FontSize10}"
+                                                         AutomationProperties.Name="Patch base path"
+                                                         ToolTip="Network base path for patch builds (e.g., \\server\REPL\Ado\SP-Patch\)" />
+                                                <Button Grid.Column="1" Content="📂 Browse Patch"
+                                                        Style="{StaticResource SmBtn}" Margin="4,0,0,0"
+                                                        Padding="8,4"
+                                                        Background="{DynamicResource AccentBtnBg}"
+                                                        Foreground="{DynamicResource Accent}"
+                                                        AutomationProperties.Name="Browse Patch"
+                                                        Command="{Binding DataContext.BrowsePatchCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        ToolTip="Pick one patch folder (Ctrl+click for several, installed in name order). Saves to this pipeline only and never changes the product build." />
+                                            </Grid>
+
+                                            <Label Content="PATCHES (INSTALL ORDER, ; SEPARATED)" Style="{StaticResource Lbl}" />
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBox Grid.Column="0"
+                                                         Text="{Binding PatchBuilds, UpdateSourceTrigger=PropertyChanged}"
+                                                         Style="{StaticResource Fld}" FontFamily="Consolas" FontSize="{StaticResource FontSize10}"
+                                                         AutomationProperties.Name="Patches"
+                                                         ToolTip="Edit to reorder or remove patches, then Save. Empty = no patch." />
+                                                <Button Grid.Column="1" Content="Save"
+                                                        Style="{StaticResource SmBtn}" Margin="4,0,0,0" Padding="8,4"
+                                                        Background="{DynamicResource AccentBtnBg}" Foreground="{DynamicResource Accent}"
+                                                        AutomationProperties.Name="Save patch list to this pipeline"
+                                                        Command="{Binding DataContext.SavePatchToPipelineCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        ToolTip="Save this list to this pipeline's own entry" />
+                                            </Grid>
+
+                                            <Button Margin="0,8,0,4" Padding="10,6" HorizontalAlignment="Left"
+                                                    Style="{StaticResource SmBtn}"
+                                                    Background="{DynamicResource AccentBtnBg}" Foreground="{DynamicResource Accent}"
+                                                    AutomationProperties.Name="Save Patch to All Pipelines"
+                                                    Command="{Binding DataContext.SavePatchToAllPipelinesCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    ToolTip="Write the patch list (_PatchBuilds) to the Global Variables file. Used by pipelines of the same release with patching on; pipelines with their own patch entry keep it.">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets" FontSize="{StaticResource FontSize11}" Margin="0,0,6,0" />
+                                                    <TextBlock Text="Save Patch to All Pipelines" FontSize="{StaticResource FontSize10}" FontWeight="SemiBold" />
+                                                </StackPanel>
+                                            </Button>
+
+                                            <Label Content="CURRENT PATCHES" Style="{StaticResource Lbl}" />
+                                            <TextBlock Text="No patch selected - steps set to run per patch will be skipped."
+                                                       FontSize="{StaticResource FontSize9}" Foreground="{DynamicResource TextS}" TextWrapping="Wrap"
+                                                       Visibility="{Binding PatchBuilds, Converter={StaticResource EmptyVis}}" />
+                                            <ItemsControl ItemsSource="{Binding CurrentPatches}" AutomationProperties.Name="Current patches">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Display}" TextWrapping="Wrap" FontFamily="Consolas"
+                                                                   FontSize="{StaticResource FontSize10}" Margin="0,1">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource TextP}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding ReleaseMatches}" Value="False">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource AccRed}" />
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Installer}" Value="">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource AccRed}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
                                     </StackPanel>
                                 </Expander>
                                 <!-- Action section -->
@@ -2655,6 +2749,11 @@
                                 <Label Content="EXECUTION TYPE" Style="{StaticResource Lbl}" />
                                 <ComboBox ItemsSource="{StaticResource ExecModes}" SelectedItem="{Binding ExecutionTypeText}" Style="{StaticResource Cmb}"  AutomationProperties.Name="EXECUTION TYPE" />
                                 <CheckBox Content="FailAndContinue" IsChecked="{Binding FailAndContinue}" Foreground="{DynamicResource TextP}" Margin="0,6" />
+                                <Label Content="RUN" Style="{StaticResource Lbl}" />
+                                <ComboBox ItemsSource="{Binding DataContext.RunWhenOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                          DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding RunWhen}"
+                                          Style="{StaticResource Cmb}" AutomationProperties.Name="Run"
+                                          ToolTip="once per patch: runs for each selected patch in order. once if any patch: runs once when a patch is selected. Both are skipped when no patch is selected." />
                             </StackPanel>
                             <!-- ===== Action ===== -->
                             <StackPanel Visibility="{Binding NodeKind, Converter={StaticResource VisWhen}, ConverterParameter=Action, FallbackValue=Collapsed}">
@@ -3065,6 +3164,11 @@
                                           ItemsSource="{Binding DataContext.TemplateIds, RelativeSource={RelativeSource AncestorType=Window}}"
                                           Style="{StaticResource Cmb}"
                                           AutomationProperties.Name="TEMPLATE ID" />
+                                <Label Content="RUN" Style="{StaticResource Lbl}" />
+                                <ComboBox ItemsSource="{Binding DataContext.RunWhenOptions, RelativeSource={RelativeSource AncestorType=Window}}"
+                                          DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding RunWhen}"
+                                          Style="{StaticResource Cmb}" AutomationProperties.Name="Run"
+                                          ToolTip="once per patch: runs for each selected patch in order. once if any patch: runs once when a patch is selected. Both are skipped when no patch is selected." />
                                 <TextBlock TextWrapping="Wrap" FontSize="{StaticResource FontSize9}" Foreground="{DynamicResource TextS}" Margin="0,4">
                                     <Run Text="ⓘ" FontWeight="Bold" />
                                     <Run Text=" Expand this node to see the referenced Template's steps, resolved with this pipeline's Initialize. They are read-only here - edit them in the Library." />

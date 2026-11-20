@@ -1145,6 +1145,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         else
             ParameterFileEntries.Clear();
 
+        if (value.NodeKind == NodeKinds.WatchItem)
+            _ = RefreshCurrentPatchesAsync(value);
+
         // Re-evaluate CanExecute for all execution commands since they depend on SelectedNode
         NotifyExecutionCanExecuteChanged();
 
