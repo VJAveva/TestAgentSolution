@@ -4,12 +4,14 @@ status: Implemented
 owner: Vinodkumar Javvadi
 code: [TestControllerGrpc/Services/ConsolidatedRunMailer.cs, TestControllerGrpc.Core/Services/ConsolidatedRunEmailBuilder.cs, TestControllerGrpc.Core/Services/ConsolidatedRunReportBuilder.cs, TestControllerGrpc.Core/Models/BuildResultsConfig.cs]
 tests: [TestControllerGrpc.Tests/Services/ConsolidatedRunEmailBuilderTests.cs, TestControllerGrpc.Tests/Services/ConsolidatedRunReportBuilderTests.cs, TestControllerGrpc.Tests/Services/ConsolidatedRunDataTests.cs]
-last-verified: 2026-11-08
+last-verified: 2026-11-20
 ---
 
 # Consolidated run email
 
 ## What it does
+- When the run installed patches, the subject shows "<build> + <patches>" and the body adds a Patch line; the
+  report-card link still uses the product build ([PatchBuild](../PatchBuild/README.md)).
 - Sends one summary email when a full pipeline run finishes, covering every agent's results.
 - Runs as a hosted service in the WPF controller; it is off unless configured and is skipped when the `Reports` feature is off.
 

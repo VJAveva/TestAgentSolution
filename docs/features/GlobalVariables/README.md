@@ -4,12 +4,14 @@ status: Implemented
 owner: Vinodkumar Javvadi
 code: [TestControllerGrpc.Core/Models/GlobalVariablesConfig.cs, TestControllerGrpc.Core/Services/ParameterResolver.cs, TestControllerGrpc.Core/Services/ParameterRank.cs, TestControllerGrpc/Views/Dialogs/GlobalVariablesEditorWindow.xaml, TestControllerGrpc/ViewModels/MainViewModel.GlobalVariables.cs]
 tests: [TestControllerGrpc.Tests/Services/GlobalVariablesLayerTests.cs]
-last-verified: 2026-11-18
+last-verified: 2026-11-20
 ---
 
 # Global Variables
 
 ## What it does
+- `_PatchBuilds` is release-scoped like the build keys; "Save Patch to All Pipelines" writes it here, refused when
+  this file names another release ([PatchBuild](../PatchBuild/README.md)).
 - One shared `GlobalVariables.json` selects a single build (`_ReleaseName`, `_BuildNumber`, `_DropLocation`) for every pipeline of that release.
 - It is one layer in token resolution (`ParameterRank`): Global 10 -> Profile 20 -> GlobalVars 30 -> Pipeline entry 35 -> Trigger 40 -> Run override 50. A pipeline's own `pipelines` entry and a trigger file both win over it.
 - Applies only to pipelines whose release matches `_ReleaseName`; others keep their own parameter file values.

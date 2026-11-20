@@ -4,12 +4,14 @@ status: Implemented
 owner: Vinodkumar Javvadi
 code: [TestControllerGrpc/Views/ExecutionDashboardWindow.xaml, TestControllerGrpc/ViewModels/Execution/ExecutionDashboardVM.cs, TestController.WebClient/src/hooks/useExecutionDashboard.tsx, TestController.WebClient/src/components/execution, TestController.Dashboard]
 tests: [TestControllerGrpc.Tests/ViewModels/ExecutionDashboardFilterTests.cs, TestControllerGrpc.Tests/ViewModels/ExecutionDashboardLifecycleTests.cs, TestControllerGrpc.Tests/ViewModels/ExecutionDashboardToolbarTests.cs, TestController.WebApi.Tests/ExecutionDashboardEndpointsTests.cs, TestController.WebClient/src/hooks/useExecutionDashboard.test.ts]
-last-verified: 2026-11-08
+last-verified: 2026-11-20
 ---
 
 # Execution dashboard and live log
 
 ## What it does
+- Session cards (live and recovered) show the product build plus the patches the run installed
+  ([PatchBuild](../PatchBuild/README.md)).
 - Shows running and recent sessions, their agents and a live, filterable log, in WPF and the web client.
 - Updates come from execution events pushed over gRPC and SignalR, not polling.
 - `TestController.Dashboard` is a separate read-only WPF viewer.
