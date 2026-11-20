@@ -78,6 +78,7 @@ public sealed partial class PreflightRunner
         CheckFeatureUsage(request, ctx, report);
         CheckControllerFiles(request, ctx, report);
         CheckInstallSources(request, ctx, report);
+        CheckPathTokens(request, ctx, report);
         CheckPatch(request, ctx, report);
         CheckArguments(request, ctx, report);
         CheckAgents(request, ctx, report);
