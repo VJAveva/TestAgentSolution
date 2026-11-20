@@ -127,6 +127,10 @@ public sealed partial class PreflightRunner
                 "Patch selected but [_PatchInstaller] is not set.",
                 "Set _PatchInstaller in the pipeline config (Global or Profile), like _Installer."));
 
+        // Listed like the product tokens even when no step names them directly (a no-op when already probed).
+        ProbePathToken("_PatchInstaller", ctx, report);
+        ProbePathToken("_PatchResponse", ctx, report);
+
         CheckSwappedPaths(pipeline, ctx, passes, report);
     }
 

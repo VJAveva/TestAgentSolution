@@ -42,6 +42,10 @@ last-verified: 2026-11-20
   - INFO when patching is off: RunWhen steps that will be skipped, and steps using `[_Patch*]` that are not marked
     to run per patch (today's live pipeline).
   - Per-pass tokens (`[_PatchDropLocation]`, `[_PatchSetup]`, ...) inside a RunWhen step are not reported as unresolved.
+  - `[_PatchInstaller]` and `[_PatchResponse]` always get their own PASS/FAIL row, like `[_DropLocation]`
+    (agent paths under `C:\TestSetup\<Release>\` are looked up in the `[_InstallFolder]` copy source). A step
+    without RunWhen that uses `[_PatchDropLocation]` / `[_PatchSetup]` gets the same row - see
+    [PreFlightCheck](../PreFlightCheck/README.md) "Path tokens".
 - Pre-flight argument checks (all pipelines, group "Settings"): WARN when a value with spaces is passed unquoted in
   Parameters, and when a UNC value has a doubled backslash inside (JSON over-escape).
 - Mail, history, dashboard, web (Part 5): each run records the patches it installs (`ExecutionSession.Patches`,

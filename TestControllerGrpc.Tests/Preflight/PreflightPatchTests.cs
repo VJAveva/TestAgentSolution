@@ -20,8 +20,9 @@ public sealed class PreflightPatchTests : IDisposable
     {
         public HashSet<string> Directories { get; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, string[]> Installers { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> MissingFiles { get; } = new(StringComparer.OrdinalIgnoreCase);
         public string Identity => @"TEST\preflight$";
-        public PathAccess CheckFile(string path) => PathAccess.Exists;
+        public PathAccess CheckFile(string path) => MissingFiles.Contains(path) ? PathAccess.Missing : PathAccess.Exists;
         public PathAccess CheckDirectory(string path) => Directories.Contains(path) ? PathAccess.Exists : PathAccess.Missing;
         public double? FreeSpaceGb(string path) => 500;
         public IReadOnlyList<string>? ListFiles(string folder, string pattern) => Installers.TryGetValue(folder, out var f) ? f : [];
@@ -160,5 +161,43 @@ public sealed class PreflightPatchTests : IDisposable
 
         Assert.Equal(PreflightStatus.Warn, Single(report, "[_Share]").Status);
         Assert.DoesNotContain(report.Checks, c => c.Name == "[_DropLocation]" && c.Status == PreflightStatus.Warn);
+    }
+
+    // ── patch tokens listed like the product tokens ──────────────────────────
+
+    [Fact]
+    public void CheckPatch_Should_ListPatchInstallerAsPass_When_ItExistsInTheCopySource()
+    {
+        const string source = @"\\ctl\c$\TestSetup\Install";
+        _fs.Directories.Add(source);
+        PatchFolder("P01", "SP2023R2SP2_Patch01.exe");
+
+        var report = Run("P01", parameters: "\"[_PatchDropLocation]\"", global: new() { ["_InstallFolder"] = source });
+
+        var row = Assert.Single(report.Checks, c => c.Name == "[_PatchInstaller]");
+        Assert.Equal(PreflightStatus.Pass, row.Status);
+        Assert.Contains(source + @"\Patch\Install_WSP_Patch.bat", row.Detail);
+    }
+
+    [Fact]
+    public void CheckPatch_Should_FailPatchResponse_When_TheResponseFolderIsMissing()
+    {
+        const string response = @"\\srv\Response\SP2023R2SP2";
+        _fs.MissingFiles.Add(response);
+        PatchFolder("P01", "SP2023R2SP2_Patch01.exe");
+
+        var report = Run("P01", global: new() { ["_PatchResponse"] = response });
+
+        Assert.Equal(PreflightStatus.Fail, Assert.Single(report.Checks, c => c.Name == "[_PatchResponse]").Status);
+    }
+
+    [Fact]
+    public void CheckPatch_Should_FailOnceForPatchInstaller_When_ItIsNotSet()
+    {
+        PatchFolder("P01", "SP2023R2SP2_Patch01.exe");
+
+        var report = Run("P01", global: new() { ["_PatchInstaller"] = "" });
+
+        Assert.Equal(PreflightStatus.Fail, Assert.Single(report.Checks, c => c.Name == "[_PatchInstaller]").Status);
     }
 }

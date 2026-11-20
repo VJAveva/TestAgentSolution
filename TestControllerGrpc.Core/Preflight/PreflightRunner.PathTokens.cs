@@ -28,48 +28,51 @@ public sealed partial class PreflightRunner
                     used.Add(name);
         }
 
-        var (source, agentRoot) = InstallSourceRoots(ctx);
-
         foreach (var key in used)
+            ProbePathToken(key, ctx, report);
+    }
+
+    /// <summary>One PASS/FAIL/WARN/INFO row for a path token, unless the token already has a row or no usable value.</summary>
+    private void ProbePathToken(string key, PipelineExecutionContext ctx, PreflightReport report)
+    {
+        var (source, agentRoot) = InstallSourceRoots(ctx);
+        var row = $"[{key}]";
+        // The fixed product probes and the install-source check already own a row for this token.
+        if (report.Checks.Any(c => string.Equals(c.Name, row, StringComparison.OrdinalIgnoreCase))) return;
+        if (!ctx.Parameters.TryGetValue(key, out var raw) || string.IsNullOrWhiteSpace(raw)) return; // token check reports it
+
+        var value = ParameterResolver.Resolve(raw, ctx).Trim().Trim('"');
+        if (value.Contains('[') || (!value.Contains('\\') && !value.Contains('/'))) return; // unresolved / bare name
+
+        var input = InputTokenSuffixes.Any(s => key.EndsWith(s, StringComparison.OrdinalIgnoreCase));
+
+        if (value.StartsWith(@"\\", StringComparison.Ordinal))
         {
-            var row = $"[{key}]";
-            // The fixed product probes and the install-source check already own a row for this token.
-            if (report.Checks.Any(c => string.Equals(c.Name, row, StringComparison.OrdinalIgnoreCase))) continue;
-            if (!ctx.Parameters.TryGetValue(key, out var raw) || string.IsNullOrWhiteSpace(raw)) continue; // token check reports it
-
-            var value = ParameterResolver.Resolve(raw, ctx).Trim().Trim('"');
-            if (value.Contains('[') || (!value.Contains('\\') && !value.Contains('/'))) continue; // unresolved / bare name
-
-            var input = InputTokenSuffixes.Any(s => key.EndsWith(s, StringComparison.OrdinalIgnoreCase));
-
-            if (value.StartsWith(@"\\", StringComparison.Ordinal))
-            {
-                ProbeAny(report, PreflightGroups.ControllerFiles, row, value, value, input,
-                    $"Create '{value}', or correct [{key}] in the parameter file.");
-            }
-            else if (agentRoot is not null && value.StartsWith(agentRoot, StringComparison.OrdinalIgnoreCase))
-            {
-                var relative = value[agentRoot.Length..].TrimStart('\\', '/');
-                if (source is null)
-                {
-                    report.Checks.Add(new PreflightCheck(PreflightGroups.InstallSources, row, PreflightStatus.Info,
-                        $"'{value}' is on the agent and is not checked: [_InstallFolder] is not set or not reachable, so there is no copy source to look in."));
-                    continue;
-                }
-                ProbeAny(report, PreflightGroups.InstallSources, row, Path.Combine(source, relative), value, input,
-                    $"Restore '{relative}' under '{source}' - the agent copy is made from that folder.");
-            }
-            else if (Path.IsPathRooted(value))
+            ProbeAny(report, PreflightGroups.ControllerFiles, row, value, value, input,
+                $"Create '{value}', or correct [{key}] in the parameter file.");
+        }
+        else if (agentRoot is not null && value.StartsWith(agentRoot, StringComparison.OrdinalIgnoreCase))
+        {
+            var relative = value[agentRoot.Length..].TrimStart('\\', '/');
+            if (source is null)
             {
                 report.Checks.Add(new PreflightCheck(PreflightGroups.InstallSources, row, PreflightStatus.Info,
-                    $"'{value}' is local to the machine that runs the step and is not checked from the controller."));
+                    $"'{value}' is on the agent and is not checked: [_InstallFolder] is not set or not reachable, so there is no copy source to look in."));
+                return;
             }
-            else
-            {
-                var path = ControllerPath(value, ctx);
-                ProbeAny(report, PreflightGroups.ControllerFiles, row, path, path, input,
-                    $"Create '{path}', or correct [{key}] in the parameter file.");
-            }
+            ProbeAny(report, PreflightGroups.InstallSources, row, Path.Combine(source, relative), value, input,
+                $"Restore '{relative}' under '{source}' - the agent copy is made from that folder.");
+        }
+        else if (Path.IsPathRooted(value))
+        {
+            report.Checks.Add(new PreflightCheck(PreflightGroups.InstallSources, row, PreflightStatus.Info,
+                $"'{value}' is local to the machine that runs the step and is not checked from the controller."));
+        }
+        else
+        {
+            var path = ControllerPath(value, ctx);
+            ProbeAny(report, PreflightGroups.ControllerFiles, row, path, path, input,
+                $"Create '{path}', or correct [{key}] in the parameter file.");
         }
     }
 
