@@ -461,7 +461,22 @@ public sealed partial class MainViewModel
     private TreeNodeViewModel? ResolveProgressScope(string? pipelineTag)
     {
         if (string.IsNullOrWhiteSpace(pipelineTag)) return WatchListRoot;
+        if (_progressScopes.TryGetValue(pipelineTag, out var redirected)) return redirected;
         return FindWatchItemNode(WatchListRoot, pipelineTag) ?? WatchListRoot;
+    }
+
+    /// <summary>
+    /// Library runs borrow a pipeline's tag, but the node the user ran is in the Library; without this the
+    /// progress lands on that pipeline's Ref copy and the Library node spins forever. UI thread only.
+    /// </summary>
+    private readonly Dictionary<string, TreeNodeViewModel> _progressScopes = new(StringComparer.OrdinalIgnoreCase);
+
+    private void BeginProgressScope(string pipelineTag, TreeNodeViewModel runNode) => _progressScopes[pipelineTag] = runNode;
+
+    private void EndProgressScope(string pipelineTag)
+    {
+        if (!_progressScopes.Remove(pipelineTag, out var runNode)) return;
+        if (runNode.SettleAfterRun() > 0) runNode.PropagateStatusUp();
     }
 
     /// <summary>
@@ -471,6 +486,7 @@ public sealed partial class MainViewModel
     private void SettleTreeAfterRun(string? watchItemTag)
     {
         if (string.IsNullOrWhiteSpace(watchItemTag)) return;
+        if (!IsAnythingRunning()) SettleAllTrees();
         if (IsWatchItemRunning(watchItemTag) || _sessionManager.HasActiveExecution(watchItemTag)) return;
 
         var scope = FindWatchItemNode(WatchListRoot, watchItemTag)
@@ -479,6 +495,20 @@ public sealed partial class MainViewModel
 
         scope.PropagateStatusUp();
         AddLog($"Run of '{watchItemTag}' ended; steps it never reached are marked Not run.");
+    }
+
+    private bool IsAnythingRunning() =>
+        _sessionManager.HasAnyActiveExecution || ActiveSessions.Any(s => s.Status == "Running");
+
+    /// <summary>With nothing executing, no node in either tree may still show a spinner.</summary>
+    private void SettleAllTrees()
+    {
+        foreach (var root in new[] { WatchListRoot, TemplateListRoot })
+        {
+            if (root is null) continue;
+            foreach (var child in root.Children)
+                if (child.SettleAfterRun() > 0) child.PropagateStatusUp();
+        }
     }
 
     internal static TreeNodeViewModel? FindWatchItemNode(TreeNodeViewModel? node, string tag)
@@ -610,7 +640,9 @@ public sealed partial class MainViewModel
                     || e.Message.Contains(LogIcons.Success, StringComparison.Ordinal)
               ? LogSeverity.Success
               : LogSeverity.Info;
-        AddLog($"[{e.Category}] {e.Message}", severity);
+        var session = string.IsNullOrEmpty(e.SessionId) ? null : _sessionManager.GetSession(e.SessionId);
+        AddLog($"[{e.Category}] {e.Message}", severity, e.SessionId ?? "", e.AgentName ?? "",
+            !string.IsNullOrEmpty(e.Pipeline) ? e.Pipeline : session?.WatchItemTag ?? "");
 
         // P2-1: feed the multi-session dashboard's per-session log buffer.
         // The executor stamps SessionId on tracked emissions; un-tagged
@@ -623,13 +655,15 @@ public sealed partial class MainViewModel
     private void OnOutputReceived(string agent, string line, string kind)
     {
         var severity = kind == "stderr" ? LogSeverity.Error : LogSeverity.Info;
-        AddLog($"[{agent}:{kind}] {line}", severity);
+        var agentLock = _lockManager.GetLock(agent);
+        AddLog($"[{agent}:{kind}] {line}", severity, agentLock?.SessionId ?? "", agent,
+            agentLock?.WatchItemTag ?? "");
 
         // P2-1: per-agent stdout/stderr is the canonical source of agent-
         // attributed log lines. Resolve agent -> owning session via the lock
         // manager and append to that session's buffer so the dashboard's
         // per-agent filter has something to filter on.
-        var sessionId = _lockManager.GetLock(agent)?.SessionId;
+        var sessionId = agentLock?.SessionId;
         if (!string.IsNullOrEmpty(sessionId))
         {
             _sessionManager.GetSession(sessionId)?.AddLogEntry(
@@ -671,7 +705,9 @@ public sealed partial class MainViewModel
                     || status.Contains("online", StringComparison.OrdinalIgnoreCase)
               ? LogSeverity.Success
               : LogSeverity.Info;
-        AddLog($"[{agent}] {status}", severity);
+        var agentLock = _lockManager.GetLock(agent);
+        AddLog($"[{agent}] {status}", severity, agentLock?.SessionId ?? "", agent,
+            agentLock?.WatchItemTag ?? "");
     }
 
     private void OnTriggerFired(string p, string f) => AddLog($"Trigger: {p} > {f}");

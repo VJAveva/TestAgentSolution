@@ -199,7 +199,8 @@ public sealed partial class MainViewModel
             SessionId = session.SessionId,
             RunSkips = partial?.Skips ?? new HashSet<IActionNode>(),
         };
-        if (partial is { } run) AddLog($"[{session.SessionId}] partial run: {run.Path} ({run.Skips.Count} earlier step(s) skipped)");
+        if (partial is { } run) AddLog($"[{session.SessionId}] partial run: {run.Path} ({run.Skips.Count} earlier step(s) skipped)",
+            sessionId: session.SessionId, watchItemTag: tag);
         StampOwner(ctx);
 
         // Acquire agent locks
@@ -234,7 +235,7 @@ public sealed partial class MainViewModel
 
         eventNode.SetStatusRecursive("Running");
         eventNode.PropagateStatusUp();
-        AddLog($"[{session.SessionId}] Triggered Event: {ev.Type} on {tag}");
+        AddLog($"[{session.SessionId}] Triggered Event: {ev.Type} on {tag}", sessionId: session.SessionId, watchItemTag: tag);
 
         _events.Publish(new ExecutionStartedEvent(session.SessionId, tag, ev.Type, "WPF"));
 
@@ -397,7 +398,8 @@ public sealed partial class MainViewModel
 
         wiNode.SetStatusRecursive("Running");
         wiNode.PropagateStatusUp();
-        AddLog($"[{session.SessionId}] Triggered WatchItem: {wi.Tag} ({wi.Events.Count} events)");
+        AddLog($"[{session.SessionId}] Triggered WatchItem: {wi.Tag} ({wi.Events.Count} events)",
+            sessionId: session.SessionId, watchItemTag: wi.Tag);
 
         _events.Publish(new ExecutionStartedEvent(session.SessionId, wi.Tag, "All", "WPF"));
 
@@ -829,16 +831,17 @@ public sealed partial class MainViewModel
         }
 
         var groupNode = node;
+        if (borrowed is not null) BeginProgressScope(tag, groupNode);
         groupNode.SetStatusRecursive("Running");
         groupNode.PropagateStatusUp();
-        AddLog($"[{session.SessionId}] Triggered ActionGroup: {ag.Tag}");
+        AddLog($"[{session.SessionId}] Triggered ActionGroup: {ag.Tag}", sessionId: session.SessionId, watchItemTag: tag);
 
         _events.Publish(new ExecutionStartedEvent(session.SessionId, tag, $"Group:{ag.Tag}", "WPF"));
 
         try
         {
             await _executor.ExecuteGroupTrackedAsync(tag, ag, ctx, session.Cts.Token);
-            groupNode.ExecutionStatus = "Success";
+            groupNode.CompleteRun();
             groupNode.PropagateStatusUp();
             AddLog($"[{session.SessionId}] ActionGroup completed: {ag.Tag}", LogSeverity.Success);
             var execSession = _sessionManager.GetSession(session.SessionId)
@@ -863,6 +866,7 @@ public sealed partial class MainViewModel
         }
         finally
         {
+            EndProgressScope(tag);
             _lockRegistry.TryRelease(tag, pipelineToken);
             _lockManager.ReleaseSession(session.SessionId);
             _events.Publish(new AgentLocksChangedEvent
@@ -880,26 +884,54 @@ public sealed partial class MainViewModel
         }
     }
 
+    /// <summary>
+    /// The template a run targets: a Library Template node, or a Ref node (run inside the pipeline that owns it).
+    /// </summary>
+    private bool TryResolveTemplateRun(TreeNodeViewModel? node, out TemplateConfig tpl, out string? ownerPipeline)
+    {
+        tpl = null!;
+        ownerPipeline = null;
+        if (node?.NodeKind == NodeKinds.Template && node.ModelObject is TemplateConfig library)
+        {
+            tpl = library;
+            return true;
+        }
+        if (node?.NodeKind != NodeKinds.Ref || string.IsNullOrWhiteSpace(node.TemplateID)) return false;
+        if (_config.Templates.FirstOrDefault(t =>
+                string.Equals(t.ID, node.TemplateID, StringComparison.OrdinalIgnoreCase)) is not { } called) return false;
+        ownerPipeline = FindWatchItemTag(node);
+        // A Ref inside a Library template still needs a pipeline that Refs that template.
+        if (ownerPipeline is null && !IsRunnableNode(node)) return false;
+        tpl = called;
+        return true;
+    }
+
     private bool CanExecuteTemplate
     {
         get
         {
-            if (SelectedTemplateNode?.NodeKind != NodeKinds.Template) return false;
-            if (SelectedTemplateNode.ModelObject is not TemplateConfig tpl) return false;
+            var node = ActiveExecNode;
+            if (!TryResolveTemplateRun(node, out var tpl, out var pipelineTag)) return false;
+            if (pipelineTag is not null)
+                return !_lockStateService.HasActiveLock(pipelineTag)
+                    && _capabilityChecker.Can(Permission.Pipeline_Trigger, pipelineTag);
+
             // A template has no settings of its own, so it is runnable only through a pipeline that
             // Refs it. With none, every action would fail on unresolved tokens.
-            if (TemplateUsage.PipelinesReferencing(_config, tpl.ID).Count == 0) return false;
-            return !_lockStateService.HasActiveLock($"Template:{tpl.ID}");
+            var candidates = TemplateUsage.PipelinesReferencing(_config, OwningTemplateId(node) ?? tpl.ID);
+            return candidates.Any(p => !_lockStateService.HasActiveLock(p));
         }
     }
 
-    /// <summary>Execute a Template, borrowing the parameters of a pipeline that uses it.</summary>
+    /// <summary>Execute a Template (Library) or a Ref (Test Plans), using its pipeline's parameters.</summary>
     [RelayCommand(CanExecute = nameof(CanExecuteTemplate), AllowConcurrentExecutions = true)]
     private async Task ExecuteTemplate()
     {
-        if (SelectedTemplateNode is not { } templateNode || templateNode.ModelObject is not TemplateConfig tpl) return;
+        if (ActiveExecNode is not { } templateNode
+            || !TryResolveTemplateRun(templateNode, out var tpl, out var ownerPipeline)) return;
 
-        if (!TryPickTemplatePipeline(templateNode, out var borrowed)) return;
+        var borrowed = ownerPipeline ?? "";
+        if (ownerPipeline is null && !TryPickTemplatePipeline(templateNode, out borrowed)) return;
 
         var tag = borrowed;
         if (IsWatchItemRunning(tag))
@@ -937,10 +969,11 @@ public sealed partial class MainViewModel
 
         var ctx = new PipelineExecutionContext
         {
-            WatchItemPath = "",
+            WatchItemPath = _config.WatchItems.FirstOrDefault(w =>
+                string.Equals(w.Tag, borrowed, StringComparison.OrdinalIgnoreCase))?.Path ?? "",
             WatchItemTag = borrowed,
             TriggerFileName = $"[ManualTrigger:Template:{tpl.ID}]",
-            Parameters = ParametersForRun(templateNode, borrowed),
+            Parameters = ParametersForRun(templateNode, ownerPipeline is null ? borrowed : null),
             SessionId = session.SessionId,
         };
         StampOwner(ctx);
@@ -974,16 +1007,17 @@ public sealed partial class MainViewModel
             });
         }
 
+        if (ownerPipeline is null) BeginProgressScope(tag, templateNode);
         templateNode.SetStatusRecursive("Running");
         templateNode.PropagateStatusUp();
-        AddLog($"[{session.SessionId}] Triggered Template: {tpl.ID}");
+        AddLog($"[{session.SessionId}] Triggered Template: {tpl.ID}", sessionId: session.SessionId, watchItemTag: tag);
 
         _events.Publish(new ExecutionStartedEvent(session.SessionId, tag, $"Template:{tpl.ID}", "WPF"));
 
         try
         {
             await _executor.ExecuteTemplateTrackedAsync(tag, tpl, ctx, session.Cts.Token);
-            templateNode.ExecutionStatus = "Success";
+            templateNode.CompleteRun();
             templateNode.PropagateStatusUp();
             AddLog($"[{session.SessionId}] Template completed: {tpl.ID}", LogSeverity.Success);
             var execSession = _sessionManager.GetSession(session.SessionId)
@@ -1008,6 +1042,7 @@ public sealed partial class MainViewModel
         }
         finally
         {
+            EndProgressScope(tag);
             _lockRegistry.TryRelease(tag, pipelineToken);
             _lockManager.ReleaseSession(session.SessionId);
             _events.Publish(new AgentLocksChangedEvent
@@ -1133,16 +1168,18 @@ public sealed partial class MainViewModel
         }
 
         var actionNode = node;
+        if (borrowed is not null) BeginProgressScope(tag, actionNode);
         actionNode.ExecutionStatus = "Running";
         actionNode.PropagateStatusUp();
-        AddLog($"[{session.SessionId}] Triggered Action: {action.Type} - {action.Command}");
+        AddLog($"[{session.SessionId}] Triggered Action: {action.Type} - {action.Command}", sessionId: session.SessionId, watchItemTag: tag);
 
         _events.Publish(new ExecutionStartedEvent(session.SessionId, tag, $"Action:{action.ResolvedTag}", "WPF"));
 
         try
         {
-            await _executor.ExecuteSingleActionTrackedAsync(tag, action, ctx, session.Cts.Token);
-            actionNode.ExecutionStatus = "Success";
+            var succeeded = await _executor.ExecuteSingleActionTrackedAsync(tag, action, ctx, session.Cts.Token);
+            if (actionNode.ExecutionStatus is "Running" or "Idle")
+                actionNode.ExecutionStatus = succeeded ? "Success" : "Failed";
             actionNode.PropagateStatusUp();
             AddLog($"[{session.SessionId}] Action completed: {action.Command}", LogSeverity.Success);
             var execSession = _sessionManager.GetSession(session.SessionId)
@@ -1167,6 +1204,7 @@ public sealed partial class MainViewModel
         }
         finally
         {
+            EndProgressScope(tag);
             _lockRegistry.TryRelease(tag, pipelineToken);
             _lockManager.ReleaseSession(session.SessionId);
             _events.Publish(new AgentLocksChangedEvent
@@ -1252,7 +1290,8 @@ public sealed partial class MainViewModel
         }
 
         var session = CreateSession(watchItemTag);
-        AddLog($"[{session.SessionId}] {LogIcons.Info} Retrying {lastSession.FailedCount} failed action(s) for '{watchItemTag}'...");
+        AddLog($"[{session.SessionId}] {LogIcons.Info} Retrying {lastSession.FailedCount} failed action(s) for '{watchItemTag}'...",
+            sessionId: session.SessionId, watchItemTag: watchItemTag);
 
         try
         {
@@ -1260,17 +1299,19 @@ public sealed partial class MainViewModel
 
             var retrySession = _sessionManager.GetLastSession(watchItemTag);
             if (retrySession?.FailedCount == 0)
-                AddLog($"[{session.SessionId}] {LogIcons.Success} Retry complete: all actions succeeded.", LogSeverity.Success);
+                AddLog($"[{session.SessionId}] {LogIcons.Success} Retry complete: all actions succeeded.", LogSeverity.Success,
+                    sessionId: session.SessionId, watchItemTag: watchItemTag);
             else
-                AddLog($"[{session.SessionId}] {LogIcons.Warning} Retry complete: {retrySession?.FailedCount} action(s) still failing.", LogSeverity.Warning);
+                AddLog($"[{session.SessionId}] {LogIcons.Warning} Retry complete: {retrySession?.FailedCount} action(s) still failing.", LogSeverity.Warning,
+                    sessionId: session.SessionId, watchItemTag: watchItemTag);
         }
         catch (OperationCanceledException)
         {
-            AddLog($"[{session.SessionId}] Retry cancelled by user.", LogSeverity.Warning);
+            AddLog($"[{session.SessionId}] Retry cancelled by user.", LogSeverity.Warning, sessionId: session.SessionId, watchItemTag: watchItemTag);
         }
         catch (Exception ex)
         {
-            AddLog($"[{session.SessionId}] {LogIcons.Error} Retry failed: {ex.Message}", LogSeverity.Error);
+            AddLog($"[{session.SessionId}] {LogIcons.Error} Retry failed: {ex.Message}", LogSeverity.Error, sessionId: session.SessionId, watchItemTag: watchItemTag);
         }
         finally
         {

@@ -121,6 +121,58 @@ public class ConcurrentSessionTests
         Assert.Equal(4, agentCommands.Count);
     }
 
+    [Fact]
+    public async Task ExecutorLogs_Should_KeepPipelineAttribution_When_RunsOverlap()
+    {
+        _dispatcher
+            .Setup(d => d.ExecuteLocalCommandAsync(It.IsAny<ActionConfig>(), It.IsAny<PipelineExecutionContext>(), It.IsAny<CancellationToken>()))
+            .Returns<ActionConfig, PipelineExecutionContext, CancellationToken>(async (_, _, _) =>
+            {
+                await Task.Yield();
+                return new ActionResult(true, 0, "");
+            });
+        var entries = new System.Collections.Concurrent.ConcurrentBag<PipelineLogEntry>();
+        _executor.LogEntry += entries.Add;
+
+        EventConfig Event(string command) => new()
+        {
+            Type = "Changed", ExecutionType = ExecutionMode.Sequential,
+            Children = [new ActionConfig { Type = ActionType.RunCommand, Command = command }]
+        };
+
+        await Task.WhenAll(
+            _executor.ExecuteEventAsync(Event("first-command"), new PipelineExecutionContext { WatchItemTag = "First" }, CancellationToken.None),
+            _executor.ExecuteEventAsync(Event("second-command"), new PipelineExecutionContext { WatchItemTag = "Second" }, CancellationToken.None));
+
+        Assert.Contains(entries, entry => entry.Message.Contains("first-command") && entry.Pipeline == "First");
+        Assert.Contains(entries, entry => entry.Message.Contains("second-command") && entry.Pipeline == "Second");
+        Assert.DoesNotContain(entries, entry => entry.Message.Contains("first-command") && entry.Pipeline != "First");
+        Assert.DoesNotContain(entries, entry => entry.Message.Contains("second-command") && entry.Pipeline != "Second");
+        Assert.Contains(entries, entry => entry.Category == "Event" && entry.Pipeline == "First");
+        Assert.Contains(entries, entry => entry.Category == "Event" && entry.Pipeline == "Second");
+    }
+
+    [Fact]
+    public async Task RetryFailedAsync_Should_AttributeLogsToPipeline_When_ActionIsRetried()
+    {
+        _dispatcher
+            .Setup(d => d.ExecuteLocalCommandAsync(It.IsAny<ActionConfig>(), It.IsAny<PipelineExecutionContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ActionResult(true, 0, ""));
+        var previous = new ExecutionSession { WatchItemTag = "First", EventType = "Changed" };
+        previous.AddResult(new ActionExecutionResult
+        {
+            Outcome = ActionOutcome.Failed,
+            OriginalNode = new ActionConfig { Type = ActionType.RunCommand, Command = "retry-command" }
+        });
+        var entries = new List<PipelineLogEntry>();
+        _executor.LogEntry += entries.Add;
+
+        await _executor.RetryFailedAsync(previous, CancellationToken.None);
+
+        Assert.Contains(entries, entry => entry.Category == "Retry" && entry.Message.Contains("Retry completed") && entry.Pipeline == "First");
+        Assert.Contains(entries, entry => entry.Message.Contains("retry-command") && entry.Pipeline == "First");
+    }
+
     // ?????????????????????????????????????????????????????????????????
     // Cancelling one session doesn't affect another
     // ?????????????????????????????????????????????????????????????????

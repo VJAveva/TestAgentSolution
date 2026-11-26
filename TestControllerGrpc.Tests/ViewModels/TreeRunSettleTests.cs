@@ -59,6 +59,29 @@ public class TreeRunSettleTests
     }
 
     [Fact]
+    public void CompleteRun_Should_ReflectChildren_When_AStepFailedOrNeverReportedBack()
+    {
+        var unreported = Node(NodeKinds.Action, "Running");
+        var template = Node(NodeKinds.Template, "Running",
+            Node(NodeKinds.ActionGroup, "Running", Node(NodeKinds.Action, "Failed"), unreported));
+
+        template.CompleteRun();
+
+        Assert.Equal("NotRun", unreported.ExecutionStatus);
+        Assert.Equal("Failed", template.ExecutionStatus);
+    }
+
+    [Fact]
+    public void CompleteRun_Should_ReportSuccess_When_EveryStepSucceeded()
+    {
+        var template = Node(NodeKinds.Template, "Running", Node(NodeKinds.Action, "Success"));
+
+        template.CompleteRun();
+
+        Assert.Equal("Success", template.ExecutionStatus);
+    }
+
+    [Fact]
     public void NotRun_Should_ExplainItself_When_Hovered()
     {
         var node = Node(NodeKinds.Action, "NotRun");

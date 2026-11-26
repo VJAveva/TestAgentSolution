@@ -506,6 +506,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
 
     public async Task RetryFailedAsync(ExecutionSession previousSession, CancellationToken ct)
     {
+        EnterPipelineScope(previousSession.WatchItemTag);
         var failedNodes = previousSession.FailedActions
             .Where(a => a.OriginalNode is not null)
             .Select(a => a.OriginalNode!)
@@ -1002,7 +1003,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
     {
         var redactedMessage = SecurityRedactor.Redact(message) ?? string.Empty;
         _logger.LogInformation("[{Category}] {Message}", category, redactedMessage);
-        OnLogEntry(new PipelineLogEntry(DateTime.Now, category, redactedMessage));
+        OnLogEntry(new PipelineLogEntry(DateTime.Now, category, redactedMessage, Pipeline: _pipelineScope.Value));
     }
 
     protected void Log(string category, string message, PipelineExecutionContext ctx)
@@ -1013,7 +1014,8 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             DateTime.Now, category, redactedMessage,
             AgentName: null,
             SessionId: ctx.SessionId,
-            RunId: ctx.SessionId));
+            RunId: ctx.SessionId,
+            Pipeline: string.IsNullOrEmpty(ctx.WatchItemTag) ? _pipelineScope.Value : ctx.WatchItemTag));
     }
 
     /// <summary>
@@ -1036,7 +1038,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             SessionId: ctx.SessionId,
             Severity: severity,
             RunId: ctx.SessionId,
-            Pipeline: pipeline,
+            Pipeline: pipeline ?? (string.IsNullOrEmpty(ctx.WatchItemTag) ? _pipelineScope.Value : ctx.WatchItemTag),
             Action: action,
             Exception: SecurityRedactor.Redact(exception)));
     }

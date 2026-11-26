@@ -241,12 +241,14 @@ public class ScopedRunPipelineLockTests
     }
 
     [Fact]
-    public void CanExecuteTemplate_Should_ReflectLockOnly_When_Evaluated()
+    public void CanExecuteTemplate_Should_GateOnTheOwningPipeline_When_Evaluated()
     {
         var body = CanExecuteBody("CanExecuteTemplate");
 
         Assert.Contains("_lockStateService.HasActiveLock(", body);
-        Assert.DoesNotContain("_capabilityChecker.Can(", body);
+        // Only a Ref has an owning pipeline; the unscoped form would deny every Engineer.
+        Assert.Contains("_capabilityChecker.Can(Permission.Pipeline_Trigger, pipelineTag)", body);
+        Assert.DoesNotContain("$\"Template:{tpl.ID}\"", body);
     }
 
     private static string CanExecuteBody(string property)

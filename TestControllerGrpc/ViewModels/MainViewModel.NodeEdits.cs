@@ -153,7 +153,7 @@ public sealed partial class MainViewModel
             NodeKinds.Event => TriggerEventCommand,
             NodeKinds.ActionGroup => ExecuteGroupCommand,
             NodeKinds.Action => ExecuteSingleActionCommand,
-            NodeKinds.Template => ExecuteTemplateCommand,
+            NodeKinds.Template or NodeKinds.Ref => ExecuteTemplateCommand,
             _ => null,
         };
         if (command is null || !command.CanExecute(null)) return;

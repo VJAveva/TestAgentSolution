@@ -52,7 +52,7 @@ public class NodeMenuProviderTests
             [ExecuteAction, RunFromHere, ShowResolvedCommand, OpenLastOutput, AddActionAbove, AddActionBelow, Rename, Duplicate, DuplicateForAgents, Copy, WrapInGroup,
              MoveUp, MoveDown, Include, Delete] },
         { "Initialize", Ctx(NodeKinds.Initialize), [Delete] },
-        { "Template call (Ref)", Call(NodeKinds.Ref, isRoot: true), [EditTemplate, MoveUp, MoveDown, DeleteTemplateCall] },
+        { "Template call (Ref)", Call(NodeKinds.Ref, isRoot: true), [EditTemplate, ExecuteTemplate, MoveUp, MoveDown, DeleteTemplateCall] },
         { "Group inside a template call", Call(NodeKinds.ActionGroup, isRoot: false) with { IsSkippable = true },
             [EditTemplate, ExecuteGroup, DeleteTemplateCall] },
         { "Action inside a template call", Call(NodeKinds.Action, isRoot: false) with { IsSkippable = true },
@@ -111,7 +111,7 @@ public class NodeMenuProviderTests
     [InlineData(NodeKinds.Initialize, false)]
     public void Build_Should_OfferNoDirectEdits_When_TheNodeIsPartOfATemplateCall(string kind, bool isRoot)
     {
-        var allowed = new[] { EditTemplate, ExecuteGroup, ExecuteAction, MoveUp, MoveDown, DeleteTemplateCall };
+        var allowed = new[] { EditTemplate, ExecuteTemplate, ExecuteGroup, ExecuteAction, MoveUp, MoveDown, DeleteTemplateCall };
         var ctx = Call(kind, isRoot) with { IsSkippable = true, ExecutionType = "Sequential" };
 
         Assert.All(NodeMenuProvider.Build(ctx), i => Assert.Contains(i.Id, allowed));

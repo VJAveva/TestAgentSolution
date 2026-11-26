@@ -259,7 +259,9 @@ public static class NodeMenuProvider
                 : c.TemplateEditBlockedReason is null ? null : "You can view but not edit templates",
             IsEnabled = !string.IsNullOrEmpty(c.CalledTemplateId),
         });
-        if (c.NodeKind == NodeKinds.ActionGroup) m.Add(Runnable(NodeMenuIds.ExecuteGroup, "Execute Group", c));
+        if (c.NodeKind == NodeKinds.Ref && c.CalledTemplateExists)
+            m.Add(Runnable(NodeMenuIds.ExecuteTemplate, "Execute Template", c));
+        else if (c.NodeKind == NodeKinds.ActionGroup) m.Add(Runnable(NodeMenuIds.ExecuteGroup, "Execute Group", c));
         else if (c.NodeKind == NodeKinds.Action) m.Add(Runnable(NodeMenuIds.ExecuteAction, "Execute Action", c));
         if (c.IsTemplateCallRoot) Move(c, m);
         m.Add(Item(NodeMenuIds.DeleteTemplateCall, "Delete template call\u2026", NodeMenuGroup.Delete));

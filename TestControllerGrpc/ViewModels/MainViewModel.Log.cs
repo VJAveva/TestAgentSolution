@@ -346,6 +346,19 @@ public sealed partial class MainViewModel
     private void AddLog(string msg, LogSeverity? severityOverride = null,
         string sessionId = "", string agentName = "", string watchItemTag = "")
     {
+        if (string.IsNullOrEmpty(sessionId) && string.IsNullOrEmpty(agentName) && msg.StartsWith('['))
+        {
+            var end = msg.IndexOf(']');
+            if (end > 1)
+            {
+                var session = _sessionManager.GetSession(msg[1..end]);
+                if (session is not null)
+                {
+                    sessionId = session.SessionId;
+                    if (string.IsNullOrEmpty(watchItemTag)) watchItemTag = session.WatchItemTag;
+                }
+            }
+        }
         msg = TestControllerGrpc.Services.SecurityRedactor.Redact(msg) ?? string.Empty;
 
         var severity = severityOverride ?? LogSeverity.Info;

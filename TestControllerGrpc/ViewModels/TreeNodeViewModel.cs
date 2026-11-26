@@ -471,6 +471,14 @@ public sealed partial class TreeNodeViewModel : ObservableObject
         return changed + 1;
     }
 
+    /// <summary>Final status of a run's root: steps never reached become NotRun and the root reflects its children.</summary>
+    public void CompleteRun()
+    {
+        foreach (var c in Children) c.SettleAfterRun();
+        var aggregated = Children.Count == 0 ? "Success" : ComputeAggregatedStatus(this);
+        ExecutionStatus = aggregated is "Idle" or "Running" ? "Success" : aggregated;
+    }
+
     /// <summary>
     /// Propagate aggregated status upward from this node to root.
     /// Priority: Failed > Running > Success > Idle.
