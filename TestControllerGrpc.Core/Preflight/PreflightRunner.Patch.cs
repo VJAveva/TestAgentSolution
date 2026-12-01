@@ -60,7 +60,7 @@ public sealed partial class PreflightRunner
 
         var release = ctx.Parameters.TryGetValue("_ReleaseName", out var r) ? r : "";
         var numbers = new List<int>();
-        foreach (var pass in passes)
+        foreach (var pass in request.StaticOnly ? Array.Empty<PatchPass>() : passes)
         {
             var name = $"Patch {pass.Index}/{pass.Count} '{pass.Folder}'";
             var access = _fs.CheckDirectory(pass.DropLocation);
@@ -128,8 +128,11 @@ public sealed partial class PreflightRunner
                 "Set _PatchInstaller in the pipeline config (Global or Profile), like _Installer."));
 
         // Listed like the product tokens even when no step names them directly (a no-op when already probed).
-        ProbePathToken("_PatchInstaller", ctx, report);
-        ProbePathToken("_PatchResponse", ctx, report);
+        if (!request.StaticOnly)
+        {
+            ProbePathToken("_PatchInstaller", ctx, report);
+            ProbePathToken("_PatchResponse", ctx, report);
+        }
 
         CheckSwappedPaths(pipeline, ctx, passes, report);
     }
@@ -198,11 +201,11 @@ public sealed partial class PreflightRunner
         SecretMarkers.Any(marker => key.Contains(marker, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Per-pass patch tokens are computed for each pass (or the step is skipped), so they need no config value.</summary>
-    private static bool IsPerPassToken(string token, bool underRunWhen)
+    internal static bool IsPerPassToken(string token, bool underRunWhen)
         => underRunWhen && PerPassKeys.Contains("_" + token.Trim('[', ']').TrimStart('_'));
 
     /// <summary>Every action in scope with the nearest enclosing RunWhen (empty when none), Refs expanded.</summary>
-    private IReadOnlyList<(ActionConfig Action, string RunWhen)> ActionsWithRunWhen(PreflightRequest request)
+    internal static IReadOnlyList<(ActionConfig Action, string RunWhen)> ActionsWithRunWhen(PreflightRequest request)
     {
         var roots = request.Nodes.Count > 0
             ? request.Nodes

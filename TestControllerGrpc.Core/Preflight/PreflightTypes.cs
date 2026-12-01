@@ -68,6 +68,10 @@ public sealed class PreflightReport
     public List<PreflightCheck> Checks { get; } = [];
     public List<PreflightToken> Tokens { get; } = [];
 
+    /// <summary>The resolved parameters the checks judged; lets Validate All reuse them instead of loading twice.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal TestControllerGrpc.Models.PipelineExecutionContext? ResolvedContext { get; set; }
+
     public bool HasErrors => Checks.Any(c => c.Status == PreflightStatus.Fail);
     public bool HasWarnings => Checks.Any(c => c.Status == PreflightStatus.Warn);
 

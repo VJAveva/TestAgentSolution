@@ -30,6 +30,12 @@ public sealed class PreflightRequest
 
     /// <summary>This controller's feature toggles. Null means every feature is on.</summary>
     public TestControllerGrpc.Features.IFeatureGate? Features { get; init; }
+
+    /// <summary>
+    /// Only checks answerable from the WatchList and parameter files: no path probes, no agent facts, no disk.
+    /// Structure is left to the caller, which analyzes the whole WatchList once.
+    /// </summary>
+    public bool StaticOnly { get; init; }
 }
 
 /// <summary>
@@ -76,15 +82,22 @@ public sealed partial class PreflightRunner
 
         CheckSettings(request, ctx, report);
         CheckFeatureUsage(request, ctx, report);
-        CheckControllerFiles(request, ctx, report);
-        CheckInstallSources(request, ctx, report);
-        CheckPathTokens(request, ctx, report);
+        if (!request.StaticOnly)
+        {
+            CheckControllerFiles(request, ctx, report);
+            CheckInstallSources(request, ctx, report);
+            CheckPathTokens(request, ctx, report);
+        }
         CheckPatch(request, ctx, report);
         CheckArguments(request, ctx, report);
-        CheckAgents(request, ctx, report);
-        CheckStructure(request, report);
-        CheckDisk(request, ctx, report);
+        if (!request.StaticOnly)
+        {
+            CheckAgents(request, ctx, report);
+            CheckStructure(request, report);
+            CheckDisk(request, ctx, report);
+        }
 
+        report.ResolvedContext = ctx;
         sw.Stop();
         report.Elapsed = sw.Elapsed;
         return report;
@@ -226,7 +239,7 @@ public sealed partial class PreflightRunner
     }
 
     /// <summary>The layer names operators use, not the internal rank names.</summary>
-    private static string LayerName(ParameterRank rank) => rank switch
+    internal static string LayerName(ParameterRank rank) => rank switch
     {
         ParameterRank.Global => "Global",
         ParameterRank.ParameterFile => "Profile",
