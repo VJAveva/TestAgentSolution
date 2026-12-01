@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { PlayCircle, XCircle, Upload, Download, RefreshCw, RotateCcw } from 'lucide-react';
+import { PlayCircle, XCircle, Upload, Download, RefreshCw, RotateCcw, ListChecks } from 'lucide-react';
 import { useWatchList } from '../../hooks/useWatchList';
 import { useExecution } from '../../hooks/useExecution';
 import { useWatchListStore } from '../../stores/watchlistStore';
@@ -7,12 +7,16 @@ import { useCan, useDisabledReason } from '../../hooks/useCapabilities';
 import { useLockStore } from '../../stores/lockStore';
 import TriggerDialog from '../execution/TriggerDialog';
 import LockConflictModal from '../dialogs/LockConflictModal';
+import ValidateAllModal from './ValidateAllModal';
+import { useValidationStore } from '../../stores/validationStore';
 import type { PipelineLockDto } from '../../stores/lockStore';
 
 export default function WatchListToolbar() {
   const { refresh, importXml, exportXml } = useWatchList();
   const { triggerAll, triggerByTag, cancelAll, retryByTag } = useExecution();
   const selectedNode = useWatchListStore(s => s.selectedNode);
+  const openValidation = useValidationStore(s => s.openAndRun);
+  const validating = useValidationStore(s => s.loading);
   const [busy, setBusy] = useState(false);
   const [showTriggerDialog, setShowTriggerDialog] = useState(false);
   const [conflictLock, setConflictLock] = useState<PipelineLockDto | null>(null);
@@ -142,6 +146,8 @@ export default function WatchListToolbar() {
       <ToolBtn icon={<Upload size={14} />} label="Import" onClick={handleImport} disabled={busy || !canImport} title={importTitle} />
       <ToolBtn icon={<Download size={14} />} label="Export" onClick={wrap(handleExport)} disabled={busy} />
       <ToolBtn icon={<RefreshCw size={14} />} label="Refresh" onClick={wrap(refresh)} disabled={busy} />
+      <ToolBtn icon={<ListChecks size={14} />} label="Validate all" onClick={() => void openValidation()} disabled={validating}
+               title="Check every pipeline's parameters and structure without running anything" />
 
       {showRetry && (
         <ToolBtn
@@ -170,6 +176,8 @@ export default function WatchListToolbar() {
           onClose={() => setConflictLock(null)}
         />
       )}
+
+      <ValidateAllModal />
     </div>
   );
 }

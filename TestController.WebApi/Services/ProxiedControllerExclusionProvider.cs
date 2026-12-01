@@ -27,6 +27,9 @@ public sealed class ProxiedControllerExclusionProvider : IApplicationFeatureProv
         // Pre-flight: its path checks depend on WHO asks, and the controller is the host that runs
         // the pipeline — proxied via PreflightEndpoints.
         typeof(PreflightController),
+        // Validate All: Full mode probes paths as the caller's host identity, like pre-flight — proxied via
+        // PipelineValidationEndpoints.
+        typeof(PipelineValidationController),
     ];
 
     public void PopulateFeature(IEnumerable<ApplicationPart> parts, ControllerFeature feature)

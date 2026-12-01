@@ -34,6 +34,10 @@ public static class PermissionGuard
         return builder;
     }
 
+    /// <summary>The same unscoped decision, for handlers whose required permission depends on the request.</summary>
+    public static Task<bool> IsAllowedAsync(HttpContext http, Permission permission) =>
+        RbacGate.IsAuthorizedAsync(http, permission, resourceId: null, http.RequestAborted);
+
     private static IResult Denied(Permission permission, string detail)
     {
         var problem = ApiErrorFactory.Forbidden(detail);
