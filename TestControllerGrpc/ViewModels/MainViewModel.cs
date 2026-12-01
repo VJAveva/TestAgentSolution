@@ -113,6 +113,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Notifies all execution-related commands to re-evaluate their CanExecute state.</summary>
     private void NotifyExecutionCanExecuteChanged()
     {
+        RefreshActiveEditLock();
         TriggerEventCommand.NotifyCanExecuteChanged();
         TriggerWatchItemCommand.NotifyCanExecuteChanged();
         TriggerAllWatchItemsCommand.NotifyCanExecuteChanged();

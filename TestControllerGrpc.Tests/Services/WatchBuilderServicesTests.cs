@@ -159,6 +159,67 @@ public class WatchBuilderServicesTests
     }
 
     [Fact]
+    public void WatchItemNode_Should_AcceptTheName_When_ThePipelineIsNew()
+    {
+        var model = new WatchItemConfig { Tag = "NewWatchItem" };
+        var node = new WatchItemNodeViewModel(model, null, canEditTag: true);
+
+        node.Tag = "SP2026-Smoke";
+
+        Assert.Equal("SP2026-Smoke", model.Tag);
+        Assert.False(node.IsTagReadOnly);
+    }
+
+    [Fact]
+    public void TreeNode_Should_DisableEditing_When_AnEditBlockReasonIsSet()
+    {
+        var node = TestControllerGrpc.ViewModels.TreeNodeViewModel.FromWatchItem(new WatchItemConfig { Tag = "P1" });
+        Assert.True(node.CanEditNode);
+
+        node.EditBlockedReason = "Pipeline 'P1' is running.";
+
+        Assert.False(node.CanEditNode);
+    }
+
+    [Fact]
+    public void RefNode_Should_ShowTheNewTemplatesSteps_When_TemplateIdChanges()
+    {
+        var a = new TemplateConfig { ID = "A", Children = [new ActionConfig { Tag = "stepA", Command = "a" }] };
+        var b = new TemplateConfig { ID = "B", Children = [new ActionConfig { Tag = "stepB1", Command = "b" }, new ActionConfig { Tag = "stepB2", Command = "b" }] };
+        var templates = new Dictionary<string, TemplateConfig>(StringComparer.OrdinalIgnoreCase) { ["A"] = a, ["B"] = b };
+        var refModel = new RefConfig { TemplateID = "A" };
+        var node = TestControllerGrpc.ViewModels.TreeNodeViewModel.FromRef(refModel, templates);
+
+        node.TemplateID = "B";
+        node.ApplyToModel();
+        node.RebuildRefExpansion(templates);
+
+        Assert.Equal(2, node.Children.Count);
+        Assert.All(node.Children, c => Assert.True(c.IsRefExpansion));
+        Assert.Equal("Ref > B", node.DisplayText);
+    }
+
+    [Fact]
+    public void TreeNode_Should_RenameOnlyANewPipeline_When_ChangesAreApplied()
+    {
+        var saved = new WatchItemConfig { Tag = "Saved" };
+        var savedNode = TestControllerGrpc.ViewModels.TreeNodeViewModel.FromWatchItem(saved);
+        savedNode.Tag = "Renamed";
+        savedNode.ApplyToModel();
+
+        var fresh = new WatchItemConfig { Tag = "WatchItem7" };
+        var freshNode = TestControllerGrpc.ViewModels.TreeNodeViewModel.FromWatchItem(fresh);
+        freshNode.IsNewPipeline = true;
+        freshNode.Tag = "SP2026-Smoke";
+        freshNode.ApplyToModel();
+
+        Assert.Equal("Saved", saved.Tag);
+        Assert.True(savedNode.IsPipelineTag);
+        Assert.Equal("SP2026-Smoke", fresh.Tag);
+        Assert.False(freshNode.IsPipelineTag);
+    }
+
+    [Fact]
     public void InitializeNode_Should_LoadAndPersistProfile_When_LayeredParameterFileIsConfigured()
     {
         var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.json");

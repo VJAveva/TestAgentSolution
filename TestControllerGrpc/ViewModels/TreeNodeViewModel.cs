@@ -89,9 +89,20 @@ public sealed partial class TreeNodeViewModel : ObservableObject
     [ObservableProperty] private bool _isRefExpansion;
 
     public ObservableCollection<string> ProfileChoices { get; } = [];
-    public bool CanEditNode => !IsRefExpansion;
-    public bool IsPipelineTag => ModelObject is WatchItemConfig;
+    public bool CanEditNode => !IsRefExpansion && string.IsNullOrEmpty(EditBlockedReason);
+
+    /// <summary>Why this node may not be edited right now (no Pipeline_Edit, Library is admin-only, or the pipeline is running).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanEditNode))]
+    private string _editBlockedReason = "";
+    public bool IsPipelineTag => ModelObject is WatchItemConfig && !IsNewPipeline;
     public bool CanRenamePipeline => !IsPipelineTag && !IsRefExpansion;
+
+    /// <summary>Added this session and never saved: no permission, lock or history refers to its tag yet.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPipelineTag))]
+    [NotifyPropertyChangedFor(nameof(CanRenamePipeline))]
+    private bool _isNewPipeline;
 
     // ── Phase 3b: Pipeline lock badge (per-row, bound in TreeViewSpec.xaml) ──
     [ObservableProperty] private LockBadgeViewModel? _lockBadge;
@@ -1220,6 +1231,21 @@ public sealed partial class TreeNodeViewModel : ObservableObject
     public static TreeNodeViewModel FromRef(RefConfig r, IReadOnlyDictionary<string, TemplateConfig>? templates = null)
         => FromRef(r, templates, null);
 
+    /// <summary>Re-mirrors the called template after this Ref's TEMPLATE ID changed.</summary>
+    public void RebuildRefExpansion(IReadOnlyDictionary<string, TemplateConfig> templates)
+    {
+        if (NodeKind != NodeKinds.Ref || IsRefExpansion || ModelObject is not RefConfig r) return;
+        var fresh = FromRef(r, templates);
+        Children.Clear();
+        foreach (var c in fresh.Children.ToList())
+        {
+            c.Parent = this;
+            Children.Add(c);
+        }
+        ChildCount = Children.Count;
+        RefreshDisplayText();
+    }
+
     /// <summary>
     /// A Ref shows the referenced template's nodes inline, resolved against the OWNING pipeline -
     /// the ancestor walk in <see cref="TokenScope"/> reaches the WatchItem, so the same template
@@ -1319,7 +1345,8 @@ public sealed partial class TreeNodeViewModel : ObservableObject
         {
             case WatchItemConfig wi:
                 // WatchItem.Tag is the pipeline identity used by permissions, locks, audit and
-                // parameter pins. It is intentionally not renamed through the node editor.
+                // parameter pins, so only a pipeline that was never saved may be renamed.
+                if (IsNewPipeline) wi.Tag = Tag;
                 wi.Path = WatchPath; wi.Filter = Filter; wi.IsEnabled = IsEnabled;
                 wi.BuildNumberField = BuildNumberField;
                 wi.DropLocationField = DropLocationField;

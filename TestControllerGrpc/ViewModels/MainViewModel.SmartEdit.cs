@@ -100,8 +100,14 @@ public sealed partial class MainViewModel
             or nameof(TreeNodeViewModel.TagValidationMessage)
             or nameof(TreeNodeViewModel.ParameterFileValidationMessage)
             or nameof(TreeNodeViewModel.IsParameterFileStale)
+            or nameof(TreeNodeViewModel.EditBlockedReason)
+            or nameof(TreeNodeViewModel.CanEditNode)
+            or nameof(TreeNodeViewModel.IsNewPipeline)
+            or nameof(TreeNodeViewModel.IsPipelineTag)
+            or nameof(TreeNodeViewModel.CanRenamePipeline)
             || _loadingParameterFileEntries) return;
 
+        BeginFieldEdit();
         IsDirty = true;
 
         if (sender is TreeNodeViewModel node
@@ -153,6 +159,9 @@ public sealed partial class MainViewModel
         }
     }
 
+    private const string NewPipelineTagRule =
+        "must be 1-36 characters of letters, digits, '.', '_' or '-' (it is used in URLs and permissions).";
+
     private void RefreshTagValidationMessages()
     {
         static bool HasTag(TreeNodeViewModel node) =>
@@ -185,6 +194,10 @@ public sealed partial class MainViewModel
         {
             Clear(WatchListRoot);
             MarkDuplicates(WatchListRoot);
+            foreach (var node in WatchItemNodes.Where(n => n.IsNewPipeline
+                         && string.IsNullOrEmpty(n.TagValidationMessage)
+                         && !TestControllerGrpc.Core.PipelineBuilder.PipelineTag.IsValid(n.Tag)))
+                node.TagValidationMessage = $"Pipeline name {NewPipelineTagRule}";
         }
         if (TemplateListRoot is not null)
         {

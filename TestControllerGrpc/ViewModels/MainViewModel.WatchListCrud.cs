@@ -9,6 +9,34 @@ namespace TestControllerGrpc.ViewModels;
 // ?? WatchList CRUD (Add/Delete/Move WatchItem/Event/Action/Group/Ref/Init) ??
 public sealed partial class MainViewModel
 {
+    /// <summary>Tags (current and earlier names) of WatchItems added since the last Save; survives tree rebuilds and Undo.</summary>
+    private readonly HashSet<string> _newPipelineTags = new(StringComparer.OrdinalIgnoreCase);
+
+    private IEnumerable<TreeNodeViewModel> WatchItemNodes =>
+        WatchListRoot?.Children.Where(n => n.ModelObject is WatchItemConfig) ?? [];
+
+    private void RememberNewPipelines()
+    {
+        foreach (var node in WatchItemNodes.Where(n => n.IsNewPipeline))
+        {
+            _newPipelineTags.Add(node.Tag);
+            if (node.ModelObject is WatchItemConfig wi) _newPipelineTags.Add(wi.Tag);
+        }
+    }
+
+    private void MarkNewPipelines()
+    {
+        foreach (var node in WatchItemNodes)
+            node.IsNewPipeline = _newPipelineTags.Contains(node.Tag);
+    }
+
+    /// <summary>After a Save (or a reload from disk) every pipeline tag is an identity again.</summary>
+    private void ForgetNewPipelines()
+    {
+        _newPipelineTags.Clear();
+        foreach (var node in WatchItemNodes) node.IsNewPipeline = false;
+    }
+
     [RelayCommand]
     private void AddWatchItem()
     {
@@ -20,10 +48,12 @@ public sealed partial class MainViewModel
             tag = $"WatchItem{++idx}";
         var wi = new WatchItemConfig { Tag = tag, Path = @"C:\", Filter = "*.txt" };
         _config.WatchItems.Add(wi);
+        _newPipelineTags.Add(tag);
         if (WatchListRoot is not null)
         {
             var node = TreeNodeViewModel.FromWatchItem(wi);
             node.Parent = WatchListRoot;
+            node.IsNewPipeline = true;
             WatchListRoot.Children.Add(node);
             WatchListRoot.RefreshDisplayText();
             node.IsSelected = true;
@@ -245,6 +275,14 @@ public sealed partial class MainViewModel
         if (ActiveEditNode is not null && !EnsureCanEdit(ActiveEditNode)) return;
         using var edit = BeginEdit("Edit properties");
         ActiveEditNode?.ApplyToModel();
+        if (ActiveEditNode is { NodeKind: NodeKinds.Ref } refNode)
+        {
+            refNode.RebuildRefExpansion(_config.Templates
+                .Where(t => !string.IsNullOrWhiteSpace(t.ID))
+                .GroupBy(t => t.ID, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase));
+            refNode.RefreshResolvedTextRecursive();
+        }
         string? parameterSaveStatus = null;
         if (ActiveEditNode?.NodeKind == NodeKinds.Initialize)
         {

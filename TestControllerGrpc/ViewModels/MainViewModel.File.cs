@@ -58,6 +58,12 @@ public sealed partial class MainViewModel
                 AddLog($"Save blocked: {ValidationSummary}.", LogSeverity.Warning);
                 return;
             }
+            if (WatchItemNodes.FirstOrDefault(n => n.IsNewPipeline
+                    && !TestControllerGrpc.Core.PipelineBuilder.PipelineTag.IsValid(n.Tag)) is { } badName)
+            {
+                AddLog($"Save blocked: pipeline name '{badName.Tag}' {NewPipelineTagRule}", LogSeverity.Warning);
+                return;
+            }
 
             RefreshAllInitializeTokenScopes();
 
@@ -65,6 +71,7 @@ public sealed partial class MainViewModel
             _vocabMonitor.SuppressNextReload();
 
             WatchListXmlParser.Save(_config, VocabFilePath);
+            ForgetNewPipelines();
             IsDirty = false;
             AddLog($"Saved: {VocabFilePath}");
         }
@@ -116,6 +123,7 @@ public sealed partial class MainViewModel
                 {
                     try
                     {
+                        ForgetNewPipelines();
                         RebuildAllTrees();
                     }
                     catch (Exception ex)

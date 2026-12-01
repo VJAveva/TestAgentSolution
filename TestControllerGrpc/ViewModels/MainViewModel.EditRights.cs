@@ -32,4 +32,37 @@ public sealed partial class MainViewModel
         AddLog($"Edit blocked: {reason}", LogSeverity.Warning);
         return false;
     }
+
+    /// <summary>Disables Node Properties for the selected node when it may not be edited; re-run on every rights, lock or run change.</summary>
+    private void RefreshActiveEditLock()
+    {
+        if (ActiveEditNode is { } node) node.EditBlockedReason = EditBlockedReasonFor(node) ?? "";
+    }
+
+    partial void OnActiveEditNodeChanged(TreeNodeViewModel? oldValue, TreeNodeViewModel? newValue)
+    {
+        if (_editDepth == 0) CommitFieldEdits();
+        if (oldValue is not null) oldValue.EditBlockedReason = "";
+        RefreshActiveEditLock();
+    }
+
+    // Typed fields reach the model on the next validation tick, so the Undo snapshot is taken at the first keystroke.
+    private string? _fieldEditBefore;
+
+    private void BeginFieldEdit()
+    {
+        if (_fieldEditBefore is not null || _editDepth > 0) return;
+        _fieldEditBefore = _history.Begin(_config);
+        NotifyHistoryChanged();
+    }
+
+    /// <summary>Seals typed field edits as one undoable step.</summary>
+    private void CommitFieldEdits()
+    {
+        if (_fieldEditBefore is not { } before) return;
+        _fieldEditBefore = null;
+        WriteBackAll();
+        _history.Commit(_config, "Edit properties", before);
+        NotifyHistoryChanged();
+    }
 }

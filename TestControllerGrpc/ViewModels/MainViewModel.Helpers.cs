@@ -20,8 +20,10 @@ public sealed partial class MainViewModel
     /// </summary>
     private void RebuildAllTrees()
     {
+        RememberNewPipelines();
         TreeRoots.Clear();
         TreeRoots.Add(TreeNodeViewModel.FromWatchList(_config));
+        MarkNewPipelines();
         TemplateRoots.Clear();
         TemplateRoots.Add(TreeNodeViewModel.FromTemplateList(_config.Templates));
         RebuildTemplateIds();
@@ -574,8 +576,11 @@ public sealed partial class MainViewModel
     private void WriteBackAll()
     {
         void Recurse(TreeNodeViewModel n) { n.ApplyToModel(); foreach (var c in n.Children) Recurse(c); }
-        if (WatchListRoot is not null) foreach (var c in WatchListRoot.Children) Recurse(c);
-        if (TemplateListRoot is not null) foreach (var c in TemplateListRoot.Children) Recurse(c);
+        // A pipeline the user may not edit (or that is running) is never written from the tree.
+        if (WatchListRoot is not null)
+            foreach (var c in WatchListRoot.Children.Where(c => EditBlockedReasonFor(c) is null)) Recurse(c);
+        if (TemplateListRoot is not null && EditBlockedReason(Editing.EditTarget.Template) is null)
+            foreach (var c in TemplateListRoot.Children) Recurse(c);
         RebuildTemplateIds();
     }
 

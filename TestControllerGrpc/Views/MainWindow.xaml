@@ -2386,6 +2386,10 @@
                                           RelativeSource={RelativeSource AncestorType=Window},
                                           Converter={StaticResource InvBoolVis}}">
                             <StackPanel IsEnabled="{Binding CanEditNode}">
+                                <TextBlock Text="{Binding EditBlockedReason, StringFormat='Read-only: {0}'}" TextWrapping="Wrap"
+                                           FontSize="{StaticResource FontSize10}" FontWeight="SemiBold" Foreground="{DynamicResource AccYellow}"
+                                           Margin="0,0,0,8"
+                                           Visibility="{Binding EditBlockedReason, Converter={StaticResource NonEmptyVis}}" />
                                 <!-- Values actually used by a run outrank anything the editor would predict. -->
                                 <Border CornerRadius="4" Padding="8,5" Margin="0,0,0,8"
                                         Background="{DynamicResource SuccessBadgeBg}"
@@ -2491,6 +2495,11 @@
                                                    TextWrapping="Wrap" Margin="0,3,0,0"
                                                    Visibility="{Binding IsPipelineTag, Converter={StaticResource BoolVis}}"
                                                    AutomationProperties.Name="Pipeline tag is immutable" />
+                                        <TextBlock Text="New pipeline: choose its name now. The name is locked after the first Save."
+                                                   FontSize="{StaticResource FontSize9}" Foreground="{DynamicResource AccBlue}"
+                                                   TextWrapping="Wrap" Margin="0,3,0,0"
+                                                   Visibility="{Binding IsNewPipeline, Converter={StaticResource BoolVis}}"
+                                                   AutomationProperties.Name="New pipeline tag can be edited until saved" />
                                         <CheckBox Content="Enabled" IsChecked="{Binding IsEnabled}" Foreground="{DynamicResource TextP}" Margin="0,4" />
                                     </StackPanel>
                                 </Expander>

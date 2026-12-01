@@ -95,7 +95,7 @@ public sealed partial class WatchBuilderViewModel : ObservableObject
         Roots.Clear();
         foreach (var item in _config.WatchItems)
         {
-            var vm = new WatchItemNodeViewModel(item, null, canEditTag: true);
+            var vm = new WatchItemNodeViewModel(item, null);
             vm.WireEdited(OnNodeEdited);
             Roots.Add(vm);
         }
@@ -127,7 +127,7 @@ public sealed partial class WatchBuilderViewModel : ObservableObject
     {
         var item = new WatchItemConfig { Tag = "NewWatchItem" };
         _config.WatchItems.Add(item);
-        var vm = new WatchItemNodeViewModel(item, null);
+        var vm = new WatchItemNodeViewModel(item, null, canEditTag: true);
         vm.WireEdited(OnNodeEdited);
         Roots.Add(vm);
         SelectedNode = vm;

@@ -26,6 +26,7 @@ public sealed partial class MainViewModel
     /// <summary>Opens an undoable step; nested scopes join the outermost one.</summary>
     private EditScope BeginEdit(string label)
     {
+        if (_editDepth == 0) CommitFieldEdits();
         if (_editDepth++ == 0)
         {
             _editLabel = label;
@@ -51,12 +52,13 @@ public sealed partial class MainViewModel
         public void Dispose() => owner.EndEdit();
     }
 
-    private bool CanUndo() => _history.CanUndo;
+    private bool CanUndo() => _history.CanUndo || _fieldEditBefore is not null;
     private bool CanRedo() => _history.CanRedo;
 
     [RelayCommand(CanExecute = nameof(CanUndo))]
     private void Undo()
     {
+        CommitFieldEdits();
         var label = _history.UndoLabel;
         if (_history.Undo(_config) is { } restored) ReplaceConfigAfterHistoryStep(restored, $"Undo: {label}");
     }
@@ -86,6 +88,8 @@ public sealed partial class MainViewModel
     /// <summary>Called whenever a different WatchList is loaded: old steps must never apply to it.</summary>
     private void ClearEditHistory()
     {
+        ForgetNewPipelines();
+        _fieldEditBefore = null;
         _history.Clear();
         NotifyHistoryChanged();
     }
