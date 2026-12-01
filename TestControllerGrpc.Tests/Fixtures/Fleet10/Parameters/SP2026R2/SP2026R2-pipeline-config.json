@@ -1,0 +1,46 @@
+{
+  "Version": 1,
+  "Global": {
+    "_ControllerName": "jvgr22",
+    "_ReleaseName": "SP2026R2",
+    "_Product": "AVEVA System Platform",
+    "_EmailCheck": "vinodkumar.javvadi@aveva.com",
+    "_OrgName": "AppServerPool2",
+    "_RevertAgentsDirectory": "C:\\TestSetup\\RevertAgents",
+    "_SetupFolder": "TestSetup\\Common",
+    "_BinariesFolder": "TestSetup\\FrameworkBinaries\\SP2026R2",
+    "_InstallFolder": "TestSetup\\Install\\SP2026R2",
+    "_DestTestExecutionFolder": "C:\\TestBinaries",
+    "_Installer": "C:\\TestSetup\\SP2026R2\\Base\\Install-Build.bat",
+    "_Response": "C:\\TestSetup\\SP2026R2\\Base\\ResponseFiles",
+    "_BuildNumber": "OAK_main_20261117.3",
+    "_DropLocation": "\\\\DevTFSBldoaksp\\REPL\\Ado\\SP\\OAK_main_20261117.3",
+    "_RcloudUser": "teamautotest1",
+    "_RcloudPassword": "<copy from current file on JVGR22>",
+    "_VCloudUser": "teamautotest1",
+    "_VCloudPassword": "<copy from current file on JVGR22>"
+  },
+  "Profiles": {
+    "Sanity": {
+      "_Agent1": "jvgr1",
+      "_Agent2": "jvgr2",
+      "_Agent3": "jvhist",
+      "_Agent4": "jvkpri",
+      "_Agent5": "jvkbak",
+      "_AgentsGroup": "jvgr1,jvgr2,jvhist,jvkpri,jvkbak",
+      "_WarmRedundancy": "false"
+    },
+    "Warm": {
+      "_Agent1": "warmgr",
+      "_Agent2": "warmpri",
+      "_Agent3": "warmbak",
+      "_Agent4": "warmhist",
+      "_AgentsGroup": "warmgr,warmpri,warmbak,warmhist",
+      "_WarmRedundancy": "true"
+    }
+  },
+  "Pipelines": {
+    "SP2026R2-Five Nodes": {},
+    "SP2026R2-WARM Setup": {}
+  }
+}

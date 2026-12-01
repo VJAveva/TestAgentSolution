@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WatchList>
+  <WatchItem Path="C:\Triggers\SP2023R2SP2\" Filter="FiveNodes.txt" Tag="SP2023R2SP2-Five Nodes" BuildNumberField="_BuildNumber" DropLocationField="_DropLocation" BuildBasePath="\\DevTFSBldoaksp\REPL\Ado\SP-2023-R2-SP2\">
+    <Event Type="Renamed" ExecutionType="Sequential">
+      <Initialize Tag="Initialize SP2023R2SP2-Five Nodes" ParameterFile="C:\TestControllerService\Parameters\SP2023R2SP2\SP2023R2SP2-pipeline-config.json" Profile="Sanity" />
+      <ActionGroup Tag="SP2023R2SP2-Five Nodes" ExecutionType="Sequential" FailAndContinue="true">
+        <ActionGroup Tag="Run stages (stop on first failure)" ExecutionType="Sequential">
+          <Ref TemplateID="RevertSanity" />
+          <Ref TemplateID="PrepSanity" />
+          <Ref TemplateID="InstallSanity" />
+          <Ref TemplateID="SmokeSanity" />
+        </ActionGroup>
+        <Action Type="SendMail" Order="z" Tag="Sending Email" From="wwApps@invensys.com" To="[_EmailCheck]" Title="SP2023R2SP2-Five Nodes - [_BuildNumber]" Body="SP 2023 R2 SP2: Sanity pool (jvgr1, jvgr2, jvhist, jvkpri, jvkbak) reverted, build [_BuildNumber] installed, smoke sets Set1-Set3 run.&#xA;&#xA;Drop Location = [_DropLocation]" />
+      </ActionGroup>
+    </Event>
+  </WatchItem>
+  <WatchItem Path="C:\Triggers\SP2023R2SP2\" Filter="FiveNodesP01.txt" Tag="SP2023R2SP2P01-Five Nodes" BuildNumberField="_BuildNumber" DropLocationField="_DropLocation" BuildBasePath="\\DevTFSBldoaksp\REPL\Ado\SP-2023-R2-SP2\" PatchEnabled="true">
+    <Event Type="Renamed" ExecutionType="Sequential">
+      <Initialize Tag="Initialize SP2023R2SP2P01-Five Nodes" ParameterFile="C:\TestControllerService\Parameters\SP2023R2SP2\SP2023R2SP2-pipeline-config.json" Profile="Sanity" />
+      <ActionGroup Tag="SP2023R2SP2P01-Five Nodes" ExecutionType="Sequential" FailAndContinue="true">
+        <ActionGroup Tag="Run stages (stop on first failure)" ExecutionType="Sequential">
+          <Ref TemplateID="RevertSanity" />
+          <Ref TemplateID="PrepSanity" />
+          <Ref TemplateID="InstallSanity" />
+          <Ref TemplateID="InstallPatchSanity" RunWhen="EachPatch" />
+          <Ref TemplateID="SmokeSanity" />
+        </ActionGroup>
+        <Action Type="SendMail" Order="z" Tag="Sending Email" From="wwApps@invensys.com" To="[_EmailCheck]" Title="SP2023R2SP2P01-Five Nodes - [_BuildNumber]" Body="SP 2023 R2 SP2: Sanity pool (jvgr1, jvgr2, jvhist, jvkpri, jvkbak) reverted, build [_BuildNumber] installed, patch [_PatchBuilds] installed, smoke sets Set1-Set3 run.&#xA;&#xA;Drop Location = [_DropLocation]" />
+      </ActionGroup>
+    </Event>
+  </WatchItem>
+  <WatchItem Path="C:\Triggers\SP2026\" Filter="FiveNodes.txt" Tag="SP2026-Five Nodes" BuildNumberField="_BuildNumber" DropLocationField="_DropLocation" BuildBasePath="\\DevTFSBldoaksp\REPL\Ado\SP\">
+    <Event Type="Renamed" ExecutionType="Sequential">
+      <Initialize Tag="Initialize SP2026-Five Nodes" ParameterFile="C:\TestControllerService\Parameters\SP2026\SP2026-pipeline-config.json" Profile="Sanity" />
+      <ActionGroup Tag="SP2026-Five Nodes" ExecutionType="Sequential" FailAndContinue="true">
+        <ActionGroup Tag="Run stages (stop on first failure)" ExecutionType="Sequential">
+          <Ref TemplateID="RevertSanity" />
+          <Ref TemplateID="PrepSanity" />
+          <Ref TemplateID="InstallSanity" />
+          <Ref TemplateID="SmokeSanity" />
+        </ActionGroup>
+        <Action Type="SendMail" Order="z" Tag="Sending Email" From="wwApps@invensys.com" To="[_EmailCheck]" Title="SP2026-Five Nodes - [_BuildNumber]" Body="SP 2026: Sanity pool (jvgr1, jvgr2, jvhist, jvkpri, jvkbak) reverted, build [_BuildNumber] installed, smoke sets Set1-Set3 run.&#xA;&#xA;Drop Location = [_DropLocation]" />
+      </ActionGroup>
+    </Event>
+  </WatchItem>
+  <WatchItem Path="C:\Triggers\SP2026\" Filter="FiveNodesP01.txt" Tag="SP2026P01-Five Nodes" BuildNumberField="_BuildNumber" DropLocationField="_DropLocation" BuildBasePath="\\DevTFSBldoaksp\REPL\Ado\SP\" PatchEnabled="true">
+    <Event Type="Renamed" ExecutionType="Sequential">
+      <Initialize Tag="Initialize SP2026P01-Five Nodes" ParameterFile="C:\TestControllerService\Parameters\SP2026\SP2026-pipeline-config.json" Profile="Sanity" />
+      <ActionGroup Tag="SP2026P01-Five Nodes" ExecutionType="Sequential" FailAndContinue="true">
+        <ActionGroup Tag="Run stages (stop on first failure)" ExecutionType="Sequential">
+          <Ref TemplateID="RevertSanity" />
+          <Ref TemplateID="PrepSanity" />
+          <Ref TemplateID="InstallSanity" />
+          <Ref TemplateID="InstallPatchSanity" RunWhen="EachPatch" />
+          <Ref TemplateID="SmokeSanity" />
+        </ActionGroup>
+        <Action Type="SendMail" Order="z" Tag="Sending Email" From="wwApps@invensys.com" To="[_EmailCheck]" Title="SP2026P01-Five Nodes - [_BuildNumber]" Body="SP 2026: Sanity pool (jvgr1, jvgr2, jvhist, jvkpri, jvkbak) reverted, build [_BuildNumber] installed, patch [_PatchBuilds] installed, smoke sets Set1-Set3 run.&#xA;&#xA;Drop Location = [_DropLocation]" />
+      </ActionGroup>
+    </Event>
+  </WatchItem>
+  <WatchItem Path="C:\Triggers\SP2026R2\" Filter="FiveNodes.txt" Tag="SP2026R2-Five Nodes" BuildNumberField="_BuildNumber" DropLocationField="_DropLocation" BuildBasePath="\\DevTFSBldoaksp\REPL\Ado\SP\">
+    <Event Type="Renamed" ExecutionType="Sequential">
+      <Initialize Tag="Initialize SP2026R2-Five Nodes" ParameterFile="C:\TestControllerService\Parameters\SP2026R2\SP2026R2-pipeline-config.json" Profile="Sanity" />
+      <ActionGroup Tag="SP2026R2-Five Nodes" ExecutionType="Sequential" FailAndContinue="true">
+        <ActionGroup Tag="Run stages (stop on first failure)" ExecutionType="Sequential">
+          <Ref TemplateID="RevertSanity" />
+          <Ref TemplateID="PrepSanity" />
+          <Ref TemplateID="InstallSanity" />
+          <Ref TemplateID="SmokeSanity" />
+        </ActionGroup>
+        <Action Type="SendMail" Order="z" Tag="Sending Email" From="wwApps@invensys.com" To="[_EmailCheck]" Title="SP2026R2-Five Nodes - [_BuildNumber]" Body="SP 2026 R2: Sanity pool (jvgr1, jvgr2, jvhist, jvkpri, jvkbak) reverted, build [_BuildNumber] installed, smoke sets Set1-Set3 run.&#xA;&#xA;Drop Location = [_DropLocation]" />
+      </ActionGroup>
+    </Event>
+  </WatchItem>
+  <WatchItem Path="C:\Triggers\SP2023R2SP2\" Filter="WarmSetup.txt" Tag="SP2023R2SP2-WARM Setup" BuildNumberField="_BuildNumber" DropLocationField="_DropLocation" BuildBasePath="\\DevTFSBldoaksp\REPL\Ado\SP-2023-R2-SP2\">
+    <Event Type="Renamed" ExecutionType="Sequential">
+      <Initialize Tag="Initialize SP2023R2SP2-WARM Setup" ParameterFile="C:\TestControllerService\Parameters\SP2023R2SP2\SP2023R2SP2-pipeline-config.json" Profile="Warm" />
+      <ActionGroup Tag="SP2023R2SP2-WARM Setup" ExecutionType="Sequential" FailAndContinue="true">
+        <ActionGroup Tag="Run stages (stop on first failure)" ExecutionType="Sequential">
+          <Ref TemplateID="RevertWarm" />
+          <Ref TemplateID="PrepWarm" />
+          <Ref TemplateID="InstallWarm" />
+          <Ref TemplateID="WarmTests" />
+        </ActionGroup>
+        <Action Type="SendMail" Order="z" Tag="Sending Email" From="wwApps@invensys.com" To="[_EmailCheck]" Title="SP2023R2SP2-WARM Setup - [_BuildNumber]" Body="SP 2023 R2 SP2: WARM pool (warmgr, warmpri, warmbak, warmhist) reverted, build [_BuildNumber] installed, RDI and WARM tests run on warmgr.&#xA;&#xA;Drop Location = [_DropLocation]" />
+      </ActionGroup>
+    </Event>
+  </WatchItem>
+  <WatchItem Path="C:\Triggers\SP2023R2SP2\" Filter="WarmSetupP01.txt" Tag="SP2023R2SP2P01-WARM Setup" BuildNumberField="_BuildNumber" DropLocationField="_DropLocation" BuildBasePath="\\DevTFSBldoaksp\REPL\Ado\SP-2023-R2-SP2\" PatchEnabled="true">
+    <Event Type="Renamed" ExecutionType="Sequential">
+      <Initialize Tag="Initialize SP2023R2SP2P01-WARM Setup" ParameterFile="C:\TestControllerService\Parameters\SP2023R2SP2\SP2023R2SP2-pipeline-config.json" Profile="Warm" />
+      <ActionGroup Tag="SP2023R2SP2P01-WARM Setup" ExecutionType="Sequential" FailAndContinue="true">
+        <ActionGroup Tag="Run stages (stop on first failure)" ExecutionType="Sequential">
+          <Ref TemplateID="RevertWarm" />
+          <Ref TemplateID="PrepWarm" />
+          <Ref TemplateID="InstallWarm" />
+          <Ref TemplateID="InstallPatchWarm" RunWhen="EachPatch" />
+          <Ref TemplateID="WarmTests" />
+        </ActionGroup>
+        <Action Type="SendMail" Order="z" Tag="Sending Email" From="wwApps@invensys.com" To="[_EmailCheck]" Title="SP2023R2SP2P01-WARM Setup - [_BuildNumber]" Body="SP 2023 R2 SP2: WARM pool (warmgr, warmpri, warmbak, warmhist) reverted, build [_BuildNumber] installed, patch [_PatchBuilds] installed, RDI and WARM tests run on warmgr.&#xA;&#xA;Drop Location = [_DropLocation]" />
+      </ActionGroup>
+    </Event>
+  </WatchItem>
+  <WatchItem Path="C:\Triggers\SP2026\" Filter="WarmSetup.txt" Tag="SP2026-WARM Setup" BuildNumberField="_BuildNumber" DropLocationField="_DropLocation" BuildBasePath="\\DevTFSBldoaksp\REPL\Ado\SP\">
+    <Event Type="Renamed" ExecutionType="Sequential">
+      <Initialize Tag="Initialize SP2026-WARM Setup" ParameterFile="C:\TestControllerService\Parameters\SP2026\SP2026-pipeline-config.json" Profile="Warm" />
+      <ActionGroup Tag="SP2026-WARM Setup" ExecutionType="Sequential" FailAndContinue="true">
+        <ActionGroup Tag="Run stages (stop on first failure)" ExecutionType="Sequential">
+          <Ref TemplateID="RevertWarm" />
+          <Ref TemplateID="PrepWarm" />
+          <Ref TemplateID="InstallWarm" />
+          <Ref TemplateID="WarmTests" />
+        </ActionGroup>
+        <Action Type="SendMail" Order="z" Tag="Sending Email" From="wwApps@invensys.com" To="[_EmailCheck]" Title="SP2026-WARM Setup - [_BuildNumber]" Body="SP 2026: WARM pool (warmgr, warmpri, warmbak, warmhist) reverted, build [_BuildNumber] installed, RDI and WARM tests run on warmgr.&#xA;&#xA;Drop Location = [_DropLocation]" />
+      </ActionGroup>
+    </Event>
+  </WatchItem>
+  <WatchItem Path="C:\Triggers\SP2026\" Filter="WarmSetupP01.txt" Tag="SP2026P01-WARM Setup" BuildNumberField="_BuildNumber" DropLocationField="_DropLocation" BuildBasePath="\\DevTFSBldoaksp\REPL\Ado\SP\" PatchEnabled="true">
+    <Event Type="Renamed" ExecutionType="Sequential">
+      <Initialize Tag="Initialize SP2026P01-WARM Setup" ParameterFile="C:\TestControllerService\Parameters\SP2026\SP2026-pipeline-config.json" Profile="Warm" />
+      <ActionGroup Tag="SP2026P01-WARM Setup" ExecutionType="Sequential" FailAndContinue="true">
+        <ActionGroup Tag="Run stages (stop on first failure)" ExecutionType="Sequential">
+          <Ref TemplateID="RevertWarm" />
+          <Ref TemplateID="PrepWarm" />
+          <Ref TemplateID="InstallWarm" />
+          <Ref TemplateID="InstallPatchWarm" RunWhen="EachPatch" />
+          <Ref TemplateID="WarmTests" />
+        </ActionGroup>
+        <Action Type="SendMail" Order="z" Tag="Sending Email" From="wwApps@invensys.com" To="[_EmailCheck]" Title="SP2026P01-WARM Setup - [_BuildNumber]" Body="SP 2026: WARM pool (warmgr, warmpri, warmbak, warmhist) reverted, build [_BuildNumber] installed, patch [_PatchBuilds] installed, RDI and WARM tests run on warmgr.&#xA;&#xA;Drop Location = [_DropLocation]" />
+      </ActionGroup>
+    </Event>
+  </WatchItem>
+  <WatchItem Path="C:\Triggers\SP2026R2\" Filter="WarmSetup.txt" Tag="SP2026R2-WARM Setup" BuildNumberField="_BuildNumber" DropLocationField="_DropLocation" BuildBasePath="\\DevTFSBldoaksp\REPL\Ado\SP\">
+    <Event Type="Renamed" ExecutionType="Sequential">
+      <Initialize Tag="Initialize SP2026R2-WARM Setup" ParameterFile="C:\TestControllerService\Parameters\SP2026R2\SP2026R2-pipeline-config.json" Profile="Warm" />
+      <ActionGroup Tag="SP2026R2-WARM Setup" ExecutionType="Sequential" FailAndContinue="true">
+        <ActionGroup Tag="Run stages (stop on first failure)" ExecutionType="Sequential">
+          <Ref TemplateID="RevertWarm" />
+          <Ref TemplateID="PrepWarm" />
+          <Ref TemplateID="InstallWarm" />
+          <Ref TemplateID="WarmTests" />
+        </ActionGroup>
+        <Action Type="SendMail" Order="z" Tag="Sending Email" From="wwApps@invensys.com" To="[_EmailCheck]" Title="SP2026R2-WARM Setup - [_BuildNumber]" Body="SP 2026 R2: WARM pool (warmgr, warmpri, warmbak, warmhist) reverted, build [_BuildNumber] installed, RDI and WARM tests run on warmgr.&#xA;&#xA;Drop Location = [_DropLocation]" />
+      </ActionGroup>
+    </Event>
+  </WatchItem>
+  <Templates>
+    <Template ID="RevertSanity">
+      <ActionGroup Tag="Sanity - Revert and settle" ExecutionType="Sequential">
+        <ActionGroup Tag="Sanity - Revert all 5 nodes" ExecutionType="Parallel">
+          <Action Type="RunCommand" Command="cmd" Parameters="/c C:\TestSetup\RevertAgents\RevertRcloudMachine.bat AppServerPool2 [_Agent1]" Timeout="900" Tag="Revert jvgr1" SecretEnv="RCLOUD_USER=[_RcloudUser];RCLOUD_PASSWORD=[_RcloudPassword]" />
+          <Action Type="RunCommand" Command="cmd" Parameters="/c C:\TestSetup\RevertAgents\RevertRcloudMachine.bat AppServerPool2 [_Agent2]" Timeout="900" Tag="Revert jvgr2" SecretEnv="RCLOUD_USER=[_RcloudUser];RCLOUD_PASSWORD=[_RcloudPassword]" />
+          <Action Type="RunCommand" Command="cmd" Parameters="/c C:\TestSetup\RevertAgents\RevertRcloudMachine.bat AppServerPool2 [_Agent3]" Timeout="900" Tag="Revert jvhist" SecretEnv="RCLOUD_USER=[_RcloudUser];RCLOUD_PASSWORD=[_RcloudPassword]" />
+          <Action Type="RunCommand" Command="cmd" Parameters="/c C:\TestSetup\RevertAgents\RevertRcloudMachine.bat AppServerPool2 [_Agent4]" Timeout="900" Tag="Revert jvkpri" SecretEnv="RCLOUD_USER=[_RcloudUser];RCLOUD_PASSWORD=[_RcloudPassword]" />
+          <Action Type="RunCommand" Command="cmd" Parameters="/c C:\TestSetup\RevertAgents\RevertRcloudMachine.bat AppServerPool2 [_Agent5]" Timeout="900" Tag="Revert jvkbak" SecretEnv="RCLOUD_USER=[_RcloudUser];RCLOUD_PASSWORD=[_RcloudPassword]" />
+        </ActionGroup>
+        <Action Type="RunCommand" Command="cmd" Parameters="/c ping -n 241 127.0.0.1 &gt; nul" Timeout="360" Tag="Settle 4 minutes after revert" />
+      </ActionGroup>
+    </Template>
+    <Template ID="PrepSanity">
+      <ActionGroup Tag="Sanity - Prepare agents" ExecutionType="Sequential">
+        <ActionGroup Tag="1 Copy Prepare-Agent.bat" ExecutionType="Parallel">
+          <Action Type="RunRemoteCommand" AgentName="jvgr1" Command="cmd" Parameters="/c xcopy /Y \\[_ControllerName]\c$\TestControllerService\Prepare-Agent.bat C:\TestAgentService\" Timeout="120" PollInterval="5000" Tag="Copy Prepare-Agent.bat on jvgr1" />
+          <Action Type="RunRemoteCommand" AgentName="jvgr2" Command="cmd" Parameters="/c xcopy /Y \\[_ControllerName]\c$\TestControllerService\Prepare-Agent.bat C:\TestAgentService\" Timeout="120" PollInterval="5000" Tag="Copy Prepare-Agent.bat on jvgr2" />
+          <Action Type="RunRemoteCommand" AgentName="jvhist" Command="cmd" Parameters="/c xcopy /Y \\[_ControllerName]\c$\TestControllerService\Prepare-Agent.bat C:\TestAgentService\" Timeout="120" PollInterval="5000" Tag="Copy Prepare-Agent.bat on jvhist" />
+          <Action Type="RunRemoteCommand" AgentName="jvkpri" Command="cmd" Parameters="/c xcopy /Y \\[_ControllerName]\c$\TestControllerService\Prepare-Agent.bat C:\TestAgentService\" Timeout="120" PollInterval="5000" Tag="Copy Prepare-Agent.bat on jvkpri" />
+          <Action Type="RunRemoteCommand" AgentName="jvkbak" Command="cmd" Parameters="/c xcopy /Y \\[_ControllerName]\c$\TestControllerService\Prepare-Agent.bat C:\TestAgentService\" Timeout="120" PollInterval="5000" Tag="Copy Prepare-Agent.bat on jvkbak" />
+        </ActionGroup>
+        <ActionGroup Tag="2 Run Prepare-Agent" ExecutionType="Parallel">
+          <Action Type="RunRemoteCommand" AgentName="jvgr1" Command="C:\TestAgentService\Prepare-Agent.bat" Parameters="[_ControllerName] [_SetupFolder] [_BinariesFolder]" Timeout="900" PollInterval="5000" Tag="Run Prepare-Agent on jvgr1" />
+          <Action Type="RunRemoteCommand" AgentName="jvgr2" Command="C:\TestAgentService\Prepare-Agent.bat" Parameters="[_ControllerName] [_SetupFolder] [_BinariesFolder]" Timeout="900" PollInterval="5000" Tag="Run Prepare-Agent on jvgr2" />
+          <Action Type="RunRemoteCommand" AgentName="jvhist" Command="C:\TestAgentService\Prepare-Agent.bat" Parameters="[_ControllerName] [_SetupFolder] [_BinariesFolder]" Timeout="900" PollInterval="5000" Tag="Run Prepare-Agent on jvhist" />
+          <Action Type="RunRemoteCommand" AgentName="jvkpri" Command="C:\TestAgentService\Prepare-Agent.bat" Parameters="[_ControllerName] [_SetupFolder] [_BinariesFolder]" Timeout="900" PollInterval="5000" Tag="Run Prepare-Agent on jvkpri" />
+          <Action Type="RunRemoteCommand" AgentName="jvkbak" Command="C:\TestAgentService\Prepare-Agent.bat" Parameters="[_ControllerName] [_SetupFolder] [_BinariesFolder]" Timeout="900" PollInterval="5000" Tag="Run Prepare-Agent on jvkbak" />
+        </ActionGroup>
+        <ActionGroup Tag="3 Copy release install files" ExecutionType="Parallel">
+          <Action Type="RunRemoteCommand" AgentName="jvgr1" Command="cmd" Parameters="/c xcopy /E /I /Y \\[_ControllerName]\c$\[_InstallFolder] C:\TestSetup\[_ReleaseName]\" Timeout="300" PollInterval="5000" Tag="Copy install files on jvgr1" />
+          <Action Type="RunRemoteCommand" AgentName="jvgr2" Command="cmd" Parameters="/c xcopy /E /I /Y \\[_ControllerName]\c$\[_InstallFolder] C:\TestSetup\[_ReleaseName]\" Timeout="300" PollInterval="5000" Tag="Copy install files on jvgr2" />
+          <Action Type="RunRemoteCommand" AgentName="jvhist" Command="cmd" Parameters="/c xcopy /E /I /Y \\[_ControllerName]\c$\[_InstallFolder] C:\TestSetup\[_ReleaseName]\" Timeout="300" PollInterval="5000" Tag="Copy install files on jvhist" />
+          <Action Type="RunRemoteCommand" AgentName="jvkpri" Command="cmd" Parameters="/c xcopy /E /I /Y \\[_ControllerName]\c$\[_InstallFolder] C:\TestSetup\[_ReleaseName]\" Timeout="300" PollInterval="5000" Tag="Copy install files on jvkpri" />
+          <Action Type="RunRemoteCommand" AgentName="jvkbak" Command="cmd" Parameters="/c xcopy /E /I /Y \\[_ControllerName]\c$\[_InstallFolder] C:\TestSetup\[_ReleaseName]\" Timeout="300" PollInterval="5000" Tag="Copy install files on jvkbak" />
+        </ActionGroup>
+      </ActionGroup>
+    </Template>
+    <Template ID="InstallSanity">
+      <ActionGroup Tag="Sanity - Install build" ExecutionType="Parallel">
+        <ActionGroup Tag="GR1 jvgr1, then redundancy pair jvkpri + jvkbak" ExecutionType="Sequential">
+          <Action Type="RunRemoteCommand" AgentName="jvgr1" Command="[_Installer]" Parameters="[_DropLocation] [_Agent1] [_Response] 30" Timeout="3600" PollInterval="30000" Tag="Install build on jvgr1" />
+          <Action Type="RunRemoteCommand" AgentName="jvgr1" Command="cmd" Parameters="/c shutdown /r /f /t 90" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart jvgr1" />
+          <ActionGroup Tag="Redundancy pair" ExecutionType="Parallel">
+            <ActionGroup Tag="jvkpri - install and restart" ExecutionType="Sequential">
+              <Action Type="RunRemoteCommand" AgentName="jvkpri" Command="[_Installer]" Parameters="[_DropLocation] [_Agent4] [_Response] 30" Timeout="3600" PollInterval="30000" Tag="Install build on jvkpri" />
+              <Action Type="RunRemoteCommand" AgentName="jvkpri" Command="cmd" Parameters="/c shutdown /r /f /t 120" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart jvkpri" />
+            </ActionGroup>
+            <ActionGroup Tag="jvkbak - install and restart" ExecutionType="Sequential">
+              <Action Type="RunRemoteCommand" AgentName="jvkbak" Command="[_Installer]" Parameters="[_DropLocation] [_Agent5] [_Response] 30" Timeout="3600" PollInterval="30000" Tag="Install build on jvkbak" />
+              <Action Type="RunRemoteCommand" AgentName="jvkbak" Command="cmd" Parameters="/c shutdown /r /f /t 120" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart jvkbak" />
+            </ActionGroup>
+          </ActionGroup>
+        </ActionGroup>
+        <ActionGroup Tag="GR2 jvgr2" ExecutionType="Sequential">
+          <Action Type="RunRemoteCommand" AgentName="jvgr2" Command="[_Installer]" Parameters="[_DropLocation] [_Agent2] [_Response] 30" Timeout="3600" PollInterval="30000" Tag="Install build on jvgr2" />
+          <Action Type="RunRemoteCommand" AgentName="jvgr2" Command="cmd" Parameters="/c shutdown /r /f /t 90" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart jvgr2" />
+        </ActionGroup>
+        <ActionGroup Tag="GR3 jvhist" ExecutionType="Sequential">
+          <Action Type="RunRemoteCommand" AgentName="jvhist" Command="[_Installer]" Parameters="[_DropLocation] [_Agent3] [_Response] 30" Timeout="3600" PollInterval="30000" Tag="Install build on jvhist" />
+          <Action Type="RunRemoteCommand" AgentName="jvhist" Command="cmd" Parameters="/c shutdown /r /f /t 90" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart jvhist" />
+        </ActionGroup>
+      </ActionGroup>
+    </Template>
+    <Template ID="InstallPatchSanity">
+      <ActionGroup Tag="Sanity - Install patch" ExecutionType="Parallel">
+        <ActionGroup Tag="GR1 jvgr1, then redundancy pair jvkpri + jvkbak" ExecutionType="Sequential">
+          <Action Type="RunRemoteCommand" AgentName="jvgr1" Command="[_PatchInstaller]" Parameters="[_PatchDropLocation] [_PatchSetup] [_PatchResponse]" Timeout="7200" PollInterval="30000" FailAndContinue="true" Tag="Install patch on jvgr1" />
+          <Action Type="RunRemoteCommand" AgentName="jvgr1" Command="cmd" Parameters="/c shutdown /r /f /t 90" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart jvgr1" />
+          <ActionGroup Tag="Redundancy pair" ExecutionType="Parallel">
+            <ActionGroup Tag="jvkpri - patch and restart" ExecutionType="Sequential">
+              <Action Type="RunRemoteCommand" AgentName="jvkpri" Command="[_PatchInstaller]" Parameters="[_PatchDropLocation] [_PatchSetup] [_PatchResponse]" Timeout="7200" PollInterval="30000" FailAndContinue="true" Tag="Install patch on jvkpri" />
+              <Action Type="RunRemoteCommand" AgentName="jvkpri" Command="cmd" Parameters="/c shutdown /r /f /t 120" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart jvkpri" />
+            </ActionGroup>
+            <ActionGroup Tag="jvkbak - patch and restart" ExecutionType="Sequential">
+              <Action Type="RunRemoteCommand" AgentName="jvkbak" Command="[_PatchInstaller]" Parameters="[_PatchDropLocation] [_PatchSetup] [_PatchResponse]" Timeout="7200" PollInterval="30000" FailAndContinue="true" Tag="Install patch on jvkbak" />
+              <Action Type="RunRemoteCommand" AgentName="jvkbak" Command="cmd" Parameters="/c shutdown /r /f /t 120" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart jvkbak" />
+            </ActionGroup>
+          </ActionGroup>
+        </ActionGroup>
+        <ActionGroup Tag="GR2 jvgr2" ExecutionType="Sequential">
+          <Action Type="RunRemoteCommand" AgentName="jvgr2" Command="[_PatchInstaller]" Parameters="[_PatchDropLocation] [_PatchSetup] [_PatchResponse]" Timeout="7200" PollInterval="30000" FailAndContinue="true" Tag="Install patch on jvgr2" />
+          <Action Type="RunRemoteCommand" AgentName="jvgr2" Command="cmd" Parameters="/c shutdown /r /f /t 90" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart jvgr2" />
+        </ActionGroup>
+        <ActionGroup Tag="GR3 jvhist" ExecutionType="Sequential">
+          <Action Type="RunRemoteCommand" AgentName="jvhist" Command="[_PatchInstaller]" Parameters="[_PatchDropLocation] [_PatchSetup] [_PatchResponse]" Timeout="7200" PollInterval="30000" FailAndContinue="true" Tag="Install patch on jvhist" />
+          <Action Type="RunRemoteCommand" AgentName="jvhist" Command="cmd" Parameters="/c shutdown /r /f /t 90" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart jvhist" />
+        </ActionGroup>
+      </ActionGroup>
+    </Template>
+    <Template ID="SmokeSanity">
+      <ActionGroup Tag="Sanity - Smoke sets in parallel" ExecutionType="Parallel" FailAndContinue="true">
+        <ActionGroup Tag="jvgr1 - Set1" ExecutionType="Sequential">
+          <Action Type="RunRemoteCommand" AgentName="jvgr1" Command="cmd" Parameters="/c C:\TestSetup\SmokeTest\Copy-DependentBinaries.bat C:\TestBinaries" Timeout="600" PollInterval="5000" Tag="jvgr1 - Copy dependencies" />
+          <Action Type="RunRemoteCommand" AgentName="jvgr1" Command="cmd" Parameters="/c C:\TestSetup\SmokeTest\Run-WASTests.bat [_BuildNumber] Set1 [_ControllerName]" Timeout="7200" PollInterval="60000" Tag="jvgr1 - Run Set1" />
+        </ActionGroup>
+        <ActionGroup Tag="jvgr2 - Set2" ExecutionType="Sequential">
+          <Action Type="RunRemoteCommand" AgentName="jvgr2" Command="cmd" Parameters="/c C:\TestSetup\SmokeTest\Copy-DependentBinaries.bat C:\TestBinaries" Timeout="600" PollInterval="5000" Tag="jvgr2 - Copy dependencies" />
+          <Action Type="RunRemoteCommand" AgentName="jvgr2" Command="cmd" Parameters="/c C:\TestSetup\SmokeTest\Run-WASTests.bat [_BuildNumber] Set2 [_ControllerName]" Timeout="7200" PollInterval="60000" Tag="jvgr2 - Run Set2" />
+        </ActionGroup>
+        <ActionGroup Tag="jvhist - Set3" ExecutionType="Sequential">
+          <Action Type="RunRemoteCommand" AgentName="jvhist" Command="cmd" Parameters="/c C:\TestSetup\SmokeTest\Copy-DependentBinaries.bat C:\TestBinaries" Timeout="600" PollInterval="5000" Tag="jvhist - Copy dependencies" />
+          <Action Type="RunRemoteCommand" AgentName="jvhist" Command="cmd" Parameters="/c C:\TestSetup\SmokeTest\Run-WASTests.bat [_BuildNumber] Set3 [_ControllerName]" Timeout="7200" PollInterval="60000" Tag="jvhist - Run Set3" />
+        </ActionGroup>
+      </ActionGroup>
+    </Template>
+    <Template ID="RevertWarm">
+      <ActionGroup Tag="Warm - Revert and settle" ExecutionType="Sequential">
+        <ActionGroup Tag="Warm - Revert all 4 nodes" ExecutionType="Parallel">
+          <Action Type="RunCommand" Command="cmd" Parameters="/c C:\TestSetup\RevertAgents\RevertRcloudMachine.bat AppServerPool2 [_Agent1]" Timeout="900" Tag="Revert warmgr" SecretEnv="RCLOUD_USER=[_RcloudUser];RCLOUD_PASSWORD=[_RcloudPassword]" />
+          <Action Type="RunCommand" Command="cmd" Parameters="/c C:\TestSetup\RevertAgents\RevertRcloudMachine.bat AppServerPool2 [_Agent2]" Timeout="900" Tag="Revert warmpri" SecretEnv="RCLOUD_USER=[_RcloudUser];RCLOUD_PASSWORD=[_RcloudPassword]" />
+          <Action Type="RunCommand" Command="cmd" Parameters="/c C:\TestSetup\RevertAgents\RevertRcloudMachine.bat AppServerPool2 [_Agent3]" Timeout="900" Tag="Revert warmbak" SecretEnv="RCLOUD_USER=[_RcloudUser];RCLOUD_PASSWORD=[_RcloudPassword]" />
+          <Action Type="RunCommand" Command="cmd" Parameters="/c C:\TestSetup\RevertAgents\RevertRcloudMachine.bat AppServerPool2 [_Agent4]" Timeout="900" Tag="Revert warmhist" SecretEnv="RCLOUD_USER=[_RcloudUser];RCLOUD_PASSWORD=[_RcloudPassword]" />
+        </ActionGroup>
+        <Action Type="RunCommand" Command="cmd" Parameters="/c ping -n 241 127.0.0.1 &gt; nul" Timeout="360" Tag="Settle 4 minutes after revert" />
+      </ActionGroup>
+    </Template>
+    <Template ID="PrepWarm">
+      <ActionGroup Tag="Warm - Prepare agents" ExecutionType="Sequential">
+        <ActionGroup Tag="1 Copy Prepare-Agent.bat" ExecutionType="Parallel">
+          <Action Type="RunRemoteCommand" AgentName="warmgr" Command="cmd" Parameters="/c xcopy /Y \\[_ControllerName]\c$\TestControllerService\Prepare-Agent.bat C:\TestAgentService\" Timeout="120" PollInterval="5000" Tag="Copy Prepare-Agent.bat on warmgr" />
+          <Action Type="RunRemoteCommand" AgentName="warmpri" Command="cmd" Parameters="/c xcopy /Y \\[_ControllerName]\c$\TestControllerService\Prepare-Agent.bat C:\TestAgentService\" Timeout="120" PollInterval="5000" Tag="Copy Prepare-Agent.bat on warmpri" />
+          <Action Type="RunRemoteCommand" AgentName="warmbak" Command="cmd" Parameters="/c xcopy /Y \\[_ControllerName]\c$\TestControllerService\Prepare-Agent.bat C:\TestAgentService\" Timeout="120" PollInterval="5000" Tag="Copy Prepare-Agent.bat on warmbak" />
+          <Action Type="RunRemoteCommand" AgentName="warmhist" Command="cmd" Parameters="/c xcopy /Y \\[_ControllerName]\c$\TestControllerService\Prepare-Agent.bat C:\TestAgentService\" Timeout="120" PollInterval="5000" Tag="Copy Prepare-Agent.bat on warmhist" />
+        </ActionGroup>
+        <ActionGroup Tag="2 Run Prepare-Agent" ExecutionType="Parallel">
+          <Action Type="RunRemoteCommand" AgentName="warmgr" Command="C:\TestAgentService\Prepare-Agent.bat" Parameters="[_ControllerName] [_SetupFolder] [_BinariesFolder]" Timeout="900" PollInterval="5000" Tag="Run Prepare-Agent on warmgr" />
+          <Action Type="RunRemoteCommand" AgentName="warmpri" Command="C:\TestAgentService\Prepare-Agent.bat" Parameters="[_ControllerName] [_SetupFolder] [_BinariesFolder]" Timeout="900" PollInterval="5000" Tag="Run Prepare-Agent on warmpri" />
+          <Action Type="RunRemoteCommand" AgentName="warmbak" Command="C:\TestAgentService\Prepare-Agent.bat" Parameters="[_ControllerName] [_SetupFolder] [_BinariesFolder]" Timeout="900" PollInterval="5000" Tag="Run Prepare-Agent on warmbak" />
+          <Action Type="RunRemoteCommand" AgentName="warmhist" Command="C:\TestAgentService\Prepare-Agent.bat" Parameters="[_ControllerName] [_SetupFolder] [_BinariesFolder]" Timeout="900" PollInterval="5000" Tag="Run Prepare-Agent on warmhist" />
+        </ActionGroup>
+        <ActionGroup Tag="3 Copy release install files" ExecutionType="Parallel">
+          <Action Type="RunRemoteCommand" AgentName="warmgr" Command="cmd" Parameters="/c xcopy /E /I /Y \\[_ControllerName]\c$\[_InstallFolder] C:\TestSetup\[_ReleaseName]\" Timeout="300" PollInterval="5000" Tag="Copy install files on warmgr" />
+          <Action Type="RunRemoteCommand" AgentName="warmpri" Command="cmd" Parameters="/c xcopy /E /I /Y \\[_ControllerName]\c$\[_InstallFolder] C:\TestSetup\[_ReleaseName]\" Timeout="300" PollInterval="5000" Tag="Copy install files on warmpri" />
+          <Action Type="RunRemoteCommand" AgentName="warmbak" Command="cmd" Parameters="/c xcopy /E /I /Y \\[_ControllerName]\c$\[_InstallFolder] C:\TestSetup\[_ReleaseName]\" Timeout="300" PollInterval="5000" Tag="Copy install files on warmbak" />
+          <Action Type="RunRemoteCommand" AgentName="warmhist" Command="cmd" Parameters="/c xcopy /E /I /Y \\[_ControllerName]\c$\[_InstallFolder] C:\TestSetup\[_ReleaseName]\" Timeout="300" PollInterval="5000" Tag="Copy install files on warmhist" />
+        </ActionGroup>
+      </ActionGroup>
+    </Template>
+    <Template ID="InstallWarm">
+      <ActionGroup Tag="Warm - Install build (GR first)" ExecutionType="Sequential">
+        <Action Type="RunRemoteCommand" AgentName="warmgr" Command="[_Installer]" Parameters="[_DropLocation] [_Agent1] [_Response] 30" Timeout="3600" PollInterval="30000" Tag="Install build on warmgr" />
+        <Action Type="RunRemoteCommand" AgentName="warmgr" Command="cmd" Parameters="/c shutdown /r /f /t 90" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart warmgr" />
+        <ActionGroup Tag="Warm - install on pri, bak and hist" ExecutionType="Parallel" FailAndContinue="true">
+          <ActionGroup Tag="warmpri" ExecutionType="Sequential">
+            <Action Type="RunRemoteCommand" AgentName="warmpri" Command="[_Installer]" Parameters="[_DropLocation] [_Agent2] [_Response] 30" Timeout="3600" PollInterval="30000" Tag="Install build on warmpri" />
+            <Action Type="RunRemoteCommand" AgentName="warmpri" Command="cmd" Parameters="/c shutdown /r /f /t 120" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart warmpri" />
+          </ActionGroup>
+          <ActionGroup Tag="warmbak" ExecutionType="Sequential">
+            <Action Type="RunRemoteCommand" AgentName="warmbak" Command="[_Installer]" Parameters="[_DropLocation] [_Agent3] [_Response] 30" Timeout="3600" PollInterval="30000" Tag="Install build on warmbak" />
+            <Action Type="RunRemoteCommand" AgentName="warmbak" Command="cmd" Parameters="/c shutdown /r /f /t 120" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart warmbak" />
+          </ActionGroup>
+          <ActionGroup Tag="warmhist" ExecutionType="Sequential">
+            <Action Type="RunRemoteCommand" AgentName="warmhist" Command="[_Installer]" Parameters="[_DropLocation] [_Agent4] [_Response] 30" Timeout="3600" PollInterval="30000" Tag="Install build on warmhist" />
+            <Action Type="RunRemoteCommand" AgentName="warmhist" Command="cmd" Parameters="/c shutdown /r /f /t 120" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart warmhist" />
+          </ActionGroup>
+        </ActionGroup>
+      </ActionGroup>
+    </Template>
+    <Template ID="InstallPatchWarm">
+      <ActionGroup Tag="Warm - Install patch (GR first)" ExecutionType="Sequential">
+        <Action Type="RunRemoteCommand" AgentName="warmgr" Command="[_PatchInstaller]" Parameters="[_PatchDropLocation] [_PatchSetup] [_PatchResponse]" Timeout="7200" PollInterval="30000" FailAndContinue="true" Tag="Install patch on warmgr" />
+        <Action Type="RunRemoteCommand" AgentName="warmgr" Command="cmd" Parameters="/c shutdown /r /f /t 90" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart warmgr" />
+        <ActionGroup Tag="Warm - patch on pri, bak and hist" ExecutionType="Parallel" FailAndContinue="true">
+          <ActionGroup Tag="warmpri" ExecutionType="Sequential">
+            <Action Type="RunRemoteCommand" AgentName="warmpri" Command="[_PatchInstaller]" Parameters="[_PatchDropLocation] [_PatchSetup] [_PatchResponse]" Timeout="7200" PollInterval="30000" FailAndContinue="true" Tag="Install patch on warmpri" />
+            <Action Type="RunRemoteCommand" AgentName="warmpri" Command="cmd" Parameters="/c shutdown /r /f /t 120" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart warmpri" />
+          </ActionGroup>
+          <ActionGroup Tag="warmbak" ExecutionType="Sequential">
+            <Action Type="RunRemoteCommand" AgentName="warmbak" Command="[_PatchInstaller]" Parameters="[_PatchDropLocation] [_PatchSetup] [_PatchResponse]" Timeout="7200" PollInterval="30000" FailAndContinue="true" Tag="Install patch on warmbak" />
+            <Action Type="RunRemoteCommand" AgentName="warmbak" Command="cmd" Parameters="/c shutdown /r /f /t 120" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart warmbak" />
+          </ActionGroup>
+          <ActionGroup Tag="warmhist" ExecutionType="Sequential">
+            <Action Type="RunRemoteCommand" AgentName="warmhist" Command="[_PatchInstaller]" Parameters="[_PatchDropLocation] [_PatchSetup] [_PatchResponse]" Timeout="7200" PollInterval="30000" FailAndContinue="true" Tag="Install patch on warmhist" />
+            <Action Type="RunRemoteCommand" AgentName="warmhist" Command="cmd" Parameters="/c shutdown /r /f /t 120" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart warmhist" />
+          </ActionGroup>
+        </ActionGroup>
+      </ActionGroup>
+    </Template>
+    <Template ID="WarmTests">
+      <ActionGroup Tag="Copy dependencies, RDI, WARM (in order)" ExecutionType="Sequential">
+        <Action Type="RunRemoteCommand" AgentName="warmgr" Command="cmd" Parameters="/c (if not exist C:\TestSetup\Common\WarmRDI\Copy-DependentBinaries.bat (echo FAIL: missing C:\TestSetup\Common\WarmRDI\Copy-DependentBinaries.bat &amp; exit /b 1)) &amp; (if not exist C:\TestSetup\Common\WarmRDI\RunRDI.bat (echo FAIL: missing C:\TestSetup\Common\WarmRDI\RunRDI.bat &amp; exit /b 1)) &amp; (if not exist C:\TestSetup\Common\WarmRDI\RunWarm.bat (echo FAIL: missing C:\TestSetup\Common\WarmRDI\RunWarm.bat &amp; exit /b 1)) &amp; echo PASS: all three batch files found" Timeout="60" PollInterval="5000" Tag="0. Check the three batch files on warmgr" />
+        <Action Type="RunRemoteCommand" AgentName="warmgr" Command="cmd" Parameters="/c cd /d C:\TestSetup\Common\WarmRDI &amp;&amp; Copy-DependentBinaries.bat C:\TestSetup\Common\WarmRDI" Timeout="900" PollInterval="5000" FailAndContinue="true" Tag="1. Copy dependent binaries on warmgr" />
+        <Action Type="RunRemoteCommand" AgentName="warmgr" Command="cmd" Parameters="/c cd /d C:\TestSetup\Common\WarmRDI &amp;&amp; RunRDI.bat full" Timeout="3600" PollInterval="30000" Tag="2. Execute RDI on warmgr" />
+        <Action Type="RunRemoteCommand" AgentName="warmgr" Command="cmd" Parameters="/c cd /d C:\TestSetup\Common\WarmRDI &amp;&amp; RunWarm.bat full" Timeout="43200" PollInterval="30000" Tag="3. Run WARM redundancy tests on warmgr" />
+      </ActionGroup>
+    </Template>
+  </Templates>
+</WatchList>

@@ -184,6 +184,48 @@ public sealed class PipelineValidatorTests : IDisposable
         Assert.Contains(rows[1].Problems, p => p.Message.Contains("Gone"));
     }
 
+    [Theory]
+    [InlineData("SP2023R2SP2P01-Five Nodes", "SP2023R2SP2")]
+    [InlineData("SP2026P01-WARM Setup", "SP2026")]
+    [InlineData("SP2026R2-Five Nodes", "SP2026R2")]
+    [InlineData("SP2026R2 - WARM GR Setup", "SP2026R2")]
+    [InlineData("Revert 9 Nodes - Install SP2023R2SP2", null)]
+    [InlineData("SP2026", null)]
+    public void ReleaseFromName_Should_FollowTheNamingConvention_When_ParsingATag(string tag, string? release)
+    {
+        Assert.Equal(release, PipelineValidator.ReleaseFromName(tag));
+    }
+
+    [Fact]
+    public void ValidateAll_Should_NotTreatAPrefixAsTheSameRelease_When_FileIsSP2026AndNameIsSP2026R2()
+    {
+        var row = Assert.Single(Quick(Pipeline("SP2026R2-Smoke", Config(GoodJson), "Sanity", Remote("A", "[_DropLocation]"))).Pipelines);
+
+        Assert.Contains(row.Problems, p => p.Severity == PreflightStatus.Warn && p.Message.Contains("'SP2026R2'"));
+    }
+
+    [Fact]
+    public void ValidateAll_Should_OnlyNote_When_TheNameDoesNotFollowTheConvention()
+    {
+        var row = Assert.Single(Quick(Pipeline("Nightly smoke", Config(GoodJson), "Sanity", Remote("A", "[_DropLocation]"))).Pipelines);
+
+        Assert.Equal(PipelineReadiness.Ok, row.Status);
+        Assert.Contains(row.Problems, p => p.Severity == PreflightStatus.Info && p.Message.Contains("<Release>[Pnn]-<description>"));
+    }
+
+    [Fact]
+    public void ValidateAll_Should_Warn_When_ARemoteStepTargetsAnAgentOutsideTheGroup()
+    {
+        var json = GoodJson.Replace("\"_Agent1\": \"jvgr1\"", "\"_Agent1\": \"jvgr1\", \"_AgentsGroup\": \"\\\"jvgr1,jvgr2\\\"\"");
+        var outside = new ActionConfig { Tag = "Copy on warmgr", Type = ActionType.RunRemoteCommand, AgentName = "warmgr", Command = "cmd" };
+
+        var row = Assert.Single(Quick(Pipeline("SP2026-Smoke", Config(json), "Sanity", Remote("Install", "[_DropLocation]"), outside)).Pipelines);
+
+        var problem = Assert.Single(row.Problems, p => p.Message.Contains("_AgentsGroup"));
+        Assert.Equal(PreflightStatus.Warn, problem.Severity);
+        Assert.Equal("Agent 'warmgr' is not in [_AgentsGroup] - used by 'Copy on warmgr'", problem.Message);
+    }
+
     [Fact]
     public void ValidateAll_Should_RunQuickOnly_When_FullIsRequestedWithoutLiveChecks()
     {

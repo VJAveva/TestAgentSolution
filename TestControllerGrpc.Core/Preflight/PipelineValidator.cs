@@ -152,9 +152,6 @@ public sealed partial class PipelineValidator : IPipelineValidator
     [GeneratedRegex(@"\[(?<name>[A-Za-z_][A-Za-z0-9_]*)\]")]
     private static partial Regex TokenInValue();
 
-    [GeneratedRegex(@"^SP\d{4}", RegexOptions.IgnoreCase)]
-    private static partial Regex ReleaseLike();
-
     public ValidateAllResult ValidateAll(WatchListConfig watchList, ValidationMode mode = ValidationMode.Quick)
     {
         var sw = Stopwatch.StartNew();
@@ -308,6 +305,9 @@ public sealed partial class PipelineValidator : IPipelineValidator
     {
         foreach (var (token, steps) in usage.OrderBy(u => u.Key, StringComparer.OrdinalIgnoreCase))
         {
+            // One cause, one error: the engine already named this token (e.g. patch selected but no patch build).
+            if (problems.Any(p => p.Message.StartsWith($"[{token}]:", StringComparison.OrdinalIgnoreCase))) continue;
+
             var known = ParameterResolver.TryGetParameter(ctx, token, out var value);
             var stepList = steps.ToList();
 
@@ -344,19 +344,37 @@ public sealed partial class PipelineValidator : IPipelineValidator
         : steps.Count == 1 ? $" - used by '{steps[0]}'"
         : $" - used by '{steps[0]}' (+{steps.Count - 1})";
 
+    /// <summary>
+    /// Pipelines are named <c>&lt;Release&gt;[Pnn]-&lt;description&gt;</c>; the release is the text before the first '-'
+    /// without a trailing Pnn, and must equal _ReleaseName exactly (SP2026 never matches SP2026R2).
+    /// </summary>
+    internal static string? ReleaseFromName(string tag)
+    {
+        var dash = tag.IndexOf('-');
+        if (dash <= 0) return null;
+        var head = PatchSuffix().Replace(tag[..dash].Trim(), "");
+        return ReleaseToken().IsMatch(head) ? head : null;
+    }
+
+    [GeneratedRegex(@"P\d{2}$")]
+    private static partial Regex PatchSuffix();
+
+    [GeneratedRegex(@"^[A-Za-z0-9]+$")]
+    private static partial Regex ReleaseToken();
+
     /// <summary>The release a pipeline's name claims must be the release its parameter file loads.</summary>
     private static void AddReleaseCheck(WatchItemConfig pipeline, PipelineExecutionContext ctx, List<PipelineProblem> problems)
     {
+        if (ReleaseFromName(pipeline.Tag) is not { } named)
+        {
+            problems.Add(new(PreflightStatus.Info,
+                "Pipeline name does not follow <Release>[Pnn]-<description>, so its release is not checked.", []));
+            return;
+        }
+
         if (!ctx.Parameters.TryGetValue("_ReleaseName", out var release) || string.IsNullOrWhiteSpace(release)) return;
-
-        var named = pipeline.Tag.Split([' ', '-', '_'], StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
-        if (!ReleaseLike().IsMatch(named)) return; // the name claims no release, so there is nothing to compare
-
         release = release.Trim();
-        // A patch line (SP2026P01) belongs to its base release.
-        var matches = string.Equals(named, release, StringComparison.OrdinalIgnoreCase)
-                      || Regex.IsMatch(named, "^" + Regex.Escape(release) + @"P\d+$", RegexOptions.IgnoreCase);
-        if (matches) return;
+        if (string.Equals(named, release, StringComparison.OrdinalIgnoreCase)) return;
 
         problems.Add(new(PreflightStatus.Warn,
             $"Release in parameter file is '{release}' but the pipeline name says '{named}'.",
@@ -369,7 +387,8 @@ public sealed partial class PipelineValidator : IPipelineValidator
     {
         if (!ctx.Parameters.TryGetValue("_AgentsGroup", out var group) || string.IsNullOrWhiteSpace(group)) return;
 
-        var members = group.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries)
+        // Some configs store the list quoted ("\"warmgr,warmpri\"") so a batch file receives it as one argument.
+        var members = group.Split([',', ';', ' ', '"'], StringSplitOptions.RemoveEmptyEntries)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var outsiders = new SortedDictionary<string, SortedSet<string>>(StringComparer.OrdinalIgnoreCase);
 
