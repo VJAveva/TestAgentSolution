@@ -36,10 +36,10 @@ public class NodeMenuProviderTests
     public static TheoryData<string, NodeMenuContext, string[]> Rows => new()
     {
         { "Root", Ctx(NodeKinds.WatchList),
-            [EnableAllWatchItems, DisableAllWatchItems, AddWatchItem, NewPipeline, ImportWatchItems,
+            [ValidateAll, EnableAllWatchItems, DisableAllWatchItems, AddWatchItem, NewPipeline, ImportWatchItems,
              ExportAllWatchItems, EditWatchListXml, EditGlobalVariables] },
         { "Root, features off", Ctx(NodeKinds.WatchList) with { PipelineBuilderEnabled = false, GlobalVariablesEnabled = false },
-            [EnableAllWatchItems, DisableAllWatchItems, AddWatchItem, ImportWatchItems, ExportAllWatchItems, EditWatchListXml] },
+            [ValidateAll, EnableAllWatchItems, DisableAllWatchItems, AddWatchItem, ImportWatchItems, ExportAllWatchItems, EditWatchListXml] },
         { "WatchItem", Ctx(NodeKinds.WatchItem) with { RetryFailedCount = 2 },
             [TriggerAllEvents, CheckOnly, RetryFailed, AddEvent, AddActionGroup, ExportWatchItem,
              MoveUp, MoveDown, IncludeInTriggerAll, Delete] },

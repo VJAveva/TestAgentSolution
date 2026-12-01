@@ -111,6 +111,12 @@ public sealed partial class TreeNodeViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(CanRenamePipeline))]
     private bool _isNewPipeline;
 
+    /// <summary>"Fail", "Warn" or "" from the last Validate All run; drives the tree badge on a WatchItem.</summary>
+    [ObservableProperty] private string _validationStatus = "";
+
+    /// <summary>The problems behind <see cref="ValidationStatus"/>, one per line.</summary>
+    [ObservableProperty] private string _validationTooltip = "";
+
     // ── Phase 3b: Pipeline lock badge (per-row, bound in TreeViewSpec.xaml) ──
     [ObservableProperty] private LockBadgeViewModel? _lockBadge;
 

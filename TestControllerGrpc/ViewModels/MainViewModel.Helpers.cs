@@ -40,6 +40,8 @@ public sealed partial class MainViewModel
         // Skip origin is a traversal result, so it only exists once the tree does.
         foreach (var root in TreeRoots) root.RecomputeSkipOrigins(SkipState.NotSkipped);
         foreach (var root in TemplateRoots) root.RecomputeSkipOrigins(SkipState.NotSkipped);
+        // New node objects: carry the last Validate All result over to them.
+        ApplyValidationBadges(WatchListRoot, LastValidation);
     }
 
     // ?? Tree search ????????????????????????????????????????????????
@@ -298,6 +300,7 @@ public sealed partial class MainViewModel
                 LoadTokensFromConfig(_config);
                 RefreshTokenDisplay();
                 AddLog("Parameter file changed - refreshed resolved values.", LogSeverity.Info);
+                RevalidateQuietly("parameter file changed");
             });
         return monitor;
     }

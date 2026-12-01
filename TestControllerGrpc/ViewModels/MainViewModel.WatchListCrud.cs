@@ -309,6 +309,7 @@ public sealed partial class MainViewModel
         if (parameterSaveStatus is not null) ParameterFileStatus = parameterSaveStatus;
         IsDirty = true;
         RunValidation();
+        RevalidateQuietly("apply changes");
         AddLog("Changes applied");
     }
 

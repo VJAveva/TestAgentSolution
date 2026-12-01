@@ -789,6 +789,40 @@
                 </StackPanel>
             </Border>
 
+            <!-- ── Column 8: Validate All badge (last result; empty status = hidden) ── -->
+            <Border Grid.Column="8" CornerRadius="3" Padding="5,0" Margin="6,0,0,0" VerticalAlignment="Center"
+                    ToolTip="{Binding ValidationTooltip}" ToolTipService.ShowOnDisabled="True">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ValidationStatus}" Value="Fail">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Setter Property="Background" Value="{DynamicResource StatusFailedBg}" />
+                                <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusFailedFg}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding ValidationStatus}" Value="Warn">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Setter Property="Background" Value="{DynamicResource StatusWarningBg}" />
+                                <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusWarningFg}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock FontSize="{DynamicResource FontSize9}" FontWeight="SemiBold" VerticalAlignment="Center">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="WARN" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ValidationStatus}" Value="Fail">
+                                    <Setter Property="Text" Value="FAIL" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Border>
+
             <!-- ── Column 9: Child Count Badge ── -->
             <Border Grid.Column="9"
                     Visibility="{Binding Children.Count, Converter={StaticResource NonZeroVis}}">

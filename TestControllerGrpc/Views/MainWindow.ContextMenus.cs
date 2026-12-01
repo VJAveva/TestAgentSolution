@@ -148,6 +148,7 @@ public partial class MainWindow : Window
         NodeMenuIds.ExportAllWatchItems => (_vm.ExportWatchItemsCommand, null),
         NodeMenuIds.EditWatchListXml => (_vm.OpenWatchListEditorCommand, null),
         NodeMenuIds.EditGlobalVariables => (_vm.EditGlobalVariablesCommand, null),
+        NodeMenuIds.ValidateAll => (_vm.ValidateAllCommand, null),
 
         NodeMenuIds.TriggerAllEvents => (_vm.TriggerWatchItemCommand, null),
         NodeMenuIds.CheckOnly => (_vm.CheckOnlyCommand, null),
@@ -222,6 +223,7 @@ public partial class MainWindow : Window
             [NodeMenuIds.ExportAllWatchItems] = ("\uE898", "Accent"),
             [NodeMenuIds.EditWatchListXml] = ("\uE70F", "AccMauve"),
             [NodeMenuIds.EditGlobalVariables] = ("\uE8A1", "AccYellow"),
+            [NodeMenuIds.ValidateAll] = ("\uE73A", "AccBlue"),
             [NodeMenuIds.TriggerAllEvents] = ("\uE768", "AccGreen"),
             [NodeMenuIds.CheckOnly] = ("\uE9D5", "AccBlue"),
             [NodeMenuIds.RetryFailed] = ("\uE72C", "AccPeach"),

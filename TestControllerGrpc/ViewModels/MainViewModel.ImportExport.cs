@@ -148,6 +148,8 @@ public sealed partial class MainViewModel
                     RebuildFilterOptions();
                     LoadTokensFromConfig(_config);
                     ActiveWatchers = _watcherManager.ActiveWatcherCount;
+                    // Here, not after the import: the new nodes must exist before their badges are set.
+                    RevalidateQuietly("import");
                 }
                 catch (Exception ex)
                 {

@@ -74,6 +74,51 @@ public sealed class ValidateAllResult
     /// <summary>0 = all OK, 1 = warnings only, 2 = anything blocked. The command line's exit code.</summary>
     public int ExitCode => Count(PipelineReadiness.Fail) > 0 ? 2 : Count(PipelineReadiness.Warn) > 0 ? 1 : 0;
 
+    /// <summary>The saved report: summary table, then every problem and token per pipeline. Secrets are masked.</summary>
+    public string ToMarkdown()
+    {
+        static string Cell(string s) => s.Replace("|", "\\|").Replace("\r", " ").Replace("\n", " ");
+        static string Label(PipelineReadiness s) => s switch
+        {
+            PipelineReadiness.Fail => "FAIL",
+            PipelineReadiness.Warn => "WARN",
+            _ => "OK",
+        };
+
+        var sb = new StringBuilder();
+        sb.AppendLine("# Validate All Pipelines");
+        sb.AppendLine();
+        sb.AppendLine($"{Summary} - {Mode} mode, {Elapsed.TotalSeconds:F1}s, {StartedUtc:yyyy-MM-dd HH:mm} UTC");
+        foreach (var note in Notes) sb.AppendLine($"> {note}");
+        sb.AppendLine();
+        sb.AppendLine("| Status | Pipeline | Parameter file / profile | Problems |");
+        sb.AppendLine("|---|---|---|---|");
+        foreach (var p in Pipelines)
+            sb.AppendLine($"| {Label(p.Status)} | {Cell(p.Tag)} | {Cell(p.ParameterSource)} | {Cell(p.ProblemSummary)} |");
+
+        foreach (var p in Pipelines)
+        {
+            sb.AppendLine();
+            sb.AppendLine($"## {Label(p.Status)} - {p.Tag}");
+            if (p.BuildNote.Length > 0) sb.AppendLine($"_{p.BuildNote}_");
+            foreach (var problem in p.Problems)
+            {
+                sb.AppendLine($"- **{problem.Severity.ToString().ToUpperInvariant()}** {Cell(problem.Message)}");
+                if (problem.Steps.Count > 1) sb.AppendLine($"  - steps: {Cell(string.Join(", ", problem.Steps))}");
+                if (!string.IsNullOrWhiteSpace(problem.FixHint)) sb.AppendLine($"  - fix: {Cell(problem.FixHint)}");
+            }
+            if (p.Tokens.Count == 0) continue;
+            sb.AppendLine();
+            sb.AppendLine("| Token | Value | Source | Used by |");
+            sb.AppendLine("|---|---|---|---|");
+            foreach (var t in p.Tokens)
+                sb.AppendLine($"| [{Cell(t.Token)}] | {Cell(t.Value)} | {Cell(t.SourceLayer)} | {Cell(string.Join(", ", t.UsedBy))} |");
+        }
+
+        var text = sb.ToString();
+        return SecurityRedactor.Redact(text) ?? text;
+    }
+
     public string ToPlainText()
     {
         static string Label(PipelineReadiness s) => s switch

@@ -92,6 +92,7 @@ public sealed partial class MainViewModel
         ActiveEditNode.ApplyToModel();
         ActiveEditNode.RefreshDisplayText();
         WatchParameterFiles(_config);
+        RevalidateQuietly("parameter file reload");
     }
 
     private void LoadParameterFileEntries(string filePath, string profile = "")

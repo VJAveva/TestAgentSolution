@@ -14,6 +14,7 @@ public static class NodeMenuIds
     public const string ExportAllWatchItems = "ExportAllWatchItems";
     public const string EditWatchListXml = "EditWatchListXml";
     public const string EditGlobalVariables = "EditGlobalVariables";
+    public const string ValidateAll = "ValidateAll";
 
     // Pipeline nodes
     public const string TriggerAllEvents = "TriggerAllEvents";
@@ -224,6 +225,7 @@ public static class NodeMenuProvider
     /// <summary>Today's WatchList menu, kept as it was (rule 11): only on the root and empty space.</summary>
     private static void Root(NodeMenuContext c, List<NodeMenuItem> m)
     {
+        m.Add(Item(NodeMenuIds.ValidateAll, "Validate All Pipelines\u2026", NodeMenuGroup.Run));
         m.Add(Item(NodeMenuIds.EnableAllWatchItems, "Enable All WatchItems", NodeMenuGroup.State) with
         {
             IsEnabled = c.CanEnablePipelines,

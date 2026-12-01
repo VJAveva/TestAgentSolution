@@ -1252,6 +1252,15 @@
                                 <TextBlock Text="Check only" FontSize="{StaticResource FontSize9}" VerticalAlignment="Center" Margin="4,0,0,0" />
                             </StackPanel>
                         </Button>
+                        <Button Style="{StaticResource RibbonBtnGreen}" Command="{Binding ValidateAllCommand}"
+                                AutomationProperties.Name="Validate all pipelines"
+                                ToolTip="Validate every pipeline's parameters and structure (Shift+click: also run the live checks)"
+                                Height="28" Padding="8,2">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource RibbonIconText}" Text="&#xE73A;" FontSize="{StaticResource FontSize14}" Foreground="{DynamicResource AccBlue}" />
+                                <TextBlock Text="Validate All" FontSize="{StaticResource FontSize9}" VerticalAlignment="Center" Margin="4,0,0,0" />
+                            </StackPanel>
+                        </Button>
                         <Border Background="{DynamicResource DangerBtnBg}" CornerRadius="4" Margin="2"
                                 Visibility="{Binding IsExecuting, Converter={StaticResource BoolVis}}">
                             <Button Style="{StaticResource RibbonBtnDanger}" Command="{Binding CancelExecutionCommand}"
@@ -1660,6 +1669,14 @@
                                                 <StackPanel HorizontalAlignment="Center">
                                                     <TextBlock Style="{StaticResource RibbonIconText}" Text="&#xE9D5;" Foreground="{DynamicResource AccBlue}" />
                                                     <TextBlock Text="Check only" FontSize="{StaticResource FontSize9}" HorizontalAlignment="Center" Margin="0,1,0,0" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Style="{StaticResource RibbonBtnGreen}" Command="{Binding ValidateAllCommand}"
+                                                    AutomationProperties.Name="Validate all pipelines"
+                                                    ToolTip="Validate every pipeline's parameters and structure (Shift+click: also run the live checks)">
+                                                <StackPanel HorizontalAlignment="Center">
+                                                    <TextBlock Style="{StaticResource RibbonIconText}" Text="&#xE73A;" Foreground="{DynamicResource AccBlue}" />
+                                                    <TextBlock Text="Validate All" FontSize="{StaticResource FontSize9}" HorizontalAlignment="Center" Margin="0,1,0,0" />
                                                 </StackPanel>
                                             </Button>
                                             <Button Style="{StaticResource RibbonBtnGreen}" Command="{Binding TriggerEventCommand}"
