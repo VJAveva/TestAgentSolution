@@ -569,7 +569,7 @@ public sealed partial class PreflightRunner
     }
 
     private static bool MentionsPipeline(string nodePath, string tag) =>
-        string.IsNullOrEmpty(nodePath) || nodePath.Contains(tag, StringComparison.OrdinalIgnoreCase);
+        string.IsNullOrEmpty(nodePath) || NodePathOwner.Owns(nodePath, $"WatchItem[{tag}]");
 
     // ── 6. Disk ─────────────────────────────────────────────────────
 

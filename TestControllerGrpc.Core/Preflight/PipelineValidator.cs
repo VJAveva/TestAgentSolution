@@ -401,7 +401,7 @@ public sealed partial class PipelineValidator : IPipelineValidator
 
         foreach (var issue in structure)
         {
-            if (!owners.Any(o => Owns(issue.NodePath, o))) continue;
+            if (!owners.Any(o => NodePathOwner.Owns(issue.NodePath, o))) continue;
             var severity = issue.Severity switch
             {
                 WatchIssueSeverity.Error => PreflightStatus.Fail,
@@ -410,10 +410,6 @@ public sealed partial class PipelineValidator : IPipelineValidator
             };
             problems.Add(new(severity, issue.Message, [issue.NodePath], issue.FixHint));
         }
-
-        static bool Owns(string path, string owner) =>
-            path.StartsWith(owner, StringComparison.OrdinalIgnoreCase)
-            && (path.Length == owner.Length || path[owner.Length] is '.' or '/');
     }
 
     private static HashSet<string> TemplatesUsed(WatchListConfig config, WatchItemConfig pipeline)
