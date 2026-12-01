@@ -174,6 +174,13 @@ public static class WatchListValidator
             errors.Add(new(actionCtx, label, $"MaxRetries cannot be negative: {action.MaxRetries}"));
         if (action.RetryDelaySeconds < 0)
             errors.Add(new(actionCtx, label, $"RetryDelaySeconds cannot be negative: {action.RetryDelaySeconds}"));
+
+        // A zero interval would poll the completion check in a tight loop on the agent.
+        if (!string.IsNullOrWhiteSpace(action.CompletionCheckCommand) && action.CompletionPollIntervalSeconds <= 0)
+            errors.Add(new(actionCtx, label,
+                $"CompletionPollIntervalSeconds must be at least 1 when a completion check is set: {action.CompletionPollIntervalSeconds}"));
+        if (action.PollInterval < 0)
+            errors.Add(new(actionCtx, label, $"PollInterval cannot be negative: {action.PollInterval}"));
     }
 
     // ═══════════════════════════════════════════════════════════════════
@@ -588,12 +595,16 @@ public static class WatchListValidator
             }
         }
 
-        // Plaintext password stored in the XML.
-        if (!string.IsNullOrEmpty(action.Password))
+        // Plaintext password stored in the XML. A [_Token] is resolved from the parameter file at run time.
+        if (!string.IsNullOrEmpty(action.Password) && !IsTokenOnly(action.Password))
             issues.Add(new(WatchIssueSeverity.Warning, path,
                 "Password is stored in plaintext in the XML.",
-                "Move credentials to a secured parameter file or token store."));
+                "Use a [_Token] from the parameter file, or SecretEnv."));
     }
+
+    /// <summary>True when the whole value is a single [Token], e.g. <c>[_RcloudPassword]</c>.</summary>
+    public static bool IsTokenOnly(string? value) =>
+        System.Text.RegularExpressions.Regex.IsMatch(value?.Trim() ?? "", @"^\[[A-Za-z_][A-Za-z0-9_]*\]$");
 
     private static bool LooksLikeLiteralBuild(string s) =>
         // e.g. OAK_main_20260601.7 — letters_word_yyyymmdd.revision

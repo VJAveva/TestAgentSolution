@@ -2956,7 +2956,14 @@
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <Label Content="PASSWORD" Style="{StaticResource Lbl}" />
-                                            <TextBox Text="{Binding Password, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Fld}"  AutomationProperties.Name="PASSWORD" />
+                                            <PasswordBox behaviors:PasswordBinding.BoundPassword="{Binding Password, UpdateSourceTrigger=PropertyChanged}"
+                                                         Padding="6,4" Background="{DynamicResource FieldBg}" Foreground="{DynamicResource TextP}"
+                                                         BorderBrush="{DynamicResource Bdr}" Margin="0,0,0,4"
+                                                         ToolTip="Prefer a [_Token] from the parameter file; a literal password is saved in plain text in WatchList.xml."
+                                                         AutomationProperties.Name="PASSWORD" />
+                                            <TextBlock Text="{Binding PasswordSourceText}" TextWrapping="Wrap" FontSize="{StaticResource FontSize9}"
+                                                       Foreground="{DynamicResource TextS}"
+                                                       Visibility="{Binding PasswordSourceText, Converter={StaticResource NonEmptyVis}}" />
                                         </StackPanel>
                                     </Grid>
                                 </StackPanel>

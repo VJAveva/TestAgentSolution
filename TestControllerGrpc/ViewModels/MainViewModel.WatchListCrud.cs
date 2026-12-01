@@ -301,7 +301,6 @@ public sealed partial class MainViewModel
                 LoadParameterFileEntries(ActiveEditNode.ParameterFile, ActiveEditNode.Profile);
             }
         }
-        ActiveEditNode?.ApplyToModel();
         ActiveEditNode?.RefreshDisplayText();
         WatchListRoot?.RefreshDisplayText();
         TemplateListRoot?.RefreshDisplayText();

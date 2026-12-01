@@ -53,6 +53,41 @@ public class WatchBuilderServicesTests
     }
 
     [Fact]
+    public void Analyze_Should_NotWarnAboutThePassword_When_ItIsAToken()
+    {
+        var config = WithAction(new ActionConfig
+        {
+            Type = ActionType.RunRemoteCommand, Command = "cmd", AgentName = "Agent1", Password = "[_RcloudPassword]"
+        });
+
+        Assert.DoesNotContain(WatchListValidator.Analyze(config), i => i.Message.Contains("plaintext"));
+    }
+
+    [Fact]
+    public void Analyze_Should_BlockSave_When_ACompletionCheckHasNoInterval()
+    {
+        var config = WithAction(new ActionConfig
+        {
+            Type = ActionType.RunCommand, Command = "install.bat",
+            CompletionCheckCommand = "tasklist | findstr msiexec", CompletionPollIntervalSeconds = 0,
+        });
+
+        Assert.Contains(WatchListValidator.Analyze(config), i =>
+            i.Severity == WatchIssueSeverity.Error && i.Message.Contains("CompletionPollIntervalSeconds"));
+    }
+
+    [Fact]
+    public void PasswordSourceText_Should_NameTheToken_When_PasswordIsAToken()
+    {
+        var node = new TestControllerGrpc.ViewModels.TreeNodeViewModel { Password = "[_RcloudPassword]" };
+        Assert.Equal("From parameter token [_RcloudPassword]", node.PasswordSourceText);
+
+        node.Password = "hunter2";
+        Assert.Contains("plain text", node.PasswordSourceText);
+        Assert.DoesNotContain("hunter2", node.PasswordSourceText);
+    }
+
+    [Fact]
     public void Analyze_Should_WarnLiteralBuildNumber_When_FieldLooksLikeBuild()
     {
         var config = CreateValidConfig();

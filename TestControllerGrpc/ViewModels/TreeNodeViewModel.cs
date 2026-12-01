@@ -91,6 +91,13 @@ public sealed partial class TreeNodeViewModel : ObservableObject
     public ObservableCollection<string> ProfileChoices { get; } = [];
     public bool CanEditNode => !IsRefExpansion && string.IsNullOrEmpty(EditBlockedReason);
 
+    /// <summary>Shown under the masked PASSWORD field: which token supplies it, or that a literal is stored in plain text.</summary>
+    public string PasswordSourceText => string.IsNullOrEmpty(Password) ? ""
+        : WatchListValidator.IsTokenOnly(Password) ? $"From parameter token {Password.Trim()}"
+        : "Stored in plain text in WatchList.xml - use a [_Token] or SecretEnv instead.";
+
+    partial void OnPasswordChanged(string value) => OnPropertyChanged(nameof(PasswordSourceText));
+
     /// <summary>Why this node may not be edited right now (no Pipeline_Edit, Library is admin-only, or the pipeline is running).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanEditNode))]
