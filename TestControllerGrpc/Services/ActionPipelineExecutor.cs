@@ -186,6 +186,16 @@ public sealed class ActionPipelineExecutor : PipelineExecutorBase
         if (string.IsNullOrWhiteSpace(resolved.From) || string.IsNullOrWhiteSpace(resolved.To))
             return new ActionResult(false, -1, "SendMail: From and To addresses are required.");
 
+        // A mail that silently lacks its report is worse than no mail: stop before connecting.
+        var missing = MailDiagnostics.MissingFiles(resolved.Attachment, resolved.Embed);
+        if (missing.Count > 0)
+        {
+            var reason = $"SendMail not sent - {string.Join("; ", missing)}";
+            Log("SendMail", $"\u2717 {reason}");
+            return new ActionResult(false, -1, reason);
+        }
+
+        var attached = new List<FileInfo>();
         try
         {
             using var smtpClient = new SmtpClient(_config.SmtpServer, _config.SmtpPort)
@@ -281,6 +291,7 @@ public sealed class ActionPipelineExecutor : PipelineExecutorBase
                     {
                         // No LargeFilesShare configured - attach directly
                         message.Attachments.Add(new Attachment(att));
+                        attached.Add(new FileInfo(att));
                         Log("SendMail", $"Attached: {att}");
                     }
                 }
@@ -364,9 +375,10 @@ public sealed class ActionPipelineExecutor : PipelineExecutorBase
         }
         catch (Exception ex)
         {
+            var reason = MailDiagnostics.DescribeFailure(ex, _config.SmtpServer, _config.SmtpPort, attached);
             _logger.LogError(ex, "SendMail failed: From={From}, To={To}", resolved.From, resolved.To);
-            Log("SendMail", $"? Failed: {ex.Message}");
-            return new ActionResult(false, -1, $"SendMail failed: {ex.Message}");
+            Log("SendMail", $"\u2717 {reason}");
+            return new ActionResult(false, -1, reason);
         }
     }
 }

@@ -1,0 +1,131 @@
+using System.IO;
+using System.Net.Mail;
+using System.Net.Sockets;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using TestControllerGrpc.Models;
+using TestControllerGrpc.Services;
+
+namespace TestControllerGrpc.Tests.Services;
+
+/// <summary>SendMail used to log only "Failure sending mail." - the cause lives in the inner exceptions.</summary>
+public sealed class SendMailDiagnosticsTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "sendmail-" + Guid.NewGuid().ToString("N")[..8]);
+
+    public SendMailDiagnosticsTests() => Directory.CreateDirectory(_dir);
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_dir, recursive: true); } catch (IOException) { }
+    }
+
+    private FileInfo File(string name, int bytes)
+    {
+        var path = Path.Combine(_dir, name);
+        System.IO.File.WriteAllBytes(path, new byte[bytes]);
+        return new FileInfo(path);
+    }
+
+    [Fact]
+    public void DescribeFailure_Should_ShowTheWholeChainServerAndAttachments_When_TheConnectionFails()
+    {
+        var ex = new SmtpException("Failure sending mail.",
+            new IOException("Unable to connect to the remote server",
+                new SocketException((int)SocketError.ConnectionRefused)));
+
+        var msg = MailDiagnostics.DescribeFailure(ex, "smtp.corp", 25, [File("results.trx", 2048), File("log.zip", 1024 * 1024)]);
+
+        Assert.StartsWith("SendMail failed via smtp.corp:25: Failure sending mail. -> Unable to connect to the remote server -> ", msg);
+        Assert.Contains("attachments: results.trx, log.zip; 1.0 MB total", msg);
+    }
+
+    [Fact]
+    public void DescribeFailure_Should_NameTheSmtpStatusAndRecipient_When_RelayIsDenied()
+    {
+        var ex = new SmtpFailedRecipientException(SmtpStatusCode.MailboxUnavailable, "team@corp.com", "5.7.1 relay denied");
+
+        var msg = MailDiagnostics.DescribeFailure(ex, "smtp.corp", 25, []);
+
+        Assert.Contains("5.7.1 relay denied", msg);
+        Assert.Contains("[SMTP status MailboxUnavailable, recipient team@corp.com]", msg);
+        Assert.Contains("(no attachments)", msg);
+    }
+
+    [Fact]
+    public void DescribeFailure_Should_KeepTheSizeLimitText_When_TheMessageIsTooBig()
+    {
+        var ex = new SmtpException(SmtpStatusCode.ExceededStorageAllocation, "5.3.4 message size exceeds fixed maximum message size");
+
+        var msg = MailDiagnostics.DescribeFailure(ex, "smtp.corp", 587, [File("huge.zip", 30 * 1024 * 1024)]);
+
+        Assert.Contains("message size exceeds", msg);
+        Assert.Contains("[SMTP status ExceededStorageAllocation]", msg);
+        Assert.Contains("30.0 MB total", msg);
+    }
+
+    [Fact]
+    public void DescribeFailure_Should_NeverShowACredential_When_TheErrorTextCarriesOne()
+    {
+        var ex = new SmtpException("Failure sending mail.", new InvalidOperationException("auth failed for user=svc password=hunter2xyz"));
+
+        var msg = MailDiagnostics.DescribeFailure(ex, "smtp.corp", 25, []);
+
+        Assert.DoesNotContain("hunter2xyz", msg);
+        Assert.Contains("auth failed", msg);
+    }
+
+    [Fact]
+    public void MissingFiles_Should_NameEachMissingPathByField_When_SomeDoNotExist()
+    {
+        var present = File("present.trx", 10).FullName;
+        var gone = Path.Combine(_dir, "gone.trx");
+        var goneEmbed = Path.Combine(_dir, "summary.html");
+
+        var missing = MailDiagnostics.MissingFiles($"{present}, {gone}", goneEmbed);
+
+        Assert.Equal([$"Attachment file not found: {gone}", $"Embed file not found: {goneEmbed}"], missing);
+    }
+
+    private static async Task<(ActionOutcome Outcome, string Error)> Run(string server, int port, ActionConfig mail)
+    {
+        var cfg = new BuildResultsConfig { SmtpServer = server, SmtpPort = port };
+        var sessions = new ExecutionSessionManager();
+        var executor = new ActionPipelineExecutor(new Mock<IAgentGrpcDispatcher>().Object, sessions, NullLogger<ActionPipelineExecutor>.Instance,
+            new TrxResultsParser(), new BuildResultsAggregator(cfg), new BuildReportHtmlGenerator(cfg), cfg);
+        var error = "";
+        executor.NodeFailed += (_, _, message, _) => error = message; // what the tree and the log show
+
+        await executor.ExecuteSingleActionTrackedAsync("P", mail, new PipelineExecutionContext(), CancellationToken.None);
+        return (sessions.GetHistory(1).Single().ActionResults.Single().Outcome, error);
+    }
+
+    private static ActionConfig Mail(string? attachment = null) => new()
+    {
+        Tag = "Send results", Type = ActionType.SendMail, From = "ci@corp.com", To = "team@corp.com",
+        Title = "Results", Body = "done", Attachment = attachment ?? "",
+    };
+
+    [Fact]
+    public async Task SendMail_Should_FailWithThePath_When_AnAttachmentIsMissing()
+    {
+        var gone = Path.Combine(_dir, "gone.trx");
+
+        var (outcome, error) = await Run("smtp.invalid", 25, Mail(gone));
+
+        Assert.Equal(ActionOutcome.Failed, outcome);
+        Assert.Equal($"SendMail not sent - Attachment file not found: {gone}", error);
+    }
+
+    [Fact]
+    public async Task SendMail_Should_ReportTheInnerCause_When_TheServerRefusesTheConnection()
+    {
+        var trx = File("results.trx", 2048).FullName;
+
+        var (outcome, error) = await Run("127.0.0.1", 1, Mail(trx)); // nothing listens on port 1
+
+        Assert.Equal(ActionOutcome.Failed, outcome);
+        Assert.StartsWith("SendMail failed via 127.0.0.1:1: Failure sending mail. -> ", error);
+        Assert.Contains("attachments: results.trx; 2 KB total", error);
+    }
+}
