@@ -47,6 +47,10 @@
 .PARAMETER AllowPipelineFailures
     Deploy even when Validate All reports a blocked (FAIL) pipeline on the target. Without it, -Apply refuses.
 
+.PARAMETER UnlockTimeoutSeconds
+    How long to wait, after app_offline.htm, for every file about to be replaced to be released. If any is
+    still locked when it expires, nothing is copied. Default 60.
+
 .EXAMPLE
     # 1. See what would change (safe, read-only)
     .\deploy\Invoke-Patch.ps1
@@ -79,6 +83,8 @@ param(
     [string]$BackupStamp,
     [switch]$AllowDirty,
     [switch]$AllowPipelineFailures,
+    [ValidateRange(1, 600)]
+    [int]$UnlockTimeoutSeconds = 60,
     [ValidateSet('Release', 'Debug')]
     [string]$Configuration = 'Release'
 )
@@ -352,30 +358,82 @@ function Compare-AgentRoster {
     if ($onlyWeb.Count -gt 0) { Write-Info "  web only        : $($onlyWeb -join ', ')" }}
 
 function Invoke-PatchRollback {
-    param([string]$TargetRoot, [string]$Stamp, [string]$Label, [switch]$DoIt)
+    param([string]$TargetRoot, [string]$Stamp, [string]$Label, [switch]$DoIt, [switch]$TakeOffline, [int]$TimeoutSeconds = 60)
 
     $root = Join-Path $TargetRoot '_patchbackup'
-    if (-not (Test-Path $root)) { Write-Warn "$Label - no backups found"; return }
+    if (-not (Test-Path $root)) { Write-Warn "$Label - no backups found"; return $true }
 
     if (-not $Stamp) {
         $latest = Get-ChildItem $root -Directory | Sort-Object Name -Descending | Select-Object -First 1
-        if (-not $latest) { Write-Warn "$Label - no backups found"; return }
+        if (-not $latest) { Write-Warn "$Label - no backups found"; return $true }
         $Stamp = $latest.Name
     }
 
     $from = Join-Path $root $Stamp
-    if (-not (Test-Path $from)) { Write-Bad "$Label - backup '$Stamp' not found"; return }
+    if (-not (Test-Path $from)) { Write-Bad "$Label - backup '$Stamp' not found"; return $false }
 
     $files = @(Get-ChildItem $from -Recurse -File)
     Write-Info "$Label - restoring $($files.Count) file(s) from $Stamp"
-    if (-not $DoIt) { $files | ForEach-Object { Write-Info "  would restore $($_.Name)" }; return }
+    if (-not $DoIt) { $files | ForEach-Object { Write-Info "  would restore $($_.Name)" }; return $true }
 
     $len = $from.Length + 1
-    foreach ($file in $files) {
-        $rel = $file.FullName.Substring($len)
-        Copy-Item -Path $file.FullName -Destination (Join-Path $TargetRoot $rel) -Force
+    $targets = @($files | ForEach-Object { Join-Path $TargetRoot $_.FullName.Substring($len) })
+
+    $offline = $null
+    if ($TakeOffline) {
+        $offline = Join-Path $TargetRoot 'app_offline.htm'
+        Set-Content -Path $offline -Value '<html><body><h2>Updating - back shortly</h2></body></html>' -Encoding ASCII
+        Write-Info 'app_offline.htm placed (releases IIS in-process DLL locks)'
     }
-    Write-Ok "$Label - restored $($files.Count) file(s)"
+    try {
+        $locked = @(Wait-FileUnlocked -Paths $targets -TimeoutSeconds $TimeoutSeconds)
+        if ($locked.Count -gt 0) {
+            Write-Bad "$Label - $($locked.Count) file(s) still locked after $TimeoutSeconds s; nothing restored:"
+            $locked | ForEach-Object { Write-Bad "  $_" }
+            return $false
+        }
+
+        $bad = New-Object System.Collections.Generic.List[string]
+        foreach ($file in $files) {
+            $dst = Join-Path $TargetRoot $file.FullName.Substring($len)
+            Copy-Item -Path $file.FullName -Destination $dst -Force
+            if ((Get-Sha $file.FullName) -ne (Get-Sha $dst)) { $bad.Add($file.FullName.Substring($len)) }
+        }
+        if ($bad.Count -gt 0) {
+            Write-Bad "$Label - $($bad.Count) restored file(s) do not match the backup:"
+            $bad | ForEach-Object { Write-Bad "  $_" }
+            return $false
+        }
+    }
+    finally {
+        if ($offline -and (Test-Path $offline)) { Remove-Item $offline -Force; Write-Info 'app_offline.htm removed' }
+    }
+
+    Write-Ok "$Label - restored and SHA256-verified $($files.Count) file(s)"
+
+    # The deploy being undone recorded itself; leaving that record would mislead the next dry run.
+    $marker = Join-Path $root 'DEPLOYED_COMMIT.txt'
+    if ((Test-Path $marker) -and ((Get-Content $marker) -match "^$([regex]::Escape($Stamp))")) {
+        Rename-Item $marker "DEPLOYED_COMMIT.rolledback-$Stamp.txt"
+        Write-Info "deploy record for $Stamp marked rolled back"
+    }
+    return $true
+}
+
+# Paths (of those that exist) that cannot be opened exclusively; waits until all are free or the timeout passes.
+function Wait-FileUnlocked {
+    param([string[]]$Paths, [int]$TimeoutSeconds = 60)
+
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while ($true) {
+        $locked = @(foreach ($p in $Paths) {
+            if (-not (Test-Path -LiteralPath $p)) { continue }
+            try { [IO.File]::Open($p, 'Open', 'ReadWrite', 'None').Dispose() }
+            catch { $p }
+        })
+        if ($locked.Count -eq 0 -or (Get-Date) -ge $deadline) { return $locked }
+        Start-Sleep -Milliseconds 500
+    }
 }
 
 # ---------------------------------------------------------------- main
@@ -391,11 +449,16 @@ Write-Info "configuration: $Configuration"
 # ---- rollback path -------------------------------------------------------
 if ($Rollback) {
     Write-Step 'ROLLBACK'
+    $rollbackOk = $true
     foreach ($name in $components) {
-        Invoke-PatchRollback -TargetRoot $Targets[$name].Path -Stamp $BackupStamp `
-                             -Label $Targets[$name].Label -DoIt:$Apply
+        if (-not (Invoke-PatchRollback -TargetRoot $Targets[$name].Path -Stamp $BackupStamp `
+                                       -Label $Targets[$name].Label -DoIt:$Apply `
+                                       -TakeOffline:($name -eq 'web') -TimeoutSeconds $UnlockTimeoutSeconds)) {
+            $rollbackOk = $false
+        }
     }
     if (-not $Apply) { Write-Warn 'DRY RUN - re-run with -Apply to actually restore.' }
+    if (-not $rollbackOk) { Write-Bad 'Rollback did NOT complete - see above.'; exit 1 }
     return
 }
 
@@ -516,6 +579,7 @@ if ($components -contains 'controller') {
 # ---- compare + patch -----------------------------------------------------
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $anyFailure = $false
+$patchedTargets = New-Object System.Collections.Generic.List[string]
 
 foreach ($name in $components) {
     $spec = $Targets[$name]
@@ -576,7 +640,15 @@ foreach ($name in $components) {
     }
 
     try {
-        $failed = @(Copy-Verified -SourceRoot $spec.Stage -TargetRoot $spec.Path -Changed $changed)
+        # Copying into a still-loaded file fails mid-set and leaves a half-patched target; wait for all, or copy none.
+        $locked = @(Wait-FileUnlocked -Paths @($changed | ForEach-Object { Join-Path $spec.Path $_.Rel }) `
+                                      -TimeoutSeconds $UnlockTimeoutSeconds)
+        if ($locked.Count -gt 0) {
+            $failed = @($locked | ForEach-Object { "$($_.Substring($spec.Path.Length + 1)) (still locked after $UnlockTimeoutSeconds s - nothing copied)" })
+        }
+        else {
+            $failed = @(Copy-Verified -SourceRoot $spec.Stage -TargetRoot $spec.Path -Changed $changed)
+        }
     }
     finally {
         if ($offline -and (Test-Path $offline)) {
@@ -587,20 +659,13 @@ foreach ($name in $components) {
 
     if ($failed.Count -eq 0) {
         Write-Ok "patched and SHA256-verified $($changed.Count) file(s)"
-
-        if ($gitOk) {
-            $marker = Join-Path $spec.Path '_patchbackup\DEPLOYED_COMMIT.txt'
-            $headFull = (& git -C $RepoRoot rev-parse HEAD).Trim()
-            $note = if ($AllowDirty -and $dirty.Count -gt 0) { "  (DIRTY: $($dirty.Count) uncommitted file(s))" } else { '' }
-            Set-Content -Path $marker -Value "$headFull`n$stamp$note" -Encoding ASCII
-            Write-Info "recorded deployed commit $($headFull.Substring(0,8))$note"
-        }
+        $patchedTargets.Add($spec.Path)
     }
     else {
         $anyFailure = $true
         Write-Bad "$($failed.Count) file(s) failed:"
         $failed | ForEach-Object { Write-Bad "  $_" }
-        Write-Info "Roll back with: .\deploy\Invoke-Patch.ps1 -Rollback -BackupStamp $stamp -Apply"
+        Write-Info "Roll back with: .\deploy\Invoke-Patch.ps1 -Component $Component -Rollback -BackupStamp $stamp -Apply"
     }
 }
 
@@ -616,6 +681,22 @@ if ($Apply -and $components -contains 'web') {
             $anyFailure = $true
             Write-Bad "$url -> $($_.Exception.Message)"
         }
+    }
+}
+
+# ---- record --------------------------------------------------------------
+# Only a deploy that fully succeeded may claim a commit; a partial one would mislead the next dry run.
+if ($Apply -and $gitOk -and $patchedTargets.Count -gt 0) {
+    if ($anyFailure) {
+        Write-Warn 'deploy record NOT written: the patch did not fully succeed.'
+    }
+    else {
+        $headFull = (& git -C $RepoRoot rev-parse HEAD).Trim()
+        $note = if ($AllowDirty -and $dirty.Count -gt 0) { "  (DIRTY: $($dirty.Count) uncommitted file(s))" } else { '' }
+        foreach ($target in $patchedTargets) {
+            Set-Content -Path (Join-Path $target '_patchbackup\DEPLOYED_COMMIT.txt') -Value "$headFull`n$stamp$note" -Encoding ASCII
+        }
+        Write-Info "recorded deployed commit $($headFull.Substring(0,8))$note on $($patchedTargets.Count) target(s)"
     }
 }
 

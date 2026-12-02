@@ -50,6 +50,19 @@ Get-Content out.txt; "exit $($p.ExitCode)"
 The exe is a WinExe, so `&` returns before it finishes; `Start-Process -Wait` is what makes the exit code real.
 Details: [docs/features/ValidateAll/README.md](../docs/features/ValidateAll/README.md).
 
+## Locked files during a patch or rollback
+
+After placing `app_offline.htm`, `Invoke-Patch.ps1` waits (up to `-UnlockTimeoutSeconds`, default 60) until every
+file it is about to replace can be opened exclusively, and copies **nothing** if one is still locked - a target is
+never left half-patched. `-Rollback` does the same: the web tier goes behind `app_offline.htm`, every restored file
+is SHA256-checked, the run exits 1 if it did not complete, and the `DEPLOYED_COMMIT.txt` of the stamp being undone
+is renamed `DEPLOYED_COMMIT.rolledback-<stamp>.txt`. The deploy record is written only after every tier patched
+and the web health checks passed.
+
+```powershell
+Invoke-Pester -Path .\deploy\Invoke-Patch.Tests.ps1
+```
+
 ## Node cleanup (run locally on the node)
 
 `Invoke-NodeCleanup.ps1` runs **on the node itself, as Administrator**. It is a **dry run by
