@@ -90,6 +90,7 @@ public sealed partial class PreflightRunner
         }
         CheckPatch(request, ctx, report);
         CheckArguments(request, ctx, report);
+        CheckPlaceholderValues(request, ctx, report);
         if (!request.StaticOnly)
         {
             CheckAgents(request, ctx, report);
@@ -284,6 +285,51 @@ public sealed partial class PreflightRunner
             "Unresolved: " + string.Join("; ", unresolved.Select(entry =>
                 $"{entry.Key} - used by {string.Join(", ", entry.Value.Select(tag => $"'{tag}'"))}")) + ".",
             "Define these in the parameter file's global, profile or pipelines layer, or in the trigger file."));
+    }
+
+    /// <summary>
+    /// FAIL per token a step will use whose value is placeholder text (<c>&lt;...&gt;</c>) or empty. Unresolved tokens and
+    /// tokens another check already named are left to that check; an empty trigger key is supplied by the trigger file.
+    /// </summary>
+    private static void CheckPlaceholderValues(PreflightRequest request, PipelineExecutionContext ctx, PreflightReport report)
+    {
+        var patching = request.Pipeline is { } p && PipelinePatchSettings.From(p).Enabled;
+        var triggerKeys = request.Pipeline is not null && request.TriggerValues is not { Count: > 0 }
+            ? PipelineValidator.TriggerKeys(request.Pipeline)
+            : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        var found = new SortedDictionary<string, (bool Placeholder, SortedSet<string> Steps)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (action, runWhen) in ActionsWithRunWhen(request))
+        {
+            if (runWhen.Length > 0 && !patching) continue; // skipped by the run
+            foreach (var (name, _) in ParameterResolver.ReferencedTokens(action, ctx))
+            {
+                if (IsPerPassToken(name, runWhen.Length > 0)) continue;
+                if (!ParameterResolver.TryGetParameter(ctx, name, out var value)) continue;
+                var placeholder = ParameterResolver.IsPlaceholderText(value);
+                if (!placeholder && (value.Trim().Length > 0 || triggerKeys.Contains(name))) continue;
+
+                if (!found.TryGetValue(name, out var entry))
+                    found[name] = entry = (placeholder, new SortedSet<string>(StringComparer.OrdinalIgnoreCase));
+                entry.Steps.Add(StepName(action));
+            }
+        }
+
+        foreach (var (token, (placeholder, steps)) in found)
+        {
+            var row = $"[{token}]";
+            if (report.Checks.Any(c => c.Status is PreflightStatus.Fail or PreflightStatus.Warn
+                                       && (string.Equals(c.Name, row, StringComparison.OrdinalIgnoreCase)
+                                           || (c.Detail ?? "").Contains(row, StringComparison.OrdinalIgnoreCase))))
+                continue;
+
+            var usedBy = steps.Count == 1 ? $"'{steps.Min}'" : $"'{steps.Min}' (+{steps.Count - 1})";
+            report.Checks.Add(new PreflightCheck(PreflightGroups.Settings, row, PreflightStatus.Fail,
+                $"{(placeholder ? "still has placeholder text" : "is empty")} - used by {usedBy}.",
+                placeholder
+                    ? $"Replace the placeholder with the real value of {token} in the parameter file."
+                    : $"Set {token} in the parameter file's global, profile or pipelines layer."));
+        }
     }
 
     private void CheckFeatureUsage(PreflightRequest request, PipelineExecutionContext ctx, PreflightReport report)

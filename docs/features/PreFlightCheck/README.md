@@ -2,8 +2,8 @@
 feature: PreFlightCheck
 status: Implemented
 owner: Vinodkumar Javvadi
-code: [TestControllerGrpc.Core/Preflight, TestController.Api/Controllers/PreflightController.cs, TestController.WebApi/Endpoints/PreflightEndpoints.cs, TestControllerGrpc/Views/Dialogs/PreflightDialog.xaml, TestControllerGrpc/ViewModels/MainViewModel.Preflight.cs]
-tests: [TestControllerGrpc.Tests/Preflight, TestControllerGrpc.Tests/Preflight/PreflightPathTokenTests.cs, TestControllerGrpc.Tests/ViewModels/PreflightDialogViewModelTests.cs, TestControllerGrpc.Tests/Features/FeatureUsagePreflightTests.cs]
+code: [TestControllerGrpc.Core/Preflight, TestController.Api/Controllers/PreflightController.cs, TestController.WebApi/Endpoints/PreflightEndpoints.cs, TestControllerGrpc/Views/Dialogs/PreflightDialog.xaml, TestControllerGrpc/ViewModels/MainViewModel.Preflight.cs, TestControllerGrpc/ViewModels/ParameterEntryViewModel.cs]
+tests: [TestControllerGrpc.Tests/Preflight, TestControllerGrpc.Tests/Preflight/PreflightPathTokenTests.cs, TestControllerGrpc.Tests/ViewModels/PreflightDialogViewModelTests.cs, TestControllerGrpc.Tests/Features/FeatureUsagePreflightTests.cs, TestControllerGrpc.Tests/ViewModels/ParameterSecretMaskingTests.cs]
 last-verified: 2026-12-02
 ---
 
@@ -13,6 +13,11 @@ last-verified: 2026-12-02
 - Before a run, checks what would make it fail, without touching any machine.
 - **Settings**: parameter file, unresolved tokens, steps that call a turned-off feature; WARN for a value with
   spaces passed unquoted in Parameters, and for a doubled backslash inside a UNC value.
+- **Placeholder values**: FAIL `[_Token]` "still has placeholder text" when a step will use a value written as
+  `<...>` (e.g. `<copy from current file on JVGR22>`), and "is empty" for an empty or blank value. Only tokens a
+  step in this run actually uses; the value itself is never printed. An empty trigger key (`_BuildNumber`,
+  `_DropLocation`) is left to the trigger file. The executor applies the same `<...>` rule again before each step,
+  so a Revert never starts with a placeholder credential even when pre-flight was skipped.
 - **Controller files**: watch folder, scripts, `WASSmokeTest.dll`.
 - **Install sources** and **Agents**: online, idle, not locked, not in maintenance.
 - **Install sources** also holds the patch checks when a pipeline installs a patch (folder, exactly one installer,
@@ -37,6 +42,10 @@ last-verified: 2026-12-02
 
 ## Config / files
 - Reads the pipeline's layered `*-pipeline-config.json` (global, profiles, pipelines) and `GlobalVariables.json`.
+- WPF Node Properties > Initialize > Parameters grid: values of secret keys (name contains Password, Secret, Token,
+  Pwd, ApiKey, Credential, ConnectionString) show as `••••••` and are edited in a password box. **Show secrets**
+  is visible to an Administrator (or anyone in Default mode) and turns off on every load and on sign-out. A
+  secret typed into the grid is registered with the log redactor at once.
 - Schema and sample: [pipeline-config.schema.json](pipeline-config.schema.json), [pipeline-config.sample.json](pipeline-config.sample.json). Authoring workflow: `.github/skills/pipeline-config-json/SKILL.md`.
 - The config guide under `docs/PreFlightCheck/` is git-ignored on purpose and is not part of the repo.
 

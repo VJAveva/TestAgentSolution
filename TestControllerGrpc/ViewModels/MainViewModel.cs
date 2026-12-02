@@ -616,6 +616,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 RefreshUserBadge();
                 RefreshUsersTabVisibility();
                 RefreshToolsPermissions();
+                RefreshParameterSecretsGate();
             }
             else
             {
@@ -627,6 +628,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     RefreshUserBadge();
                     RefreshUsersTabVisibility();
                     RefreshToolsPermissions();
+                    RefreshParameterSecretsGate();
                 });
             }
         }

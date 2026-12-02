@@ -336,7 +336,7 @@ public sealed partial class PipelineValidator : IPipelineValidator
     }
 
     /// <summary>Tokens the trigger file supplies at run time, so a missing saved value is a warning, not a failure.</summary>
-    private static HashSet<string> TriggerKeys(WatchItemConfig pipeline)
+    internal static HashSet<string> TriggerKeys(WatchItemConfig pipeline)
     {
         var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var field in new[] { pipeline.BuildNumberField, pipeline.DropLocationField })

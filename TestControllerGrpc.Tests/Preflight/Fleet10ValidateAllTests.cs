@@ -10,6 +10,7 @@ namespace TestControllerGrpc.Tests.Preflight;
 public sealed class Fleet10ValidateAllTests : IDisposable
 {
     private const string LiveParameters = @"C:\TestControllerService\Parameters\";
+    private const string Placeholder = "<copy from current file on JVGR22>";
 
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "fleet10-" + Guid.NewGuid().ToString("N")[..8]);
 
@@ -27,6 +28,14 @@ public sealed class Fleet10ValidateAllTests : IDisposable
         var xml = File.ReadAllText(watchList);
         Assert.Contains(LiveParameters, xml);
         File.WriteAllText(watchList, xml.Replace(LiveParameters, Path.Combine(_dir, "Parameters") + Path.DirectorySeparatorChar));
+        FillPasswords("fixture-secret-1");
+    }
+
+    /// <summary>The committed fixture carries placeholder passwords; the live files carry real ones.</summary>
+    private void FillPasswords(string value)
+    {
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(_dir, "Parameters"), "*-pipeline-config.json", SearchOption.AllDirectories))
+            File.WriteAllText(file, File.ReadAllText(file).Replace(Placeholder, value));
     }
 
     public void Dispose()
@@ -90,8 +99,25 @@ public sealed class Fleet10ValidateAllTests : IDisposable
     {
         var result = Validate();
 
-        Assert.DoesNotContain("<copy from current file", result.ToPlainText());
+        Assert.DoesNotContain("fixture-secret-1", result.ToPlainText());
         Assert.All(result.Pipelines.SelectMany(p => p.Tokens).Where(t => t.Token.Contains("Password")),
             t => Assert.Equal(SecurityRedactor.Redacted, t.Value));
+    }
+
+    [Fact]
+    public void ValidateAll_Should_FailEveryRevertingPipeline_When_ThePasswordIsStillAPlaceholder()
+    {
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(_dir, "Parameters"), "*-pipeline-config.json", SearchOption.AllDirectories))
+            File.WriteAllText(file, File.ReadAllText(file).Replace("fixture-secret-1", Placeholder));
+
+        var result = Validate();
+
+        Assert.All(result.Pipelines, row =>
+        {
+            Assert.Equal(PipelineReadiness.Fail, row.Status);
+            var problem = Assert.Single(row.Problems, p => p.Message.StartsWith("[_RcloudPassword]: still has placeholder text - used by 'Revert ", StringComparison.Ordinal));
+            Assert.Equal(PreflightStatus.Fail, problem.Severity);
+        });
+        Assert.DoesNotContain(Placeholder, result.ToPlainText());
     }
 }

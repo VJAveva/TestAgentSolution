@@ -2,6 +2,7 @@ using System.IO;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.Json;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TestControllerGrpc.Models;
 using TestControllerGrpc.Services;
@@ -13,6 +14,24 @@ public sealed partial class MainViewModel
 {
     private bool _loadingParameterFileEntries;
     private readonly List<ParameterEntryViewModel> _removedParameterEntries = [];
+
+    /// <summary>Parameters grid "Show secrets". Only an administrator can turn it on; every load turns it off.</summary>
+    [ObservableProperty] private bool _showParameterSecrets;
+
+    public bool CanRevealParameterSecrets => _capabilityChecker.IsAdministrator;
+
+    partial void OnShowParameterSecretsChanged(bool value)
+    {
+        var applied = ParameterGridSecrets.Apply(ParameterFileEntries, value, CanRevealParameterSecrets);
+        if (applied != value) ShowParameterSecrets = applied;
+    }
+
+    /// <summary>A sign-out or role change must not leave secrets on screen.</summary>
+    private void RefreshParameterSecretsGate()
+    {
+        OnPropertyChanged(nameof(CanRevealParameterSecrets));
+        if (!CanRevealParameterSecrets) ShowParameterSecrets = false;
+    }
 
     /// <summary>Browse for a parameter file and set it on the active Initialize node.</summary>
     [RelayCommand]
@@ -103,6 +122,7 @@ public sealed partial class MainViewModel
         _loadingParameterFileEntries = true;
         try
         {
+            ShowParameterSecrets = false;
             ParameterFileEntries.Clear();
             _removedParameterEntries.Clear();
             ParameterFileStatus = "";
@@ -257,7 +277,8 @@ public sealed partial class MainViewModel
         {
             Key = "_NewKey",
             Value = "",
-            IsNew = true
+            IsNew = true,
+            IsRevealed = ShowParameterSecrets,
         });
     }
 

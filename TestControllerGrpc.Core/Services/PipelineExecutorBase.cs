@@ -897,6 +897,8 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             // An unresolved token means a parameter source did not load. Running anyway sends the
             // literal text (e.g. "[_Agent2]") to a shell, which fails far from the real cause.
             var unresolved = ParameterResolver.FindUnresolvedTokens(action, ctx);
+            // Placeholder text passed as a credential reaches vCloud as a login attempt; never start the step.
+            var placeholders = unresolved.Count == 0 ? ParameterResolver.FindPlaceholderTokens(action, ctx) : [];
             if (unresolved.Count > 0)
             {
                 var tokens = string.Join(", ", unresolved.Select(t => "[" + t + "]"));
@@ -906,6 +908,13 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
                       + " - run it from a pipeline that uses it."
                     : $"Unresolved parameter(s) {tokens}"
                       + " - the Initialize parameter source for this pipeline did not load.";
+                Log("Action", result.ErrorMessage);
+            }
+            else if (placeholders.Count > 0)
+            {
+                result.Outcome = ActionOutcome.Failed;
+                result.ErrorMessage = $"Parameter(s) {string.Join(", ", placeholders.Select(t => "[" + t + "]"))}"
+                    + " still have placeholder text - set the real value in the parameter file.";
                 Log("Action", result.ErrorMessage);
             }
             else

@@ -16,7 +16,8 @@ last-verified: 2026-12-02
 - Each row expands to every token the pipeline uses: masked value, source layer, and the steps (Refs included) that use it.
 - Uses the pre-flight engine's own checks (settings, profiles, bad JSON, patch selection, arguments) plus structure
   from `WatchListValidator`, so there is one rule set. Added only here: empty or nested token values, release in the
-  file vs the pipeline name, agents outside `_AgentsGroup`, trigger tokens with no saved build.
+  file vs the pipeline name, agents outside `_AgentsGroup`, trigger tokens with no saved build. Placeholder (`<...>`)
+  and empty values come from pre-flight: `[_VCloudPassword]: still has placeholder text - used by 'Revert jvgr1'`.
 - **Quick** (default): WatchList and parameter files only, about 0.1 s for 10 pipelines. **Full**: Quick plus the
   live pre-flight checks (paths, agents, disk), 4 pipelines in parallel, 60 s limit per pipeline. Full runs only on
   the controller.
@@ -62,8 +63,9 @@ dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~Pip
 dotnet test TestController.WebApi.Tests -c Release --filter "FullyQualifiedName~PipelineValidation"
 cd TestController.WebClient; npx vitest run src/stores/validationStore.test.ts src/components/watchlist/ValidateAllModal.test.tsx
 ```
-Fleet-10 acceptance (`Fixtures/Fleet10`, placeholder passwords): 10 rows, 8 OK, SP2026P01-Five Nodes and
-SP2026P01-WARM Setup FAIL (no patch build), exit code 2.
+Fleet-10 acceptance (`Fixtures/Fleet10`): 10 rows, 8 OK, SP2026P01-Five Nodes and SP2026P01-WARM Setup FAIL (no patch
+build), exit code 2. The committed fixture keeps `<copy from current file on JVGR22>` placeholder passwords, which
+FAIL every pipeline; the 8/2 tests fill them with a fake value in their temp copy.
 
 ## Known gaps
 - `--full` on the command line and on a standalone web host cannot run the live checks (they need the controller's

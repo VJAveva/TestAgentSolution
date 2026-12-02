@@ -58,6 +58,11 @@ public sealed class CapabilityChecker
         return true;
     }
 
+    /// <summary>An Administrator in Secured mode, or anyone at the console in Default mode (which has no roles).</summary>
+    public bool IsAdministrator =>
+        !_userHolder.IsSecuredMode
+        || string.Equals(_userHolder.User.Roles.FirstOrDefault(), Role.Administrator.ToString(), StringComparison.OrdinalIgnoreCase);
+
     private void OnUserChanged()
     {
         CapabilitiesChanged?.Invoke();

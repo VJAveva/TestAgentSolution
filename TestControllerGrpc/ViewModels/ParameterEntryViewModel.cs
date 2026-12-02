@@ -9,9 +9,39 @@ namespace TestControllerGrpc.ViewModels;
 /// </summary>
 public sealed partial class ParameterEntryViewModel : ObservableObject
 {
-    [ObservableProperty] private string _key = "";
-    [ObservableProperty] private string _value = "";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSecret), nameof(IsMasked), nameof(DisplayValue))]
+    private string _key = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DisplayValue))]
+    private string _value = "";
+
     [ObservableProperty] private bool _isNew;
+
+    /// <summary>Set only through <see cref="ParameterGridSecrets.Apply"/>, which checks the caller is an administrator.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsMasked), nameof(DisplayValue))]
+    private bool _isRevealed;
+
+    /// <summary>Password, Secret, Token, Pwd (and the other credential markers) in the key name.</summary>
+    public bool IsSecret => TokenDisplay.IsSecret(Key);
+
+    public bool IsMasked => IsSecret && !IsRevealed;
+
+    /// <summary>What the grid cell shows. An empty secret stays visibly empty.</summary>
+    public string DisplayValue => IsMasked && Value.Length > 0 ? TokenDisplay.Mask : Value;
+
+    // A value typed into the grid is not known to the redactor until the file is reloaded; register it now.
+    partial void OnValueChanged(string value)
+    {
+        if (IsSecret) SecurityRedactor.RegisterSecretValue(value);
+    }
+
+    partial void OnKeyChanged(string value)
+    {
+        if (IsSecret) SecurityRedactor.RegisterSecretValue(Value);
+    }
 
     /// <summary>Key and value as loaded from disk; null for a row added in the grid.</summary>
     public string? OriginalKey { get; set; }
@@ -67,4 +97,16 @@ public static class ParameterGridEdits
     public static bool HasChanges(
         IEnumerable<ParameterEntryViewModel> rows, IEnumerable<ParameterEntryViewModel> removed) =>
         removed.Any(r => r.OriginalKey is not null) || rows.Any(r => r.IsChanged && !string.IsNullOrWhiteSpace(r.Key));
+}
+
+/// <summary>The grid's "Show secrets" toggle: administrators only, and everything masked again otherwise.</summary>
+public static class ParameterGridSecrets
+{
+    /// <summary>Reveals or masks every row; returns the state actually applied (never revealed for a non-admin).</summary>
+    public static bool Apply(IEnumerable<ParameterEntryViewModel> rows, bool reveal, bool isAdministrator)
+    {
+        var applied = reveal && isAdministrator;
+        foreach (var row in rows) row.IsRevealed = applied;
+        return applied;
+    }
 }

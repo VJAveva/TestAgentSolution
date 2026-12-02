@@ -604,6 +604,21 @@ public static partial class ParameterResolver
     /// <summary>Computed token: the product build, plus the selected patches when the pipeline installs any.</summary>
     public const string BuildLabelKey = "_BuildLabel";
 
+    /// <summary>Template text that was never filled in, e.g. <c>&lt;copy from current file on JVGR22&gt;</c>.</summary>
+    public static bool IsPlaceholderText(string? value)
+    {
+        var v = value?.Trim() ?? "";
+        return v.Length >= 2 && v[0] == '<' && v[^1] == '>';
+    }
+
+    /// <summary>Tokens an action uses whose value is still placeholder text. A non-empty result must stop the action.</summary>
+    public static List<string> FindPlaceholderTokens(ActionConfig action, PipelineExecutionContext ctx) =>
+        ReferencedTokens(action, ctx)
+            .Select(t => t.Name)
+            .Where(name => TryGetParameter(ctx, name, out var value) && IsPlaceholderText(value))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
     /// <summary>A parameter value, including computed tokens that are never stored.</summary>
     public static bool TryGetParameter(PipelineExecutionContext ctx, string key, out string value)
     {

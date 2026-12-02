@@ -94,6 +94,26 @@ public class CapabilityCheckerTests
         Assert.True(fired);
     }
 
+    [Theory]
+    [InlineData(Role.Administrator, true)]
+    [InlineData(Role.SeniorManager, false)]
+    [InlineData(Role.Engineer, false)]
+    [InlineData(Role.Guest, false)]
+    public void IsAdministrator_Should_OnlyBeTrueForTheAdministrator_When_Secured(Role role, bool expected)
+    {
+        _userHolder.SetUser(MakeAuthUser(role));
+
+        Assert.Equal(expected, _checker.IsAdministrator);
+    }
+
+    [Fact]
+    public void IsAdministrator_Should_BeTrue_When_DefaultMode()
+    {
+        _options.Enabled = false;
+
+        Assert.True(_checker.IsAdministrator);
+    }
+
     private static AuthUserInfo MakeAuthUser(Role role, List<string>? assignedPipelineIds = null)
     {
         return new AuthUserInfo(

@@ -130,7 +130,8 @@ public sealed class ValidateAllCliTests : IDisposable
         {
             var target = Path.Combine(parameters, Path.GetRelativePath(Path.Combine(source, "Parameters"), file));
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(file, target);
+            // The fixture's passwords are placeholders, which (correctly) block every reverting pipeline.
+            File.WriteAllText(target, File.ReadAllText(file).Replace("<copy from current file on JVGR22>", "fixture-secret-1"));
         }
 
         var (code, output) = Run("--watchlist", Path.Combine(source, "WatchList.xml"), "--parameters", parameters);

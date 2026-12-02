@@ -3073,6 +3073,12 @@
                                         <Run Text=" | Profile: "/><Run Text="{Binding Profile}"/>
                                     </TextBlock>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" DockPanel.Dock="Right">
+                                        <CheckBox Content="Show secrets" VerticalAlignment="Center" Margin="0,0,8,0"
+                                                  FontSize="{StaticResource FontSize9}" Foreground="{DynamicResource TextS}"
+                                                  IsChecked="{Binding DataContext.ShowParameterSecrets, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                  Visibility="{Binding DataContext.CanRevealParameterSecrets, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}"
+                                                  ToolTip="Show Password, Secret, Token and Pwd values (administrators only). Hidden again on reload."
+                                                  AutomationProperties.Name="Show secret parameter values" />
                                         <Button Content="Reload" Style="{StaticResource SmBtn}"
                                                 Command="{Binding DataContext.LoadParameterFileFromNodeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                 Margin="0,0,4,0" />
@@ -3109,6 +3115,15 @@
                                             <Setter Property="VerticalAlignment" Value="Center" />
                                         </Style>
                                         <Style x:Key="ParamCellEditor" TargetType="TextBox">
+                                            <Setter Property="Background" Value="{DynamicResource FieldBg}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource TextP}" />
+                                            <Setter Property="CaretBrush" Value="{DynamicResource TextP}" />
+                                            <Setter Property="BorderThickness" Value="0" />
+                                            <Setter Property="FontFamily" Value="{StaticResource FontMono}" />
+                                            <Setter Property="FontSize" Value="{StaticResource FontSize11}" />
+                                            <Setter Property="Padding" Value="4,2" />
+                                        </Style>
+                                        <Style x:Key="ParamCellPassword" TargetType="PasswordBox">
                                             <Setter Property="Background" Value="{DynamicResource FieldBg}" />
                                             <Setter Property="Foreground" Value="{DynamicResource TextP}" />
                                             <Setter Property="CaretBrush" Value="{DynamicResource TextP}" />
@@ -3157,10 +3172,27 @@
                                             Binding="{Binding Key, UpdateSourceTrigger=PropertyChanged}"
                                             ElementStyle="{StaticResource ParamCellText}"
                                             EditingElementStyle="{StaticResource ParamCellEditor}" />
-                                        <DataGridTextColumn Header="Value" Width="2*"
-                                            Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
-                                            ElementStyle="{StaticResource ParamCellText}"
-                                            EditingElementStyle="{StaticResource ParamCellEditor}" />
+                                        <DataGridTemplateColumn Header="Value" Width="2*">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding DisplayValue}" Style="{StaticResource ParamCellText}" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                            <DataGridTemplateColumn.CellEditingTemplate>
+                                                <DataTemplate>
+                                                    <Grid>
+                                                        <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                                                 Style="{StaticResource ParamCellEditor}"
+                                                                 Visibility="{Binding IsMasked, Converter={StaticResource InvBoolVis}}"
+                                                                 AutomationProperties.Name="Parameter value" />
+                                                        <PasswordBox behaviors:PasswordBinding.BoundPassword="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                                                     Style="{StaticResource ParamCellPassword}"
+                                                                     Visibility="{Binding IsMasked, Converter={StaticResource BoolVis}}"
+                                                                     AutomationProperties.Name="Secret parameter value" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellEditingTemplate>
+                                        </DataGridTemplateColumn>
                                         <DataGridTextColumn Header="Section" Width="Auto" IsReadOnly="True"
                                             Binding="{Binding LayerLabel, Mode=OneWay}"
                                             ElementStyle="{StaticResource ParamCellText}" />
