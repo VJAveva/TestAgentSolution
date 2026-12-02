@@ -262,7 +262,7 @@ public sealed class ActionPipelineExecutor : PipelineExecutorBase
             {
                 body += Environment.NewLine + "---LINKS---:";
 
-                foreach (var att in resolved.Attachment.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                foreach (var att in MailDiagnostics.SplitPaths(resolved.Attachment))
                 {
                     if (!File.Exists(att))
                     {
@@ -303,7 +303,7 @@ public sealed class ActionPipelineExecutor : PipelineExecutorBase
                 var embeddedBody = "";
                 isHtml = true;
 
-                foreach (var em in resolved.Embed.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                foreach (var em in MailDiagnostics.SplitPaths(resolved.Embed))
                 {
                     if (!File.Exists(em))
                     {
@@ -365,11 +365,12 @@ public sealed class ActionPipelineExecutor : PipelineExecutorBase
             message.Body = body;
 
             // ?? Send ???????????????????????????????????????????????????
+            var messageId = MailDiagnostics.StampMessageId(message);
             smtpClient.Send(message);
 
-            Log("SendMail", $"? Sent to {resolved.To} | Subject: {resolved.Title}");
-            _logger.LogInformation("SendMail sent: From={From}, To={To}, Subject={Subject}",
-                resolved.From, resolved.To, resolved.Title);
+            var sent = MailDiagnostics.DescribeSent(messageId, _config.SmtpServer, _config.SmtpPort, message);
+            Log("SendMail", $"\u2713 {sent}");
+            _logger.LogInformation("SendMail {Sent}", sent);
 
             return new ActionResult(true, 0, "");
         }

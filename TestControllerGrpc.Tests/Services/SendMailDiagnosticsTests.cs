@@ -27,6 +27,68 @@ public sealed class SendMailDiagnosticsTests : IDisposable
         return new FileInfo(path);
     }
 
+    [Theory]
+    [InlineData(@"a.trx,b.zip", new[] { "a.trx", "b.zip" })]
+    [InlineData(@"a.trx; b.zip ;c.log", new[] { "a.trx", "b.zip", "c.log" })]
+    [InlineData(@" a.trx ; ; b.zip, ", new[] { "a.trx", "b.zip" })]
+    [InlineData("", new string[0])]
+    public void SplitPaths_Should_AcceptCommaAndSemicolon_When_TrimmingSpaces(string value, string[] expected)
+    {
+        Assert.Equal(expected, MailDiagnostics.SplitPaths(value));
+    }
+
+    [Fact]
+    public async Task SendMail_Should_NameTheMissingOne_When_SemicolonSeparatedAttachmentsAreGiven()
+    {
+        var present = File("results.trx", 10).FullName;
+        var gone = Path.Combine(_dir, "gone.zip");
+
+        var (outcome, error) = await Run("smtp.invalid", 25, Mail($"{present} ; {gone}"));
+
+        Assert.Equal(ActionOutcome.Failed, outcome);
+        Assert.Equal($"SendMail not sent - Attachment file not found: {gone}", error);
+    }
+
+    [Fact]
+    public void StampMessageId_Should_SetAUniqueIdOnTheSendersDomain_When_Called()
+    {
+        using var first = new MailMessage("ci@corp.com", "team@corp.com");
+        using var second = new MailMessage("ci@corp.com", "team@corp.com");
+
+        var a = MailDiagnostics.StampMessageId(first);
+        var b = MailDiagnostics.StampMessageId(second);
+
+        Assert.Matches(@"^<testcontroller\.\d{14}\.[0-9a-f]{32}@corp\.com>$", a);
+        Assert.NotEqual(a, b);
+        Assert.Equal(a, first.Headers["Message-ID"]);
+    }
+
+    [Fact]
+    public void StampedMessageId_Should_GoOutOnTheWire_When_TheMailIsSent()
+    {
+        var pickup = Directory.CreateDirectory(Path.Combine(_dir, "pickup")).FullName;
+        using var message = new MailMessage("ci@corp.com", "team@corp.com") { Subject = "Results", Body = "done" };
+        var id = MailDiagnostics.StampMessageId(message);
+
+        using (var client = new SmtpClient("unused") { DeliveryMethod = SmtpDeliveryMethod.SpecifiedPickupDirectory, PickupDirectoryLocation = pickup })
+            client.Send(message);
+
+        var eml = System.IO.File.ReadAllText(Directory.GetFiles(pickup, "*.eml").Single());
+        Assert.Contains($"Message-ID: {id}", eml, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void DescribeSent_Should_NameTheIdServerAndEveryRecipient_When_Sent()
+    {
+        using var message = new MailMessage("ci@corp.com", "team@corp.com") { Subject = "Results" };
+        message.To.Add("lead@corp.com");
+        message.CC.Add("qa@corp.com");
+
+        var line = MailDiagnostics.DescribeSent("<id-1@corp.com>", "smtp.corp", 25, message);
+
+        Assert.Equal("Sent <id-1@corp.com> via smtp.corp:25 to team@corp.com, lead@corp.com, qa@corp.com | Subject: Results", line);
+    }
+
     [Fact]
     public void DescribeFailure_Should_ShowTheWholeChainServerAndAttachments_When_TheConnectionFails()
     {

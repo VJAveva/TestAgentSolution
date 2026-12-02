@@ -6,14 +6,33 @@ namespace TestControllerGrpc.Services;
 /// <summary>What a SendMail failure needs to say so IT can act on it. Never includes credentials.</summary>
 internal static class MailDiagnostics
 {
-    /// <summary>Comma-separated Attachment / Embed paths that do not exist, labelled by field.</summary>
+    /// <summary>Attachment / Embed paths, separated by ',' or ';', trimmed.</summary>
+    internal static string[] SplitPaths(string? value) =>
+        string.IsNullOrWhiteSpace(value)
+            ? []
+            : value.Split([',', ';'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>Sets our own Message-ID (SmtpClient sets none), so IT can find the mail in the server's logs. Returns it.</summary>
+    internal static string StampMessageId(MailMessage message)
+    {
+        var host = message.From?.Host is { Length: > 0 } h ? h : Environment.MachineName;
+        var id = $"<testcontroller.{DateTime.UtcNow:yyyyMMddHHmmss}.{Guid.NewGuid():N}@{host}>";
+        message.Headers["Message-ID"] = id;
+        return id;
+    }
+
+    /// <summary>The "Sent" log line: what IT needs to trace a mail that never arrived.</summary>
+    internal static string DescribeSent(string messageId, string server, int port, MailMessage message) =>
+        $"Sent {messageId} via {server}:{port} to {string.Join(", ", message.To.Concat(message.CC).Select(a => a.Address))}"
+        + $" | Subject: {message.Subject}";
+
+    /// <summary>Attachment / Embed paths that do not exist, labelled by field.</summary>
     internal static List<string> MissingFiles(string? attachment, string? embed)
     {
         var missing = new List<string>();
         foreach (var (field, value) in new[] { ("Attachment", attachment), ("Embed", embed) })
         {
-            if (string.IsNullOrWhiteSpace(value)) continue;
-            foreach (var path in value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+            foreach (var path in SplitPaths(value))
                 if (!File.Exists(path)) missing.Add($"{field} file not found: {path}");
         }
         return missing;
