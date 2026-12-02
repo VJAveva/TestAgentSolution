@@ -147,7 +147,8 @@ public sealed class ActionPipelineExecutor : PipelineExecutorBase
         }
 
         OnNodeFailed(action, result.ExitCode, result.ErrorMessage);
-        return action.FailAndContinue;
+        // The step failed. FailAndContinue is applied by the caller, which decides whether the run goes on.
+        return false;
     }
 
     /// <summary>Determines if a failed result should be retried based on exit code filters.</summary>

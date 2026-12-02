@@ -29,7 +29,8 @@ public sealed class RemoteCommandFailureMessageTests
 
         var msg = RemoteCommandStreamRunner.DescribeFailure(1, stdout, stderr);
 
-        Assert.Contains("Exit code 1 (General error)", msg, StringComparison.Ordinal);
+        Assert.Contains("exit code 1", msg, StringComparison.Ordinal);
+        Assert.DoesNotContain("General error", msg, StringComparison.Ordinal);
         Assert.Contains("6 failure(s) on stdout", msg, StringComparison.Ordinal);
         Assert.Contains("ArchestrA", msg, StringComparison.Ordinal);
         Assert.DoesNotContain("nonexistent pipe", msg, StringComparison.OrdinalIgnoreCase);

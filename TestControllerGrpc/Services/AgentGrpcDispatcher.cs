@@ -630,11 +630,7 @@ public sealed class AgentGrpcDispatcher : IAgentGrpcDispatcher
                 }
 
                 var exitCode = streamResult.ExitCode;
-                var errorMessage = streamResult.ErrorMessage;
-
-                var exitDetail = ClassifyExitCode(exitCode, resolved.Command, errorMessage);
-                if (!string.IsNullOrEmpty(exitDetail))
-                    errorMessage = $"{exitDetail} {errorMessage}";
+                var errorMessage = ExplainRemoteFailure(exitCode, resolved.Command, streamResult.ErrorMessage, streamResult.StdoutFailures ?? []);
 
                 var success = exitCode == 0 && string.IsNullOrEmpty(errorMessage);
                 var elapsed = Stopwatch.GetElapsedTime(startTimestamp);
@@ -1212,6 +1208,15 @@ public sealed class AgentGrpcDispatcher : IAgentGrpcDispatcher
             _ =>
                 (command, arguments),
         };
+    }
+
+    /// <summary>The failure text for a remote command; the exit-code meaning is added only when the script gave no reason.</summary>
+    internal static string ExplainRemoteFailure(
+        int exitCode, string command, string errorMessage, IReadOnlyList<string> stdoutFailures)
+    {
+        if (stdoutFailures.Count > 0) return errorMessage;
+        var exitDetail = ClassifyExitCode(exitCode, command, errorMessage);
+        return string.IsNullOrEmpty(exitDetail) ? errorMessage : $"{exitDetail} {errorMessage}";
     }
 
     /// <summary>

@@ -14,7 +14,8 @@ public readonly record struct RemoteCommandStreamResult(
     bool ReceivedCompleted,
     int ExitCode,
     string ErrorMessage,
-    IReadOnlyList<string> StderrTail);
+    IReadOnlyList<string> StderrTail,
+    IReadOnlyList<string>? StdoutFailures = null);
 
 /// <summary>
 /// Phase 2.15 spike: shared gRPC streaming logic factored out of
@@ -144,7 +145,7 @@ public static class RemoteCommandStreamRunner
             errorMessage = DescribeFailure(exitCode, stdoutFailures, stderrLines);
 
         return new RemoteCommandStreamResult(
-            receivedCompleted, exitCode, errorMessage, stderrLines);
+            receivedCompleted, exitCode, errorMessage, stderrLines, stdoutFailures);
     }
 
     /// <summary>Markers a script or tool uses to announce its own failure on stdout.</summary>
@@ -175,18 +176,19 @@ public static class RemoteCommandStreamRunner
     internal static string DescribeFailure(
         int exitCode, IReadOnlyList<string> stdoutFailures, IReadOnlyList<string> stderrLines)
     {
-        var meaning = ExitCodeReference.Describe(exitCode);
-        var header = $"Exit code {exitCode} ({meaning}).";
-
         var realStderr = stderrLines.Where(l => !IsBenignNoise(l)).ToList();
 
         if (stdoutFailures.Count > 0)
         {
+            // The script said why it failed; a generic meaning for its exit code would only contradict it.
             var shown = stdoutFailures.TakeLast(5).ToList();
             var more = stdoutFailures.Count > shown.Count ? $" (+{stdoutFailures.Count - shown.Count} earlier)" : "";
-            return $"{header} The command reported {stdoutFailures.Count} failure(s) on stdout{more}: " +
+            return $"The command reported {stdoutFailures.Count} failure(s) on stdout{more} (exit code {exitCode}): " +
                    string.Join(" | ", shown);
         }
+
+        var meaning = ExitCodeReference.Describe(exitCode);
+        var header = $"Exit code {exitCode} ({meaning}).";
 
         if (realStderr.Count > 0)
             return $"{header} Last stderr: {string.Join(" | ", realStderr.TakeLast(5))}";

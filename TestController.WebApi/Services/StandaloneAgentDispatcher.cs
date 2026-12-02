@@ -315,7 +315,8 @@ public sealed class StandaloneAgentDispatcher : IAgentGrpcDispatcher
             var errorMessage = streamResult.ErrorMessage;
 
             var exitDetail = ExitCodeReference.Describe(exitCode);
-            if (exitCode != 0 && exitDetail != $"Unknown exit code {exitCode}")
+            // A script that printed [FAIL] lines already said why; a guessed meaning would contradict it.
+            if (exitCode != 0 && exitDetail != $"Unknown exit code {exitCode}" && streamResult.StdoutFailures is not { Count: > 0 })
                 errorMessage = $"[{exitDetail}] {errorMessage}";
 
             var success = exitCode == 0 && string.IsNullOrEmpty(errorMessage);

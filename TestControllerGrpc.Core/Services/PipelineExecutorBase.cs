@@ -649,7 +649,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             return false;
         }
         OnNodeProgress(node, success ? "Success" : "Failed");
-        return success;
+        return success || node is ActionConfig { FailAndContinue: true };
     }
 
     protected async Task<bool> ExecuteRefAsync(

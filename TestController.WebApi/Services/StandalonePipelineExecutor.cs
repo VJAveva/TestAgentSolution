@@ -124,7 +124,8 @@ public sealed class StandalonePipelineExecutor : PipelineExecutorBase
         }
 
         OnNodeFailed(action, result.ExitCode, SecurityRedactor.Redact(result.ErrorMessage) ?? string.Empty);
-        return action.FailAndContinue;
+        // The step failed. FailAndContinue is applied by the caller, which decides whether the run goes on.
+        return false;
     }
 
     // ?? Retry helpers (host-local; could be lifted to base in a later slice) ??
