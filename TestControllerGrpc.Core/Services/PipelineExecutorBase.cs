@@ -106,10 +106,17 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             ctx.Patch ?? _patchSettings.GetValueOrDefault(watchItemTag), ctx.Parameters));
 
     /// <summary>
-    /// Collects the note for the action being dispatched. A box, not a plain AsyncLocal value: a value set inside
-    /// the awaited dispatch would not flow back out to the caller that records the result.
+    /// What the dispatch learned about the action being run: its note, exit code and failure reason. A box, not a plain
+    /// AsyncLocal value: a value set inside the awaited dispatch would not flow back out to the caller that records the result.
     /// </summary>
-    private readonly AsyncLocal<System.Runtime.CompilerServices.StrongBox<string?>?> _actionNote = new();
+    private sealed class ActionOutcomeCapture
+    {
+        public string? Note;
+        public int? ExitCode;
+        public string? Error;
+    }
+
+    private readonly AsyncLocal<ActionOutcomeCapture?> _actionCapture = new();
 
     /// <summary>
     /// Whether a dispatcher result counts as success. Inside a patch pass, exit 3010 (installed, restart needed) is
@@ -117,11 +124,12 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
     /// </summary>
     protected bool AcceptsResult(ActionResult result, PipelineExecutionContext ctx)
     {
+        if (_actionCapture.Value is { } capture) capture.ExitCode = result.ExitCode;
         if (result.Success) return true;
         if (ctx.CurrentPatch is null || result.ExitCode != PatchPlan.RestartNeededExitCode) return false;
 
         Log("Patch", $"{ctx.CurrentPatch.Label}: {PatchPlan.RestartNeededNote} (exit {result.ExitCode})");
-        if (_actionNote.Value is { } note) note.Value = PatchPlan.RestartNeededNote;
+        if (_actionCapture.Value is { } note) note.Note = PatchPlan.RestartNeededNote;
         return true;
     }
 
@@ -919,11 +927,13 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             }
             else
             {
-                var note = new System.Runtime.CompilerServices.StrongBox<string?>();
-                _actionNote.Value = note;
+                var capture = new ActionOutcomeCapture();
+                _actionCapture.Value = capture;
                 var actionSuccess = await DispatchActionAsync(action, ctx, ct);
                 result.Outcome = actionSuccess ? ActionOutcome.Success : ActionOutcome.Failed;
-                result.Note = note.Value;
+                result.Note = capture.Note;
+                result.ExitCode = capture.ExitCode;
+                if (!actionSuccess) result.ErrorMessage = capture.Error;
             }
 
             sw.Stop();
@@ -949,6 +959,8 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             result.Duration = sw.Elapsed;
         }
 
+        // Mail, history and the failure report read this field; it is persisted, so it must never hold a secret.
+        result.ErrorMessage = SecurityRedactor.Redact(result.ErrorMessage);
         _sessionManager.RecordResult(session.SessionId, result);
         session.TrackAgentAction(result);
         return !result.IsRetryable || action.FailAndContinue;
@@ -1004,7 +1016,14 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
     protected void  OnNodeProgress(IActionNode node, string status)
         => NodeProgress?.Invoke(node, status, _pipelineScope.Value);
     protected void OnNodeFailed(IActionNode node, int exitCode, string error)
-        => NodeFailed?.Invoke(node, exitCode, error, _pipelineScope.Value);
+    {
+        if (node is ActionConfig && _actionCapture.Value is { } capture)
+        {
+            capture.ExitCode = exitCode;
+            capture.Error = error;
+        }
+        NodeFailed?.Invoke(node, exitCode, error, _pipelineScope.Value);
+    }
 
     // ?? Logging helpers ????????????????????????????????????????????????
 
