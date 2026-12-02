@@ -60,6 +60,7 @@ Present to the user:
 - the list of files with REAL changes, plus the count of MVID-churn files (same size, new hash)
 - any appsettings keys the target is missing (manual step)
 - any changed agent-side `*.bat` / preserveFiles that need a manual per-agent copy
+- the **VALIDATE ALL** result (the new build checking the target's live pipelines). A blocked pipeline makes the dry run exit 2 and `-Apply` refuse. Show the FAIL rows (full report: `%TEMP%\tcpatch\validate-all.md`) and let the user choose: fix the pipeline, or deploy with `-AllowPipelineFailures`. Never add that switch on your own.
 
 Do **not** trust the script's size buckets to decide what matters. A real XAML/C# change can keep the same byte length, so it lands in "MVID churn". Everything in the payload ships as one set.
 

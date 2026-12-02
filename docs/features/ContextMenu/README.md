@@ -4,7 +4,7 @@ status: In progress
 owner: Vinodkumar Javvadi
 code: [TestControllerGrpc.Core/Menus, TestControllerGrpc.Core/Editing, TestControllerGrpc/Views/MainWindow.ContextMenus.cs, TestController.Api/Controllers/WatchListController.cs, TestController.WebClient/src/components/watchlist/NodeContextMenu.tsx]
 tests: [TestControllerGrpc.Tests/Menus, TestControllerGrpc.Tests/Editing, TestController.WebApi.Tests/WatchListNodeMenuTests.cs]
-last-verified: 2026-11-17
+last-verified: 2026-12-02
 ---
 
 # Context-aware right-click menu
@@ -14,6 +14,8 @@ last-verified: 2026-11-17
 - One menu definition (`NodeMenuProvider` in Core) drives the WPF trees, the web tree and the Pipeline Editor's structure tree (subsets `WebIds`, `PipelineEditorIds`; the editor offers no run items).
 - Every edit goes through one undoable path (Ctrl+Z / Ctrl+Y) and is checked against `Pipeline_Edit` / `Template_Edit`.
 - Run additions: Run from here to end, Show resolved command (secrets masked), Open last output, Stop.
+- WatchList root (and empty tree space): **Validate All Pipelines...** first, then enable/disable all, add, import,
+  export, edit XML - see [ValidateAll](../ValidateAll/README.md). WPF only; the web root menu is unchanged.
 - Save group as template (admin) moves the whole group into a new Library template and leaves a template call in
   its place, the same as the Pipeline Editor (one undo step).
 

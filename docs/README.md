@@ -249,6 +249,11 @@ Notes:
 - [Multi-Identity Security Framework](features/SecurityFramework/MultiIdentity_Security_Framework_Requirements.md) - MultiIdentity_Security_Framework_Requirements.md - Draft
 - [Security Framework Troubleshooting Runbook](features/SecurityFramework/TROUBLESHOOTING.md) - TROUBLESHOOTING.md - Draft
 
+### ValidateAll
+
+- [Validate All Pipelines (WPF, web, REST, command line, deploy check)](features/ValidateAll/README.md) - README.md - Current
+- [Prompt — Validate All Pipelines](features/ValidateAll/prompts/Prompt_ValidateAllPipelines.md) - prompts/Prompt_ValidateAllPipelines.md - Draft
+
 ### XmlEditor
 
 - [WatchList XML editor](features/XmlEditor/README.md) - README.md - Current

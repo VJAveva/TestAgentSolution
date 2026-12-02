@@ -24,6 +24,31 @@ Batch files for deploying the **TestControllerGrpc** (Controller) and **TestAgen
 | `Invoke-NodeCleanup.ps1`      | **Run ON a node**: housekeeping, version check, surgical config edit, health report |
 | `New-NodeManifest.ps1`        | Build a node manifest (path + file version + SHA256) from a publish folder |
 | `Set-PatchBuildLiveConfig.ps1` | PatchBuild Part 6: switch the live SP2023R2SP2 pipeline to patch builds. Report only unless `-Apply`; refuses on a pre-PatchBuild controller or while locks are held; backs up first |
+| `Invoke-Patch.ps1`            | Surgical patch of the controller and/or web tier (dry run unless `-Apply`). Runs **Validate All** on the target's pipelines first; see below |
+
+## Validate All before a controller patch
+
+`Invoke-Patch.ps1` (controller or both) runs the freshly published `TestControllerGrpc.exe --validate-all` against
+the target's live `WatchList.xml` and `Parameters\` over the admin share, in the **VALIDATE ALL** step after BUILD.
+
+| Exit code | Meaning | Effect |
+|:--|:--|:--|
+| 0 | every pipeline ready | continue |
+| 1 | warnings only | continue |
+| 2 | a pipeline is blocked (FAIL) | `-Apply` refuses; the dry run ends with exit code 2. `-AllowPipelineFailures` deploys anyway |
+| 3 | could not validate (no WatchList on the target, bad arguments) | warning only |
+
+The full report is written to `%TEMP%\tcpatch\validate-all.md`. Run the check on its own:
+
+```powershell
+$p = Start-Process .\TestControllerGrpc.exe -Wait -PassThru -NoNewWindow -RedirectStandardOutput out.txt `
+     -ArgumentList '--validate-all', '--watchlist', '\\JVGR22\C$\TestControllerService\WatchList.xml', `
+                   '--parameters', '\\JVGR22\C$\TestControllerService\Parameters', '--report', 'validate-all.md'
+Get-Content out.txt; "exit $($p.ExitCode)"
+```
+
+The exe is a WinExe, so `&` returns before it finishes; `Start-Process -Wait` is what makes the exit code real.
+Details: [docs/features/ValidateAll/README.md](../docs/features/ValidateAll/README.md).
 
 ## Node cleanup (run locally on the node)
 

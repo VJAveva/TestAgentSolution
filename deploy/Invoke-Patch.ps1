@@ -44,6 +44,9 @@
 .PARAMETER BackupStamp
     Which backup to restore. Defaults to the most recent. Implies -Rollback.
 
+.PARAMETER AllowPipelineFailures
+    Deploy even when Validate All reports a blocked (FAIL) pipeline on the target. Without it, -Apply refuses.
+
 .EXAMPLE
     # 1. See what would change (safe, read-only)
     .\deploy\Invoke-Patch.ps1
@@ -75,6 +78,7 @@ param(
     [switch]$Rollback,
     [string]$BackupStamp,
     [switch]$AllowDirty,
+    [switch]$AllowPipelineFailures,
     [ValidateSet('Release', 'Debug')]
     [string]$Configuration = 'Release'
 )
@@ -154,6 +158,25 @@ function Invoke-Publish {
         throw "Publish failed for $Project."
     }
     Write-Ok "published to $OutDir"
+}
+
+# Runs the NEW build's --validate-all against the target's live WatchList and Parameters. Returns the exit code.
+function Invoke-ValidateAll {
+    param([string]$Exe, [string]$TargetRoot, [string]$ReportPath)
+
+    $watchList = Join-Path $TargetRoot 'WatchList.xml'
+    $parameters = Join-Path $TargetRoot 'Parameters'
+    if (-not (Test-Path $watchList)) { Write-Warn "Validate All: no WatchList at $watchList - skipped"; return 3 }
+
+    $out = Join-Path $env:TEMP 'tcpatch-validate-all.txt'
+    $argList = @('--validate-all', '--watchlist', "`"$watchList`"", '--report', "`"$ReportPath`"")
+    if (Test-Path $parameters) { $argList += @('--parameters', "`"$parameters`"") }
+
+    # A WinExe returns at once from '&'; Start-Process -Wait is what makes the exit code real.
+    $p = Start-Process -FilePath $Exe -ArgumentList $argList -Wait -PassThru -NoNewWindow -RedirectStandardOutput $out
+    Get-Content $out | Where-Object { $_ -match '^(Validate All|Note:|FAIL|WARN) ' } | ForEach-Object { Write-Info $_ }
+    Write-Info "report: $ReportPath"
+    return $p.ExitCode
 }
 
 # Returns the minimal set of relative paths whose content differs.
@@ -464,6 +487,32 @@ foreach ($name in $components) {
     Invoke-Publish -Project $Targets[$name].Project -OutDir $Targets[$name].Stage -Config $Configuration
 }
 
+# ---- validate all --------------------------------------------------------
+# The payload never carries WatchList.xml or Parameters\, so the question is whether the NEW build accepts
+# the target's live files. Exit 2 (a blocked pipeline) stops -Apply unless -AllowPipelineFailures.
+$validationBlocked = $false
+if ($components -contains 'controller') {
+    Write-Step 'VALIDATE ALL'
+    $exe = Join-Path $Targets.controller.Stage 'TestControllerGrpc.exe'
+    $report = Join-Path $Stage 'validate-all.md'
+    $code = Invoke-ValidateAll -Exe $exe -TargetRoot $Targets.controller.Path -ReportPath $report
+    switch ($code) {
+        0 { Write-Ok 'Validate All: every pipeline is ready' }
+        1 { Write-Warn 'Validate All: warnings only - deploy allowed' }
+        2 {
+            if ($AllowPipelineFailures) {
+                Write-Warn 'Validate All: blocked pipeline(s) - deploying anyway (-AllowPipelineFailures)'
+            }
+            else {
+                $validationBlocked = $true
+                Write-Bad 'Validate All: blocked pipeline(s) on the target - fix them, or pass -AllowPipelineFailures'
+                if ($Apply) { throw 'Refusing to deploy: Validate All reported a blocked pipeline (exit code 2).' }
+            }
+        }
+        default { Write-Warn "Validate All: could not validate (exit code $code) - see the output above" }
+    }
+}
+
 # ---- compare + patch -----------------------------------------------------
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $anyFailure = $false
@@ -573,6 +622,10 @@ if ($Apply -and $components -contains 'web') {
 Write-Step 'SUMMARY'
 if (-not $Apply) {
     Write-Warn 'DRY RUN complete. Re-run with -Apply to write the changes.'
+    if ($validationBlocked) {
+        Write-Bad '-Apply will REFUSE: Validate All found a blocked pipeline (see VALIDATE ALL above).'
+        exit 2
+    }
 }
 elseif ($anyFailure) {
     Write-Bad "Patch completed WITH FAILURES. Rollback stamp: $stamp"

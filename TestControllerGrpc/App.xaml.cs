@@ -35,6 +35,12 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        if (TestControllerGrpc.Core.Preflight.ValidateAllCli.IsRequested(e.Args))
+        {
+            Shutdown(RunValidateAllCli(e.Args));
+            return;
+        }
+
         // Allow gRPC over plain HTTP/2 (without TLS) for local/intranet agent communication.
         AppContext.SetSwitch("System.Net.Http.SocketsHttpHandler.Http2UnencryptedSupport", true);
 
