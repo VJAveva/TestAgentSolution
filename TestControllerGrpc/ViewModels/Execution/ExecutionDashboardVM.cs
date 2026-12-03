@@ -156,8 +156,8 @@ public partial class ExecutionDashboardVM : ObservableObject, IDisposable
     }
 
     /// <summary>Timeline VM created by the dashboard window; set externally after construction.</summary>
-    private TimelineVM? _timelineVm;
-    public TimelineVM? Timeline
+    private RunTimelineVM? _timelineVm;
+    public RunTimelineVM? Timeline
     {
         get => _timelineVm;
         set => SetProperty(ref _timelineVm, value);

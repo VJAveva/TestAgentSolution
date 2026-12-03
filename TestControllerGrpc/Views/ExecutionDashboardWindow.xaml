@@ -1,9 +1,8 @@
-<Window
+﻿<Window
     x:Class="TestControllerGrpc.Views.ExecutionDashboardWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:exec="clr-namespace:TestControllerGrpc.ViewModels.Execution"
-    xmlns:controls="clr-namespace:TestControllerGrpc.Views.Controls"
     xmlns:beh="clr-namespace:TestControllerGrpc.Views.Behaviors"
     Title="Execution Dashboard"
     Height="800" Width="1300" MinWidth="800" MinHeight="500"
@@ -72,6 +71,76 @@
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="Bd" Property="Opacity" Value="0.8" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Run timeline bar parts. Theme status pairs only, so light, dark and high contrast all work. -->
+        <Style x:Key="TimelineSegBase" TargetType="Rectangle">
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="RadiusX" Value="3" />
+            <Setter Property="RadiusY" Value="3" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Style.Triggers>
+                <Trigger Property="Width" Value="0">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="TimelineDoneSeg" TargetType="Rectangle" BasedOn="{StaticResource TimelineSegBase}">
+            <Setter Property="Fill" Value="{DynamicResource StatusSuccessBg}" />
+            <Setter Property="Stroke" Value="{DynamicResource StatusSuccessFg}" />
+        </Style>
+        <Style x:Key="TimelineFailedSeg" TargetType="Rectangle" BasedOn="{StaticResource TimelineSegBase}">
+            <Setter Property="Fill" Value="{DynamicResource StatusFailedBg}" />
+            <Setter Property="Stroke" Value="{DynamicResource StatusFailedFg}" />
+        </Style>
+        <Style x:Key="TimelineRunningSeg" TargetType="Rectangle" BasedOn="{StaticResource TimelineSegBase}">
+            <Setter Property="Fill" Value="{DynamicResource StatusRunningBg}" />
+            <Setter Property="Stroke" Value="{DynamicResource StatusRunningFg}" />
+        </Style>
+        <Style x:Key="TimelineRemainSeg" TargetType="Rectangle" BasedOn="{StaticResource TimelineSegBase}">
+            <Setter Property="Fill" Value="{DynamicResource StatusRunningBg}" />
+            <Setter Property="Opacity" Value="0.55" />
+            <Setter Property="Stroke" Value="{DynamicResource StatusRunningFg}" />
+            <Setter Property="StrokeDashArray" Value="3 2" />
+        </Style>
+        <Style x:Key="TimelineOverSeg" TargetType="Rectangle" BasedOn="{StaticResource TimelineSegBase}">
+            <Setter Property="Fill" Value="{DynamicResource StatusWarningBg}" />
+            <Setter Property="Stroke" Value="{DynamicResource StatusWarningFg}" />
+        </Style>
+        <Style x:Key="TimelineRebootSeg" TargetType="Rectangle" BasedOn="{StaticResource TimelineSegBase}">
+            <Setter Property="Fill" Value="{DynamicResource StatusRebootBg}" />
+            <Setter Property="Stroke" Value="{DynamicResource StatusRebootFg}" />
+            <Setter Property="StrokeDashArray" Value="2 2" />
+        </Style>
+        <Style x:Key="TimelineWaitingSeg" TargetType="Rectangle" BasedOn="{StaticResource TimelineSegBase}">
+            <Setter Property="Fill" Value="Transparent" />
+            <Setter Property="Stroke" Value="{DynamicResource TextDim}" />
+            <Setter Property="StrokeDashArray" Value="3 2" />
+        </Style>
+
+        <!-- A bar is a button so it takes keyboard focus and Enter/Space opens its log. -->
+        <Style x:Key="TimelineBarButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <ContentPresenter />
+                            <Border x:Name="Focus" BorderThickness="2" CornerRadius="3" Margin="-2"
+                                    BorderBrush="{DynamicResource FocusRing}" Visibility="Collapsed" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Focus" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Opacity" Value="0.85" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -566,52 +635,388 @@
                 </Grid>
             </TabItem>
 
-            <!-- ??? TAB 2: Timeline View (Gantt Chart) ????????????? -->
-            <TabItem Header="Timeline">
-                <Grid>
+            <!-- TAB 2: Run timeline. One run per view; see docs/features/PipelineTimeLineView/README.md. -->
+            <TabItem Header="Timeline" x:Name="TimelineTab">
+                <Grid DataContext="{Binding Timeline}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <!-- Time axis header -->
-                    <Canvas Grid.Row="0" x:Name="TimeAxis" Height="24" Margin="130,0,8,0"
-                            Background="{DynamicResource CardBg}" ClipToBounds="True"/>
+                    <!-- Header: run, status, KPIs, progress -->
+                    <StackPanel Grid.Row="0" Margin="4,6,4,4" Visibility="{Binding HasRun, Converter={StaticResource BoolToVis}}">
+                        <WrapPanel>
+                            <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSize14}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                            <Border Margin="8,0,0,0" Padding="6,1" CornerRadius="{DynamicResource RadiusMd}" VerticalAlignment="Center">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="{DynamicResource StatusIdleBg}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsRunning}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource StatusRunningBg}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="{Binding StatusText}" FontSize="{StaticResource FontSize9}" Foreground="{DynamicResource TextPrimary}"/>
+                            </Border>
+                            <TextBlock Text="{Binding MetaText}" Margin="10,0,0,0" FontSize="{StaticResource FontSize9}"
+                                       Foreground="{DynamicResource TextDim}" VerticalAlignment="Center"/>
+                        </WrapPanel>
+                        <WrapPanel Margin="0,6,0,0">
+                            <Border Style="{DynamicResource KpiCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding ElapsedText}" Style="{DynamicResource KpiValueStyle}" FontFamily="{StaticResource FontMono}"/>
+                                    <TextBlock Text="Elapsed" Style="{DynamicResource KpiLabelStyle}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{DynamicResource KpiCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding RemainingText}" Style="{DynamicResource KpiValueStyle}"/>
+                                    <TextBlock Text="Remaining" Style="{DynamicResource KpiLabelStyle}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{DynamicResource KpiCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding FinishText}" Style="{DynamicResource KpiValueStyle}"/>
+                                    <TextBlock Text="{Binding FinishNote}" Style="{DynamicResource KpiLabelStyle}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{DynamicResource KpiCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding StepsText}" Style="{DynamicResource KpiValueStyle}"/>
+                                    <TextBlock Text="Steps done" Style="{DynamicResource KpiLabelStyle}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{DynamicResource KpiCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding FailedText}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource KpiValueStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasFailed}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource StatusFailedFg}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock Text="Failed" Style="{DynamicResource KpiLabelStyle}"/>
+                                </StackPanel>
+                            </Border>
+                        </WrapPanel>
+                        <DockPanel Margin="0,6,0,0">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding ProgressText}" Margin="8,0,0,0"
+                                       FontSize="{StaticResource FontSize9}" Foreground="{DynamicResource TextDim}"/>
+                            <Grid Height="8" VerticalAlignment="Center"
+                                  AutomationProperties.Name="Run progress: done, failed, running and waiting shares">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="{Binding SplitDone}"/>
+                                    <ColumnDefinition Width="{Binding SplitFailed}"/>
+                                    <ColumnDefinition Width="{Binding SplitRunning}"/>
+                                    <ColumnDefinition Width="{Binding SplitWaiting}"/>
+                                </Grid.ColumnDefinitions>
+                                <Rectangle Grid.Column="0" Fill="{DynamicResource StatusSuccessFg}"/>
+                                <Rectangle Grid.Column="1" Fill="{DynamicResource StatusFailedFg}"/>
+                                <Rectangle Grid.Column="2" Fill="{DynamicResource StatusRunningFg}"/>
+                                <Rectangle Grid.Column="3" Fill="{DynamicResource BgChip}"/>
+                            </Grid>
+                        </DockPanel>
+                    </StackPanel>
 
-                    <!-- Gantt body -->
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{Binding Timeline.Lanes}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate DataType="{x:Type exec:TimelineAgentLane}">
-                                    <Grid Height="40" Margin="0,1">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="120"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <!-- Agent label -->
-                                        <Border Grid.Column="0" Background="{DynamicResource AgentColumnBg}"
-                                                BorderBrush="{DynamicResource RowBorder}" BorderThickness="0,0,0.5,0"
-                                                Padding="8,0">
-                                            <TextBlock Text="{Binding AgentName}" FontFamily="Consolas" FontSize="{StaticResource FontSize10}"
-                                                       FontWeight="Medium" Foreground="{DynamicResource TextPrimary}"
-                                                       VerticalAlignment="Center"/>
-                                        </Border>
-                                        <!-- Action bars: rendered by the custom GanttRow control
-                                             (single OnRender pass instead of a per-bar ItemsControl) -->
-                                        <controls:GanttRow Grid.Column="1"
-                                                           Actions="{Binding Bars}"
-                                                           Background="{StaticResource DashBgCard}"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                    <!-- Toolbar -->
+                    <Border Grid.Row="1" Padding="4,6" BorderBrush="{DynamicResource RowBorder}" BorderThickness="0,0.5,0,0.5">
+                        <WrapPanel>
+                            <TextBlock Text="Run" Margin="0,0,6,0" VerticalAlignment="Center"
+                                       FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource TextDim}"/>
+                            <ComboBox ItemsSource="{Binding Runs}" SelectedItem="{Binding SelectedRun}" DisplayMemberPath="Text"
+                                      MinWidth="320" Margin="0,0,12,0" FontSize="{StaticResource FontSize10}"
+                                      AutomationProperties.Name="Run"
+                                      AutomationProperties.AutomationId="ExecutionDashboard.Timeline.RunPicker"/>
+                            <TextBlock Text="Zoom" Margin="0,0,6,0" VerticalAlignment="Center"
+                                       FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource TextDim}"/>
+                            <RadioButton Content="Fit run" GroupName="TimelineZoom" IsChecked="{Binding IsZoomFit}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                         FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource TextPrimary}"/>
+                            <RadioButton Content="15 min" GroupName="TimelineZoom" IsChecked="{Binding IsZoom15}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                         FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource TextPrimary}"/>
+                            <RadioButton Content="1 h" GroupName="TimelineZoom" IsChecked="{Binding IsZoom1h}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                         FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource TextPrimary}"/>
+                            <RadioButton Content="4 h" GroupName="TimelineZoom" IsChecked="{Binding IsZoom4h}" Margin="0,0,14,0" VerticalAlignment="Center"
+                                         FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource TextPrimary}"/>
+                            <CheckBox Content="Follow now" IsChecked="{Binding FollowNow}" Margin="0,0,12,0" VerticalAlignment="Center"
+                                      FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource TextPrimary}"/>
+                            <CheckBox Content="Only agents in this run" IsChecked="{Binding OnlyAgentsInRun}" Margin="0,0,12,0" VerticalAlignment="Center"
+                                      FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource TextPrimary}"/>
+                            <Button Content="Refresh" Command="{Binding RefreshCommand}" Style="{StaticResource DashboardToolbarBtn}"
+                                    AutomationProperties.AutomationId="ExecutionDashboard.Timeline.Refresh"/>
+                            <!-- Legend -->
+                            <StackPanel Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
+                                <Rectangle Width="14" Height="8" Style="{StaticResource TimelineDoneSeg}"/>
+                                <TextBlock Text="Done" Margin="3,0,8,0" FontSize="{StaticResource FontSize9}" Foreground="{DynamicResource TextDim}"/>
+                                <Rectangle Width="14" Height="8" Style="{StaticResource TimelineFailedSeg}"/>
+                                <TextBlock Text="Failed" Margin="3,0,8,0" FontSize="{StaticResource FontSize9}" Foreground="{DynamicResource TextDim}"/>
+                                <Rectangle Width="14" Height="8" Style="{StaticResource TimelineRunningSeg}"/>
+                                <TextBlock Text="Running" Margin="3,0,8,0" FontSize="{StaticResource FontSize9}" Foreground="{DynamicResource TextDim}"/>
+                                <Rectangle Width="14" Height="8" Style="{StaticResource TimelineRemainSeg}"/>
+                                <TextBlock Text="Expected remaining" Margin="3,0,8,0" FontSize="{StaticResource FontSize9}" Foreground="{DynamicResource TextDim}"/>
+                                <Rectangle Width="14" Height="8" Style="{StaticResource TimelineOverSeg}"/>
+                                <TextBlock Text="Over expected" Margin="3,0,8,0" FontSize="{StaticResource FontSize9}" Foreground="{DynamicResource TextDim}"/>
+                                <Rectangle Width="14" Height="8" Style="{StaticResource TimelineRebootSeg}"/>
+                                <TextBlock Text="Reboot" Margin="3,0,8,0" FontSize="{StaticResource FontSize9}" Foreground="{DynamicResource TextDim}"/>
+                                <Rectangle Width="14" Height="8" Style="{StaticResource TimelineWaitingSeg}"/>
+                                <TextBlock Text="Waiting (forecast)" Margin="3,0,0,0" FontSize="{StaticResource FontSize9}" Foreground="{DynamicResource TextDim}"/>
+                            </StackPanel>
+                        </WrapPanel>
+                    </Border>
+
+                    <!-- Empty state -->
+                    <TextBlock Grid.Row="2" Text="{Binding EmptyText}" Margin="12" FontSize="{StaticResource FontSize11}"
+                               Foreground="{DynamicResource TextDim}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasRun}" Value="False">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <!-- Chart: fixed agent column on the left, scrolling time area on the right -->
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                  Visibility="{Binding HasRun, Converter={StaticResource BoolToVis}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="260"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Background="{DynamicResource AgentColumnBg}">
+                                <Border Height="24" BorderBrush="{DynamicResource RowBorder}" BorderThickness="0,0,0.5,0.5" Padding="8,0">
+                                    <TextBlock Text="Agent" VerticalAlignment="Center" FontSize="{StaticResource FontSize9}" Foreground="{DynamicResource TextDim}"/>
+                                </Border>
+                                <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type exec:TimelineRowVM}">
+                                            <Border Height="{x:Static exec:TimelineRowVM.RowHeight}" Padding="8,2"
+                                                    BorderBrush="{DynamicResource RowBorder}" BorderThickness="0,0,0.5,0.5"
+                                                    ToolTip="{Binding StatusText}">
+                                                <DockPanel>
+                                                    <Ellipse x:Name="Dot" Width="8" Height="8" Margin="0,0,6,0" DockPanel.Dock="Left"
+                                                             VerticalAlignment="Center" Fill="{DynamicResource TextDim}"/>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Agent}" FontFamily="{StaticResource FontMono}" FontSize="{StaticResource FontSize10}"
+                                                                   FontWeight="Medium" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding StatusText}" FontSize="{StaticResource FontSize9}"
+                                                                   Foreground="{DynamicResource TextDim}" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding State}" Value="Running">
+                                                    <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource StatusRunningFg}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="Failed">
+                                                    <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource StatusFailedFg}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding State}" Value="Done">
+                                                    <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource StatusSuccessFg}"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <ScrollViewer x:Name="TimelineHScroll" Grid.Column="1" HorizontalScrollBarVisibility="Auto"
+                                          VerticalScrollBarVisibility="Disabled" SizeChanged="TimelineHScroll_SizeChanged">
+                                <Grid Width="{Binding ContentWidth}" HorizontalAlignment="Left" Background="{DynamicResource DashBgCard}">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="24"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+
+                                    <!-- Grid lines on every tick -->
+                                    <ItemsControl Grid.Row="0" Grid.RowSpan="2" ItemsSource="{Binding Ticks}" Focusable="False" IsHitTestVisible="False">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><Canvas/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemContainerStyle>
+                                            <Style TargetType="ContentPresenter">
+                                                <Setter Property="Canvas.Left" Value="{Binding X}"/>
+                                            </Style>
+                                        </ItemsControl.ItemContainerStyle>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Rectangle Width="1" Fill="{DynamicResource RowBorder}"
+                                                           Height="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- Axis labels -->
+                                    <ItemsControl Grid.Row="0" ItemsSource="{Binding Ticks}" Focusable="False" IsHitTestVisible="False">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><Canvas/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemContainerStyle>
+                                            <Style TargetType="ContentPresenter">
+                                                <Setter Property="Canvas.Left" Value="{Binding X}"/>
+                                                <Setter Property="Canvas.Top" Value="5"/>
+                                            </Style>
+                                        </ItemsControl.ItemContainerStyle>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Label}" Margin="3,0,0,0" FontSize="{StaticResource FontSize9}"
+                                                           FontFamily="{StaticResource FontMono}" Foreground="{DynamicResource TextDim}"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- Agent rows -->
+                                    <ItemsControl Grid.Row="1" ItemsSource="{Binding Rows}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type exec:TimelineRowVM}">
+                                                <Border Height="{x:Static exec:TimelineRowVM.RowHeight}" BorderBrush="{DynamicResource RowBorder}" BorderThickness="0,0,0,0.5">
+                                                    <ItemsControl ItemsSource="{Binding Bars}" Focusable="False">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate><Canvas/></ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemContainerStyle>
+                                                            <Style TargetType="ContentPresenter">
+                                                                <Setter Property="Canvas.Left" Value="{Binding X}"/>
+                                                                <Setter Property="Canvas.Top" Value="6"/>
+                                                            </Style>
+                                                        </ItemsControl.ItemContainerStyle>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate DataType="{x:Type exec:TimelineBarVM}">
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <Button Width="{Binding Width}" Height="20" Style="{StaticResource TimelineBarButton}"
+                                                                            Command="{Binding DataContext.ActivateBarCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                                                                            CommandParameter="{Binding}"
+                                                                            ToolTip="{Binding Tooltip}" ToolTipService.ShowDuration="60000"
+                                                                            AutomationProperties.Name="{Binding AccessibleName}"
+                                                                            AutomationProperties.HelpText="{Binding Tooltip}">
+                                                                        <Canvas Width="{Binding Width}" Height="20" ClipToBounds="False">
+                                                                            <Rectangle x:Name="Main" Width="{Binding MainWidth}" Height="20"/>
+                                                                            <Rectangle Canvas.Left="{Binding RemainX}" Width="{Binding RemainWidth}" Height="20" Style="{StaticResource TimelineRemainSeg}"/>
+                                                                            <Rectangle Canvas.Left="{Binding OverX}" Width="{Binding OverWidth}" Height="20" Style="{StaticResource TimelineOverSeg}"/>
+                                                                            <Rectangle Canvas.Left="{Binding RebootX}" Canvas.Top="14" Width="{Binding RebootWidth}" Height="6" Style="{StaticResource TimelineRebootSeg}"/>
+                                                                            <TextBlock x:Name="Label" Text="{Binding Label}" Canvas.Left="4" Canvas.Top="2" MaxWidth="{Binding MainWidth}"
+                                                                                       TextTrimming="CharacterEllipsis" FontSize="{StaticResource FontSize9}"/>
+                                                                        </Canvas>
+                                                                    </Button>
+                                                                    <TextBlock Text="{Binding OverBadge}" Margin="4,3,0,0" FontSize="{StaticResource FontSize9}" FontWeight="SemiBold"
+                                                                               Foreground="{DynamicResource StatusWarningFg}"
+                                                                               Visibility="{Binding HasOverBadge, Converter={StaticResource BoolToVis}}"/>
+                                                                </StackPanel>
+                                                                <DataTemplate.Triggers>
+                                                                    <DataTrigger Binding="{Binding Kind}" Value="Done">
+                                                                        <Setter TargetName="Main" Property="Style" Value="{StaticResource TimelineDoneSeg}"/>
+                                                                        <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource StatusSuccessFg}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Kind}" Value="Failed">
+                                                                        <Setter TargetName="Main" Property="Style" Value="{StaticResource TimelineFailedSeg}"/>
+                                                                        <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource StatusFailedFg}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Kind}" Value="Running">
+                                                                        <Setter TargetName="Main" Property="Style" Value="{StaticResource TimelineRunningSeg}"/>
+                                                                        <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource StatusRunningFg}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Kind}" Value="Waiting">
+                                                                        <Setter TargetName="Main" Property="Style" Value="{StaticResource TimelineWaitingSeg}"/>
+                                                                        <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource TextDim}"/>
+                                                                    </DataTrigger>
+                                                                </DataTemplate.Triggers>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- Now line (running runs only) -->
+                                    <TextBlock Grid.Row="0" Text="{Binding NowLabel}" Margin="{Binding NowMargin}" HorizontalAlignment="Left"
+                                               VerticalAlignment="Top" Padding="4,0,0,0" FontSize="{StaticResource FontSize9}" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource StatusFailedFg}" IsHitTestVisible="False"
+                                               Visibility="{Binding ShowNow, Converter={StaticResource BoolToVis}}"/>
+                                    <Rectangle Grid.Row="0" Grid.RowSpan="2" Width="2" HorizontalAlignment="Left" Margin="{Binding NowMargin}"
+                                               Fill="{DynamicResource StatusFailedFg}" IsHitTestVisible="False"
+                                               Visibility="{Binding ShowNow, Converter={StaticResource BoolToVis}}"/>
+                                </Grid>
+                            </ScrollViewer>
+                        </Grid>
                     </ScrollViewer>
+
+                    <!-- Running now -->
+                    <Border Grid.Row="3" Margin="0,6,0,0" Padding="6" BorderBrush="{DynamicResource RowBorder}" BorderThickness="0,0.5,0,0"
+                            Visibility="{Binding HasRunningNow, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <TextBlock Text="Running now" FontSize="{StaticResource FontSize10}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4"/>
+                            <Grid TextElement.FontSize="{StaticResource FontSize9}" TextElement.Foreground="{DynamicResource TextDim}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="160"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="70"/>
+                                    <ColumnDefinition Width="110"/>
+                                    <ColumnDefinition Width="90"/>
+                                    <ColumnDefinition Width="60"/>
+                                    <ColumnDefinition Width="120"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Agent"/>
+                                <TextBlock Grid.Column="1" Text="Step"/>
+                                <TextBlock Grid.Column="2" Text="Started"/>
+                                <TextBlock Grid.Column="3" Text="Elapsed"/>
+                                <TextBlock Grid.Column="4" Text="Expected"/>
+                                <TextBlock Grid.Column="5" Text="Remaining"/>
+                                <TextBlock Grid.Column="6" Text="Finish"/>
+                                <TextBlock Grid.Column="7" Text="Progress"/>
+                            </Grid>
+                            <ScrollViewer MaxHeight="140" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding RunningNow}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type exec:RunningNowVM}">
+                                            <Grid Margin="0,2" TextElement.FontSize="{StaticResource FontSize10}" TextElement.Foreground="{DynamicResource TextPrimary}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="160"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="60"/>
+                                                    <ColumnDefinition Width="70"/>
+                                                    <ColumnDefinition Width="110"/>
+                                                    <ColumnDefinition Width="90"/>
+                                                    <ColumnDefinition Width="60"/>
+                                                    <ColumnDefinition Width="120"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding Agent}" FontFamily="{StaticResource FontMono}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Step}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Started}"/>
+                                                <TextBlock Grid.Column="3" Text="{Binding Elapsed}"/>
+                                                <TextBlock Grid.Column="4" Text="{Binding Expected}"/>
+                                                <TextBlock Grid.Column="5" Text="{Binding Remaining}"/>
+                                                <TextBlock Grid.Column="6" Text="{Binding Finish}"/>
+                                                <ProgressBar Grid.Column="7" Height="6" Minimum="0" Maximum="100" Value="{Binding Percent, Mode=OneWay}"
+                                                             VerticalAlignment="Center" Foreground="{DynamicResource StatusRunningFg}" Background="{DynamicResource BgChip}"
+                                                             AutomationProperties.Name="{Binding Step}"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </Border>
                 </Grid>
             </TabItem>
 
             <!-- ??? TAB 3: Unified Log View ???????????????????????? -->
-            <TabItem Header="Unified Log">
+            <TabItem Header="Unified Log" x:Name="UnifiedLogTab">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>

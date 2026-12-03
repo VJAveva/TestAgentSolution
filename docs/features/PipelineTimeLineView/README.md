@@ -2,8 +2,8 @@
 feature: PipelineTimeLineView
 status: In progress
 owner: Vinodkumar Javvadi
-code: [TestControllerGrpc.Core/Timeline/ActionDurationHistory.cs, TestControllerGrpc.Core/Timeline/DurationEstimator.cs, TestControllerGrpc.Core/Timeline/RunForecaster.cs, TestControllerGrpc.Core/Timeline/RunTimeline.cs, TestController.Api/Controllers/TimelineController.cs, TestController.WebApi/Endpoints/TimelineEndpoints.cs, TestController.Persistence/RunHistory/RunHistoryStore.cs, TestController.Persistence/RunHistory/RunHistoryLocation.cs, TestControllerGrpc.Core/Services/ExecutionSessionManager.cs, TestControllerGrpc.Core/Services/PipelineExecutorBase.cs, TestControllerGrpc/Services/AgentGrpcDispatcher.cs, TestController.WebApi/Services/StandaloneAgentDispatcher.cs, TestControllerGrpc/App.xaml.cs, deploy/Invoke-Patch.ps1]
-tests: [TestControllerGrpc.Tests/Timeline/TimelineCaptureTests.cs, TestControllerGrpc.Tests/Timeline/RunForecastTests.cs, TestControllerGrpc.Tests/Timeline/RunTimelineTests.cs, TestController.WebApi.Tests/Timeline/TimelineEndpointTests.cs, deploy/Invoke-Patch.Tests.ps1]
+code: [TestControllerGrpc.Core/Timeline/ActionDurationHistory.cs, TestControllerGrpc.Core/Timeline/DurationEstimator.cs, TestControllerGrpc.Core/Timeline/RunForecaster.cs, TestControllerGrpc.Core/Timeline/RunTimeline.cs, TestControllerGrpc/ViewModels/Execution/RunTimelineVM.cs, TestControllerGrpc/ViewModels/Execution/TimelineLayout.cs, TestControllerGrpc/Views/ExecutionDashboardWindow.xaml, TestController.Api/Controllers/TimelineController.cs, TestController.WebApi/Endpoints/TimelineEndpoints.cs, TestController.Persistence/RunHistory/RunHistoryStore.cs, TestController.Persistence/RunHistory/RunHistoryLocation.cs, TestControllerGrpc.Core/Services/ExecutionSessionManager.cs, TestControllerGrpc.Core/Services/PipelineExecutorBase.cs, TestControllerGrpc/Services/AgentGrpcDispatcher.cs, TestController.WebApi/Services/StandaloneAgentDispatcher.cs, TestControllerGrpc/App.xaml.cs, deploy/Invoke-Patch.ps1]
+tests: [TestControllerGrpc.Tests/Timeline/TimelineCaptureTests.cs, TestControllerGrpc.Tests/Timeline/RunForecastTests.cs, TestControllerGrpc.Tests/Timeline/RunTimelineTests.cs, TestControllerGrpc.Tests/Timeline/RunTimelineViewTests.cs, TestController.WebApi.Tests/Timeline/TimelineEndpointTests.cs, deploy/Invoke-Patch.Tests.ps1]
 last-verified: 2026-12-03
 ---
 
@@ -42,10 +42,29 @@ last-verified: 2026-12-03
     the steps that ran and forecasts nothing. A step still running when a run is cancelled shows as failed at the
     run's end.
   - Run picker: the last 20 runs, running ones first; the first entry is the default selection.
-- Next: Part 2b WPF view, Part 3 web view.
+- **Part 2b (done):** the WPF Timeline tab (Execution Dashboard) shows that model; it replaces the old Gantt
+  (`TimelineVM` / `GanttRow`, removed).
+- Next: Part 3 web view.
 
 ## How to use
-- WPF and web views: not built yet (Parts 2b and 3); the Timeline tab is unchanged.
+- WPF: Execution Dashboard > **Timeline** tab.
+  - Run picker: the last 20 runs, running ones first. It opens on the newest running run, else the newest finished
+    one; a run you pick stays selected when another run starts.
+  - Header: elapsed, remaining, expected finish (`≥ time` + "N steps without estimate" when it is a lower bound,
+    "estimate unavailable" on a host without history), steps done / total, failed, and the progress bar split into
+    done / failed / running / waiting. A finished run shows its actual finish and no now line.
+  - Toolbar: zoom Fit run / 15 min / 1 h / 4 h (wider runs scroll sideways), Follow now (keeps the now line at about
+    70% of the view), Only agents in this run (off adds the other registered agents as idle rows), Refresh, legend.
+  - Rows: Controller first, then the run's agents. The left column shows the agent and what it is doing, e.g.
+    `Execute RDI · 8m of ~24m · ~16m left`, `Idle · next: Sending Email ~23:46`, `Install build failed (exit 1603)`.
+  - Bars: done (green), failed (red), running (blue) + expected remaining (dashed), over expected (amber), reboot
+    window (dashed strip), waiting forecast (dashed outline). At least 6 px wide; a finished step that overran shows
+    `+8m`. Hover for the full details; click, or Tab + Enter, opens the Unified Log for that run and agent.
+  - Running now: one line per running step with started, elapsed, expected (and its number of runs), remaining,
+    finish and progress.
+  - Updates: the now line, running bars and header move every second without a redraw; the model is re-read
+    (at most every 250 ms) on step progress, run start and run end.
+- Web view: not built yet (Part 3).
 - REST (permission `Pipeline_View`; enums are sent as text):
   - `GET /api/execution/timeline/runs` - the run picker.
   - `GET /api/execution/sessions/{sessionId}/timeline` - one run's model. 400 for a malformed id, 404 for an
@@ -81,8 +100,9 @@ Invoke-Pester -Path .\deploy\Invoke-Patch.Tests.ps1
 ```
 
 ## Known gaps
-- Parts 2b and 3 are not built: the Timeline tab (WPF and web) is unchanged.
-- No live push yet: a client re-reads the model when a run changes (Parts 2b and 3 hook the existing progress events).
+- Part 3 is not built: the web Timeline is unchanged.
+- No live push to web clients yet: Part 3 re-reads the model on the existing progress events.
+- No Ctrl+wheel zoom; the WPF view zooms with the toolbar only.
 - RunWhen is forecast from the run's patch count only; an unknown RunWhen value is forecast as skipped, the same as
   the executor.
 

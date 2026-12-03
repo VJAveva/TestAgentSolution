@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using TestControllerGrpc.Core.Timeline;
 using TestControllerGrpc.Services;
 using TestControllerGrpc.ViewModels.Execution;
 
@@ -11,12 +12,11 @@ namespace TestControllerGrpc.Views;
 
 public partial class ExecutionDashboardWindow : Window
 {
-    private TimelineVM? _timeline;
+    private RunTimelineVM? _timeline;
     private readonly HashSet<string> _selectedAgents = new(StringComparer.OrdinalIgnoreCase);
 
     // Named element references resolved after load
     private ItemsControl? _pipelineSessionList;
-    private Canvas? _timeAxis;
     private ComboBox? _sessionFilter;
     private ComboBox? _severityFilter;
     private ItemsControl? _agentTogglePanel;
@@ -49,20 +49,25 @@ public partial class ExecutionDashboardWindow : Window
 
         // Resolve named elements from visual tree
         _pipelineSessionList = FindDescendant<ItemsControl>(this, "PipelineSessionList");
-        _timeAxis = FindDescendant<Canvas>(this, "TimeAxis");
         _sessionFilter = FindDescendant<ComboBox>(this, "SessionFilter");
         _severityFilter = FindDescendant<ComboBox>(this, "SeverityFilter");
         _agentTogglePanel = FindDescendant<ItemsControl>(this, "AgentTogglePanel");
         _logSearchBox = FindDescendant<TextBox>(this, "LogSearchBox");
 
-        // Create and bind the TimelineVM
-        _timeline = new TimelineVM(VM, Dispatcher);
-        _timeline.PropertyChanged += (_, args) =>
+        // The run timeline needs the controller's services; the standalone dashboard has none.
+        if (_timeline is null && App.Services?.GetService(typeof(RunTimelineService)) is RunTimelineService timelines)
         {
-            if (args.PropertyName is nameof(TimelineVM.CursorSeconds) or nameof(TimelineVM.TotalSeconds))
-                UpdateTimeAxis();
-        };
-        VM.Timeline = _timeline;
+            var dispatcher = App.Services.GetService(typeof(IAgentGrpcDispatcher)) as IAgentGrpcDispatcher;
+            _timeline = new RunTimelineVM(
+                timelines,
+                App.Services.GetService(typeof(IEventAggregator)) as IEventAggregator,
+                Dispatcher,
+                dispatcher is null ? null : () => dispatcher.RegisteredAgents);
+            _timeline.ScrollRequested += ScrollTimelineTo;
+            _timeline.BarActivated += ShowLogFor;
+            VM.Timeline = _timeline;
+            _ = _timeline.ReloadAsync();
+        }
 
         PopulateSessionFilter();
         PopulateAgentToggles();
@@ -143,70 +148,31 @@ public partial class ExecutionDashboardWindow : Window
 
     // ?? Timeline Tab ????????????????????????????????????????????????
 
-    private void UpdateTimeAxis()
+    private void TimelineHScroll_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (_timeline == null || _timeAxis == null) return;
-
-        _timeAxis.Children.Clear();
-        var width = _timeAxis.ActualWidth > 0 ? _timeAxis.ActualWidth : 1000;
-        var totalSec = _timeline.TotalSeconds;
-        if (totalSec <= 0) return;
-
-        for (double t = 0; t <= totalSec; t += 15)
-        {
-            var x = t / totalSec * width;
-            var line = new Line
-            {
-                X1 = x, Y1 = 18, X2 = x, Y2 = 24,
-                Stroke = FindResource("TextDim") as Brush,
-                StrokeThickness = 0.5
-            };
-            _timeAxis.Children.Add(line);
-
-            var minutes = (int)(t / 60);
-            var seconds = (int)(t % 60);
-            var label = new TextBlock
-            {
-                Text = $"{minutes}:{seconds:D2}",
-                FontSize = 9,
-                Foreground = FindResource("TextDim") as Brush
-            };
-            Canvas.SetLeft(label, x + 2);
-            Canvas.SetTop(label, 2);
-            _timeAxis.Children.Add(label);
-        }
+        if (_timeline != null && e.NewSize.Width > 0) _timeline.ViewportWidth = e.NewSize.Width;
     }
 
-    private void BarCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+    /// <summary>Follow now: keep the now line at about 70% of the visible width.</summary>
+    private void ScrollTimelineTo(double x)
     {
-        if (sender is not Canvas canvas || _timeline == null) return;
-        var width = canvas.ActualWidth;
-        var totalSec = _timeline.TotalSeconds;
-        if (totalSec <= 0 || width <= 0) return;
+        var target = Math.Max(0, x - TimelineHScroll.ViewportWidth * 0.7);
+        if (Math.Abs(TimelineHScroll.HorizontalOffset - target) > 1) TimelineHScroll.ScrollToHorizontalOffset(target);
+    }
 
-        foreach (var child in canvas.Children)
+    /// <summary>A bar was clicked: show that run's log, filtered to the bar's agent.</summary>
+    private void ShowLogFor(TimelineBarVM bar)
+    {
+        if (VM == null) return;
+        if (_sessionFilter != null)
         {
-            if (child is ItemsControl ic)
-            {
-                for (int i = 0; i < ic.Items.Count; i++)
-                {
-                    if (ic.Items[i] is TimelineBar bar &&
-                        ic.ItemContainerGenerator.ContainerFromIndex(i) is ContentPresenter cp)
-                    {
-                        var left = bar.OffsetSeconds / totalSec * width;
-                        var barWidth = Math.Max(4, bar.DurationSeconds / totalSec * width);
-                        Canvas.SetLeft(cp, left);
-                        cp.Width = barWidth;
-                    }
-                }
-            }
-
-            if (child is Line line && line.Name == "CursorLine")
-            {
-                var cx = _timeline.CursorSeconds / totalSec * width;
-                Canvas.SetLeft(line, cx);
-            }
+            var item = _sessionFilter.Items.OfType<ComboBoxItem>().FirstOrDefault(i => i.Tag as string == bar.SessionId);
+            if (item != null) _sessionFilter.SelectedItem = item;
         }
+        VM.SelectedSessionId = bar.SessionId;
+        VM.SelectedAgentName = bar.Bar.Agent;
+        ApplyLogFilters();
+        UnifiedLogTab.IsSelected = true;
     }
 
     // ?? Unified Log Tab ?????????????????????????????????????????????
