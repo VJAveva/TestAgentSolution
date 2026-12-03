@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useRenderCount } from '../../hooks/useRenderCount';
 import { useExecutionDashboard } from '../../hooks/useExecutionDashboard';
 import { AgentRow } from './AgentRow';
+import { FailurePanel } from './FailurePanel';
 import { apiFetch } from '../../lib/api';
+import { causeRoles, useFailureAnalysisStore } from '../../stores/failureAnalysisStore';
 import type { SessionSummary } from '../../types/execution';
 
 interface Props {
@@ -14,9 +16,9 @@ interface Props {
 
 const statusClasses: Record<string, { badge: string; label: string }> = {
   Running:        { badge: 'bg-accent/10 text-accent', label: 'Running' },
-  Success:        { badge: 'bg-acc-green/10 text-acc-green', label: 'Completed' },
+  Success:        { badge: 'bg-acc-green/10 text-acc-green', label: 'Succeeded' },
   Failed:         { badge: 'bg-acc-red/10 text-acc-red', label: 'Failed' },
-  PartialFailure: { badge: 'bg-acc-amber/10 text-acc-amber', label: 'Partial Failure' },
+  PartialFailure: { badge: 'bg-acc-amber/10 text-acc-amber', label: 'Completed with failures' },
   Cancelled:      { badge: 'bg-acc-amber/10 text-acc-amber', label: 'Cancelled' },
   Queued:         { badge: 'bg-bg-surface text-text-muted', label: 'Queued' },
 };
@@ -28,6 +30,14 @@ export function SessionCard({
   const [isExpanded, setIsExpanded] = useState(!collapsed);
   const { selectAgent } = useExecutionDashboard();
   const style = statusClasses[session.status] || statusClasses.Queued;
+
+  const analysis = useFailureAnalysisStore(s => s.analyses[session.sessionId]);
+  const loadAnalysis = useFailureAnalysisStore(s => s.load);
+  const hasFailures = !session.isDemo && (session.failedActions > 0 || session.status === 'Failed' || session.status === 'PartialFailure');
+  useEffect(() => {
+    if (hasFailures) void loadAnalysis(session.sessionId, `${session.failedActions}|${session.completedActions}|${session.status}`);
+  }, [hasFailures, loadAnalysis, session.sessionId, session.failedActions, session.completedActions, session.status]);
+  const roles = useMemo(() => causeRoles(analysis), [analysis]);
 
   const handleCancel = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -57,7 +67,8 @@ export function SessionCard({
           </span>
 
           {/* Status badge */}
-          <span className={`text-[10px] font-medium px-2 py-0.5 rounded ${style.badge}`}>
+          <span className={`text-[10px] font-medium px-2 py-0.5 rounded ${style.badge}`}
+                title={session.failureVerdict ?? undefined}>
             {style.label}
           </span>
 
@@ -107,6 +118,9 @@ export function SessionCard({
         </div>
       </div>
 
+      {/* Why did this run fail? */}
+      {analysis && <FailurePanel analysis={analysis} />}
+
       {/* Agent rows (expanded) */}
       {isExpanded && (
         <div className="border-t border-bdr">
@@ -114,6 +128,7 @@ export function SessionCard({
             <AgentRow
               key={agent.agentName}
               agent={agent}
+              roles={roles}
               onClick={() => selectAgent(agent.agentName)}
             />
           ))}

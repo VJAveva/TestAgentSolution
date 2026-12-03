@@ -25,9 +25,11 @@ const pillClasses: Record<string, { classes: string; icon: string }> = {
 
 interface Props {
   action: ActionExecution;
+  /** Root cause: marked. Consequence: dimmed, and the tooltip names the cause. */
+  cause?: { role: 'Root' | 'Consequence'; text: string };
 }
 
-export function ActionPill({ action }: Props) {
+export function ActionPill({ action, cause }: Props) {
   const style = pillClasses[action.status] || pillClasses.Pending;
 
   // Shorten command for display
@@ -48,10 +50,17 @@ export function ActionPill({ action }: Props) {
         `Status: ${action.status}\n` +
         (action.exitCode !== undefined ? `Exit: ${action.exitCode}\n` : '') +
         (action.errorMessage || '') +
-        (action.duration ? `\nDuration: ${action.duration}` : '')
+        (action.duration ? `\nDuration: ${action.duration}` : '') +
+        (cause ? `\n${cause.text}` : '')
       }
-      className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded border whitespace-nowrap max-w-[200px] overflow-hidden text-ellipsis cursor-default ${style.classes}`}
+      data-cause={cause?.role}
+      className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded border whitespace-nowrap max-w-[200px] overflow-hidden text-ellipsis cursor-default ${style.classes} ${
+        cause?.role === 'Root' ? 'border-2 border-acc-red' : cause?.role === 'Consequence' ? 'opacity-50' : ''
+      }`}
     >
+      {cause?.role === 'Root' && (
+        <span className="text-[9px] font-bold px-1 rounded-sm bg-acc-red text-white shrink-0">ROOT</span>
+      )}
       <span className="text-[10px] shrink-0">{style.icon}</span>
       {label}
     </span>

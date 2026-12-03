@@ -1,5 +1,6 @@
 import { ActionPill } from './ActionPill';
 import { useRenderCount } from '../../hooks/useRenderCount';
+import { roleOf, type CauseRole } from '../../stores/failureAnalysisStore';
 import type { AgentExecution } from '../../types/execution';
 
 const agentStatusClasses: Record<string, { color: string; text: string }> = {
@@ -21,9 +22,11 @@ const agentProgressBg: Record<string, string> = {
 interface Props {
   agent: AgentExecution;
   onClick: () => void;
+  /** Root-cause roles of the run's steps, keyed by agent + step. */
+  roles?: Map<string, CauseRole>;
 }
 
-export function AgentRow({ agent, onClick }: Props) {
+export function AgentRow({ agent, onClick, roles }: Props) {
   useRenderCount('AgentRow');
   const status = agentStatusClasses[agent.status] || agentStatusClasses.Idle;
   const progressBg = agentProgressBg[agent.status] || 'bg-text-muted';
@@ -57,7 +60,7 @@ export function AgentRow({ agent, onClick }: Props) {
             {i > 0 && (
               <span className="text-text-muted text-[9px]">&#8594;</span>
             )}
-            <ActionPill action={action} />
+            <ActionPill action={action} cause={roles && roleOf(roles, agent.agentName, action.tag)} />
           </span>
         ))}
 

@@ -22,6 +22,8 @@ export interface SessionSummary {
   buildLabel?: string;
   /** Fabricated by the Demo toggle. Never counted in the real totals. */
   isDemo?: boolean;
+  /** One-line "why it failed", saved when the run finished; absent when nothing failed. */
+  failureVerdict?: string | null;
 }
 
 /// Attribution for who triggered a run (display only — not an authorization input).
