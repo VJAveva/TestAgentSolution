@@ -253,6 +253,43 @@ function Backup-File {
     return $backupRoot
 }
 
+# Where the controller keeps run-history.db on the target, as a UNC path. Mirrors App.xaml.cs: RunHistory:DatabasePath,
+# else Logging:LogDirectory / LogDirectory, else C:\TestControllerService\Logs.
+function Get-ControllerDataFile {
+    param([string]$TargetRoot, [string]$Node)
+
+    $dir = 'C:\TestControllerService\Logs'
+    $file = 'run-history.db'
+    $cfgPath = Join-Path $TargetRoot 'appsettings.json'
+    if (Test-Path $cfgPath) {
+        $cfg = Get-Content $cfgPath -Raw | ConvertFrom-Json
+        if ($cfg.Logging -and $cfg.Logging.LogDirectory) { $dir = $cfg.Logging.LogDirectory }
+        elseif ($cfg.LogDirectory) { $dir = $cfg.LogDirectory }
+        if ($cfg.RunHistory -and $cfg.RunHistory.DatabasePath) { $file = $cfg.RunHistory.DatabasePath }
+    }
+    # [IO.Path]::Combine, not Join-Path: the drive is the target node's and may not exist here.
+    $local = [IO.Path]::Combine($dir, $file)
+    if ($local -match '^([A-Za-z]):\\(.*)$') { return "\\$Node\$($Matches[1])`$\$($Matches[2])" }
+    return $local
+}
+
+# Copies run-history.db into _patchbackup\data-<stamp>. Kept out of <stamp> so a rollback never rewinds the history.
+function Backup-DataFile {
+    param([string]$TargetRoot, [string]$DataFile, [string]$Stamp)
+
+    if (-not (Test-Path $DataFile)) { Write-Info "no $(Split-Path $DataFile -Leaf) yet - nothing to back up"; return $null }
+
+    $dest = Join-Path $TargetRoot "_patchbackup\data-$Stamp"
+    New-Item -ItemType Directory -Path $dest -Force | Out-Null
+    $copy = Join-Path $dest (Split-Path $DataFile -Leaf)
+    Copy-Item -Path $DataFile -Destination $copy -Force
+    if ((Get-Sha $DataFile) -ne (Get-Sha $copy)) {
+        throw "ABORT: backup of $DataFile does not match the original. Nothing has been overwritten."
+    }
+    Write-Ok "backed up $(Split-Path $DataFile -Leaf) to _patchbackup\data-$Stamp"
+    return $copy
+}
+
 function Copy-Verified {
     param([string]$SourceRoot, [string]$TargetRoot, $Changed)
 
@@ -364,7 +401,9 @@ function Invoke-PatchRollback {
     if (-not (Test-Path $root)) { Write-Warn "$Label - no backups found"; return $true }
 
     if (-not $Stamp) {
-        $latest = Get-ChildItem $root -Directory | Sort-Object Name -Descending | Select-Object -First 1
+        # Only deploy stamps: data-<stamp> folders hold history, not files to put back.
+        $latest = Get-ChildItem $root -Directory | Where-Object { $_.Name -match '^\d{8}-\d{6}$' } |
+            Sort-Object Name -Descending | Select-Object -First 1
         if (-not $latest) { Write-Warn "$Label - no backups found"; return $true }
         $Stamp = $latest.Name
     }
@@ -631,6 +670,9 @@ foreach ($name in $components) {
     if (-not $Apply) { Write-Warn 'DRY RUN - nothing copied.'; continue }
 
     Backup-File -TargetRoot $spec.Path -Changed $changed -Stamp $stamp | Out-Null
+    if ($name -eq 'controller') {
+        Backup-DataFile -TargetRoot $spec.Path -DataFile (Get-ControllerDataFile -TargetRoot $spec.Path -Node $Node) -Stamp $stamp | Out-Null
+    }
 
     $offline = $null
     if ($name -eq 'web') {

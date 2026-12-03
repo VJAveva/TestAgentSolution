@@ -628,6 +628,15 @@ public sealed class ExecutionSession
     public IReadOnlyList<AgentSessionSummary> GetAgentSummaries()
         => _agentSummaries.Values.ToList();
 
+    // In memory only: "last output 12s ago" matters while a step runs, not afterwards.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> _lastOutputUtc =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    public void NoteOutput(string agentName, DateTime utc) => _lastOutputUtc[agentName] = utc;
+
+    public DateTime? LastOutputUtc(string agentName)
+        => _lastOutputUtc.TryGetValue(agentName, out var utc) ? utc : null;
+
     // ── Per-session log buffer for reconnection backfill ─────────────
     private readonly List<PipelineLogEntry> _logBuffer = new(500);
     private readonly object _logLock = new();
@@ -672,6 +681,13 @@ public sealed class ActionExecutionResult
     public string ActionType { get; init; } = "";
     public string? AgentName { get; init; }
     public string Command { get; init; } = "";
+
+    /// <summary>The snapshot node this result belongs to. A template used twice repeats its NodeId; occurrence tells them apart.</summary>
+    public string NodeId { get; init; } = "";
+
+    /// <summary>When a reboot step's restart was accepted, and when the agent answered again. Null for other steps.</summary>
+    public DateTime? RebootSentUtc { get; set; }
+    public DateTime? BackOnlineUtc { get; set; }
 
     /// <summary>
     /// Ancestor ActionGroup tags, outermost first, joined by <see cref="GroupSeparator"/>. Stamped during

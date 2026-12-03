@@ -195,6 +195,12 @@ Notes:
 - [Copilot Prompt — Pipeline Builder (generic authoring, WPF + Web)](features/PipelineBuilder/prompts/PipelineBuilder_Copilot_Prompt.md) - prompts/PipelineBuilder_Copilot_Prompt.md - Draft
 - [WatchItem Builder — Implementation Specification](features/PipelineBuilder/WatchItemBuilder_Implementation_Spec.md) - WatchItemBuilder_Implementation_Spec.md - Draft
 
+### PipelineTimeLineView
+
+- [Run timeline (elapsed / remaining / expected finish)](features/PipelineTimeLineView/README.md) - README.md - In progress
+- [Prompt — Redesign the run Timeline tab](features/PipelineTimeLineView/Prompt_Timeline_Redesign.md) - Prompt_Timeline_Redesign.md - Draft
+- [Run Timeline Mockup](features/PipelineTimeLineView/Timeline_Mockup.html) - Timeline_Mockup.html - Draft
+
 ### PreFlightCheck
 
 - [Pre-flight check](features/PreFlightCheck/README.md) - README.md - Current

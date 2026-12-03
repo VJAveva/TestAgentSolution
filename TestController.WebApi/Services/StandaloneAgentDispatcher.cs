@@ -305,10 +305,13 @@ public sealed class StandaloneAgentDispatcher : IAgentGrpcDispatcher
             }
 
             // Reboot handling: only wait if the command was actually accepted
+            DateTime? rebootSent = null, backOnline = null;
             if (resolved.IsReboot && streamResult.ExitCode != -1)
             {
                 StatusChanged?.Invoke(agentName, "Rebooting\u2026 waiting for agent");
+                rebootSent = DateTime.UtcNow;
                 await WaitForAgentReady(client, agentName, TimeSpan.FromSeconds(_timeouts.RebootWaitReadySeconds), ct);
+                backOnline = DateTime.UtcNow;
             }
 
             var exitCode = streamResult.ExitCode;
@@ -321,7 +324,7 @@ public sealed class StandaloneAgentDispatcher : IAgentGrpcDispatcher
 
             var success = exitCode == 0 && string.IsNullOrEmpty(errorMessage);
             StatusChanged?.Invoke(agentName, success ? "Ready" : $"Failed (exit {exitCode})");
-            return new ActionResult(success, exitCode, errorMessage);
+            return new ActionResult(success, exitCode, errorMessage) { RebootSentUtc = rebootSent, BackOnlineUtc = backOnline };
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.Unavailable)
         {
@@ -329,8 +332,9 @@ public sealed class StandaloneAgentDispatcher : IAgentGrpcDispatcher
             {
                 StatusChanged?.Invoke(agentName, "Rebooting\u2026 waiting for agent");
                 var client = _clientManager.GetClient(entry.Address);
+                var rebootSent = DateTime.UtcNow;
                 await WaitForAgentReady(client, agentName, TimeSpan.FromSeconds(_timeouts.RebootWaitReadySeconds), ct);
-                return new ActionResult(true, 0, "Reboot completed");
+                return new ActionResult(true, 0, "Reboot completed") { RebootSentUtc = rebootSent, BackOnlineUtc = DateTime.UtcNow };
             }
             return new ActionResult(false, -1, $"Agent {agentName} unavailable: {ex.Status.Detail}");
         }

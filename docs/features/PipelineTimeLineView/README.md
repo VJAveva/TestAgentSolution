@@ -1,0 +1,51 @@
+---
+feature: PipelineTimeLineView
+status: In progress
+owner: Vinodkumar Javvadi
+code: [TestControllerGrpc.Core/Timeline/ActionDurationHistory.cs, TestController.Persistence/RunHistory/RunHistoryStore.cs, TestControllerGrpc.Core/Services/ExecutionSessionManager.cs, TestControllerGrpc.Core/Services/PipelineExecutorBase.cs, TestControllerGrpc/Services/AgentGrpcDispatcher.cs, TestController.WebApi/Services/StandaloneAgentDispatcher.cs, TestControllerGrpc/App.xaml.cs, deploy/Invoke-Patch.ps1]
+tests: [TestControllerGrpc.Tests/Timeline/TimelineCaptureTests.cs, deploy/Invoke-Patch.Tests.ps1]
+last-verified: 2026-12-03
+---
+
+# Run timeline (elapsed / remaining / expected finish)
+
+## What it does
+- Goal: the Timeline tab shows one run on a real time axis with a "now" line, one row per agent in the run, and for
+  every step its duration, expected time, remaining time and finish time (see the mockup and the prompt below).
+- Built in parts. **Part 1a (done):** every step result records which plan node it ran, the resolved agent name,
+  reboot sent / agent back online times, and the last output time while it runs; every successful step is saved
+  to a duration history used for expected times.
+- Next: Part 1b expected-duration and forecast rules, Part 2a model + REST, Part 2b WPF view, Part 3 web view.
+
+## How to use
+- Nothing visible yet. The history fills by itself: from each finished run, and once at startup from the existing
+  `session-snapshots.json` (runs saved before this change count too).
+
+## Config / files
+- `RunHistory:DatabasePath` (WPF controller `appsettings.json`), default `run-history.db` in the controller's data
+  folder, the same folder as `session-snapshots.json` (`Logging:LogDirectory`, else `LogDirectory`, else
+  `C:\TestControllerService\Logs`). A relative path is taken from that folder. Never in the install or repo folder;
+  `run-history.db*` is git-ignored as a backstop.
+- One table, `ActionDurationSamples`: successful steps only, keyed by pipeline + GroupPath + step Tag + occurrence
+  + agent; the newest 20 per step and agent are kept. Written in the background, never in the run's path.
+- Step identity: **renaming a step's Tag (or its group) starts a new history for it.** NodeIds change on every
+  WatchList load, so they identify a step within a run only.
+- Runs saved before this change have no GroupPath; their samples match the step Tag in any group.
+- The step result in `session-snapshots.json` now also saves `NodeId`, `GroupPath`, `RebootSentUtc`, `BackOnlineUtc`.
+- Deploy: `deploy/Invoke-Patch.ps1 -Apply` copies `run-history.db` to `_patchbackup\data-<stamp>\` before patching
+  the controller (SHA256-checked). A rollback never restores it, and `-Rollback` without a stamp ignores
+  `data-*` folders.
+- Only the WPF controller records history. The standalone WebApi has none, so it will show "estimate unavailable".
+
+## How to test
+```powershell
+dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~TimelineCaptureTests"
+Invoke-Pester -Path .\deploy\Invoke-Patch.Tests.ps1
+```
+
+## Known gaps
+- Parts 1b, 2a, 2b and 3 are not built: no estimates, no API, the Timeline tab is unchanged.
+
+## Links
+- [Prompt and requirements](Prompt_Timeline_Redesign.md)
+- [Mockup](Timeline_Mockup.html)

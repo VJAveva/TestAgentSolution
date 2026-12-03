@@ -151,6 +151,23 @@ public partial class App : Application
                     var events = sp.GetRequiredService<IEventAggregator>();
                     return new ExecutionSessionManager(events, sessionsFile);
                 });
+
+                // Step duration history for timeline estimates. Lives beside session-snapshots.json (the controller's
+                // data folder), never in the install or repo folder.
+                services.AddSingleton(sp =>
+                {
+                    var cfg = sp.GetRequiredService<IConfiguration>();
+                    var logDir = cfg.GetValue<string>("Logging:LogDirectory")
+                        ?? cfg.GetValue<string>("LogDirectory")
+                        ?? AppLogger.DefaultLogDirectory;
+                    var dbPath = cfg.GetValue<string>("RunHistory:DatabasePath") ?? "run-history.db";
+                    if (!Path.IsPathRooted(dbPath)) dbPath = Path.Combine(logDir, dbPath);
+                    return new TestController.Persistence.RunHistory.SqliteActionDurationHistory(dbPath, sp.GetService<IAppLogger>());
+                });
+                services.AddSingleton<TestControllerGrpc.Core.Timeline.IActionDurationHistory>(sp =>
+                    sp.GetRequiredService<TestController.Persistence.RunHistory.SqliteActionDurationHistory>());
+                services.AddSingleton<TestControllerGrpc.Core.Timeline.ActionDurationRecorder>();
+                services.AddHostedService<TestController.Persistence.RunHistory.ActionDurationDrainWorker>();
                 services.AddSingleton(sp =>
                 {
                     var cfg = sp.GetRequiredService<IConfiguration>();

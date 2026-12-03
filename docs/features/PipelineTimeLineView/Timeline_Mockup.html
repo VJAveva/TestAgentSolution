@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run Timeline Mockup</title>
+<style>
+:root{
+  --bg:#f6f7f9;--panel:#fff;--line:#e3e6ea;--text:#1d2430;--muted:#6b7380;
+  --ok:#1f8a4c;--fail:#d03b3b;--run:#2563eb;--run-soft:#bcd0fb;--queue:#c9ced6;--over:#d98a00;--reboot:#8a94a3;
+  --now:#e11d48;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#14171c;--panel:#1c2027;--line:#2c323b;--text:#e6e9ee;--muted:#9aa3af;
+  --ok:#2fa866;--fail:#e05555;--run:#3b82f6;--run-soft:#2b4677;--queue:#3a414c;--over:#e0a030;--reboot:#6b7480;--now:#fb7185;}}
+:root[data-theme="dark"]{--bg:#14171c;--panel:#1c2027;--line:#2c323b;--text:#e6e9ee;--muted:#9aa3af;
+  --ok:#2fa866;--fail:#e05555;--run:#3b82f6;--run-soft:#2b4677;--queue:#3a414c;--over:#e0a030;--reboot:#6b7480;--now:#fb7185;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:13px/1.4 "Segoe UI",system-ui,sans-serif;padding:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.tabs{display:flex;gap:4px;margin-bottom:10px}
+.tabs span{padding:6px 12px;border-radius:6px;color:var(--muted)}
+.tabs .on{background:var(--panel);color:var(--run);border:1px solid var(--line);font-weight:600}
+.head{padding:12px 16px;display:grid;grid-template-columns:1fr auto;gap:8px 24px;align-items:center}
+.head h2{margin:0;font-size:16px}
+.meta{color:var(--muted)}
+.kpis{display:flex;gap:18px;flex-wrap:wrap}
+.kpi b{display:block;font-size:18px}
+.kpi span{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.prog{grid-column:1/-1;height:10px;border-radius:5px;background:var(--queue);overflow:hidden;display:flex}
+.prog i{display:block;height:100%}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 16px;border-top:1px solid var(--line)}
+.btn{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:6px;padding:4px 10px;font-size:12px}
+.btn.on{background:var(--run);color:#fff;border-color:var(--run)}
+.legend{margin-left:auto;display:flex;gap:12px;color:var(--muted);font-size:12px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.tl{margin-top:12px;overflow-x:auto}
+.grid{min-width:900px}
+.row{display:grid;grid-template-columns:230px 1fr;border-top:1px solid var(--line);min-height:44px}
+.row:first-child{border-top:0}
+.who{padding:6px 10px;border-right:1px solid var(--line)}
+.who b{font-family:Consolas,monospace;font-size:12px}
+.who .st{font-size:11px;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.lane{position:relative}
+.axis .lane{height:30px}
+.tick{position:absolute;top:0;bottom:0;border-left:1px dashed var(--line);font-size:11px;color:var(--muted);padding-left:3px}
+.vline{position:absolute;top:0;bottom:0;border-left:1px dashed var(--line)}
+.nowline{position:absolute;top:0;bottom:0;border-left:2px solid var(--now);z-index:3}
+.nowtag{position:absolute;top:4px;transform:translateX(-50%);background:var(--now);color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;z-index:4;white-space:nowrap}
+.bar{position:absolute;top:10px;height:24px;border-radius:4px;color:#fff;font-size:11px;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:6px;z-index:2}
+.ok{background:var(--ok)}.fail{background:var(--fail)}.run{background:var(--run)}
+.rem{background:repeating-linear-gradient(45deg,var(--run-soft) 0 6px,transparent 6px 12px);border:1px dashed var(--run);color:var(--text)}
+.queue{background:transparent;border:1px dashed var(--queue);color:var(--muted)}
+.over{background:var(--over)}
+.reboot{background:repeating-linear-gradient(-45deg,var(--reboot) 0 4px,transparent 4px 8px);color:var(--text)}
+.now-table{margin-top:12px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 10px;border-top:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;border-top:0}
+.mini{width:120px;height:8px;background:var(--queue);border-radius:4px;overflow:hidden;display:inline-block;vertical-align:middle}
+.mini i{display:block;height:100%;background:var(--run)}
+.note{color:var(--muted);font-size:12px;padding:8px 16px}
+.pill{font-size:11px;padding:1px 8px;border-radius:10px;color:#fff}
+.tip{position:absolute;left:64%;top:38px;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;box-shadow:0 4px 14px rgba(0,0,0,.15);font-size:12px;width:250px;color:var(--text)}
+.tip b{display:block;margin-bottom:2px}
+@media (max-width:700px){.row{grid-template-columns:140px 1fr}.head{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="tabs"><span>Pipeline</span><span class="on">Timeline</span><span>Unified Log</span></div>
+
+<div class="panel">
+  <div class="head">
+    <div>
+      <h2>SP2026-WARM Setup &nbsp;<span class="pill" style="background:var(--run)">Running</span></h2>
+      <div class="meta">Run 221cf3 · build OAK_26.0.0_20260819.2 · started 23:00 · 4 agents + controller</div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b>1h 10m</b><span>Elapsed</span></div>
+      <div class="kpi"><b>~57m</b><span>Remaining</span></div>
+      <div class="kpi"><b>01:07</b><span>Expected finish</span></div>
+      <div class="kpi"><b>14 / 22</b><span>Steps done</span></div>
+      <div class="kpi"><b style="color:var(--fail)">1</b><span>Failed</span></div>
+    </div>
+    <div class="prog" title="55% by expected time">
+      <i style="width:52%;background:var(--ok)"></i><i style="width:3%;background:var(--fail)"></i><i style="width:6%;background:var(--run)"></i>
+    </div>
+  </div>
+  <div class="tools">
+    <span class="meta">Zoom</span>
+    <button class="btn on">Fit run</button><button class="btn">15 min</button><button class="btn">1 h</button><button class="btn">4 h</button>
+    <button class="btn on">Follow now</button>
+    <button class="btn on">Only agents in this run</button>
+    <div class="legend">
+      <span><i class="ok"></i>Done</span><span><i class="fail"></i>Failed</span><span><i class="run"></i>Running</span>
+      <span><i class="rem"></i>Expected remaining</span><span><i class="over"></i>Over expected</span>
+      <span><i class="reboot"></i>Reboot</span><span><i class="queue"></i>Waiting</span>
+    </div>
+  </div>
+</div>
+
+<!-- window 23:00 -> 01:10 = 130 min; % = minutes/130*100 ; now = 70 min = 53.85% -->
+<div class="panel tl"><div class="grid">
+
+  <div class="row axis"><div class="who meta">Agent · current step</div><div class="lane">
+    <div class="tick" style="left:0%">23:00</div><div class="tick" style="left:11.54%">23:15</div>
+    <div class="tick" style="left:23.08%">23:30</div><div class="tick" style="left:34.62%">23:45</div>
+    <div class="tick" style="left:46.15%">00:00</div><div class="tick" style="left:57.69%">00:15</div>
+    <div class="tick" style="left:69.23%">00:30</div><div class="tick" style="left:80.77%">00:45</div>
+    <div class="tick" style="left:92.31%">01:00</div>
+    <div class="nowtag" style="left:53.85%">now 00:10</div>
+  </div></div>
+
+  <div class="row"><div class="who"><b><span class="dot" style="background:var(--ok)"></span>Controller</b><div class="st">Idle · next: Sending Email ~01:07</div></div>
+  <div class="lane"><div class="nowline" style="left:53.85%"></div>
+    <div class="bar ok" style="left:0%;width:3.08%" title="Revert 4 nodes · 4m 02s">Revert</div>
+    <div class="bar ok" style="left:3.08%;width:3.08%" title="Settle · 4m 00s">Settle</div>
+    <div class="bar queue" style="left:97.7%;width:1.5%" title="Sending Email · expected 01:07">✉</div>
+  </div></div>
+
+  <div class="row"><div class="who"><b><span class="dot" style="background:var(--run)"></span>warmgr</b><div class="st">2. Execute RDI · 8m of ~24m · ~16m left</div></div>
+  <div class="lane"><div class="nowline" style="left:53.85%"></div>
+    <div class="bar ok" style="left:6.15%;width:3.08%" title="Prepare · 4m">Prep</div>
+    <div class="bar ok" style="left:9.23%;width:15.38%" title="Install build · 20m 10s (expected 21m)">Install build · 20m</div>
+    <div class="bar reboot" style="left:24.62%;width:2.31%" title="Reboot · 3m (agent offline 23:32-23:35)">↻</div>
+    <div class="bar ok" style="left:45.38%;width:2.31%" title="Copy dependencies · 3m">Copy</div>
+    <div class="bar run" style="left:47.69%;width:6.16%" title="Execute RDI · running 8m">RDI 8m</div>
+    <div class="bar rem" style="left:53.85%;width:12.31%" title="Expected remaining ~16m (median of last 5 runs: 24m)">~16m left</div>
+    <div class="bar queue" style="left:66.16%;width:30.77%" title="Run WARM tests · expected ~40m">WARM tests · ~40m</div>
+    <div class="tip"><b>2. Execute RDI on warmgr</b>Started 00:02 · running 8m 14s<br>Expected ~24m (median of last 5 runs)<br>Remaining ~16m · finishes ~00:26<br><span class="meta">Timeout 60m · last output 12s ago</span></div>
+  </div></div>
+
+  <div class="row"><div class="who"><b><span class="dot" style="background:var(--ok)"></span>warmpri</b><div class="st">Done · waiting for warmgr</div></div>
+  <div class="lane"><div class="nowline" style="left:53.85%"></div>
+    <div class="bar ok" style="left:6.15%;width:3.08%">Prep</div>
+    <div class="bar ok" style="left:26.92%;width:13.08%" title="Install build · 17m">Install · 17m</div>
+    <div class="bar reboot" style="left:40%;width:2.31%">↻</div>
+  </div></div>
+
+  <div class="row"><div class="who"><b><span class="dot" style="background:var(--over)"></span>warmbak</b><div class="st">Install took 21m · 8m over expected</div></div>
+  <div class="lane"><div class="nowline" style="left:53.85%"></div>
+    <div class="bar ok" style="left:6.15%;width:3.08%">Prep</div>
+    <div class="bar ok" style="left:26.92%;width:10%" title="Install build · expected 13m">Install · 21m</div>
+    <div class="bar over" style="left:36.92%;width:6.15%" title="8m over expected">+8m</div>
+    <div class="bar reboot" style="left:43.07%;width:2.31%">↻</div>
+  </div></div>
+
+  <div class="row"><div class="who"><b><span class="dot" style="background:var(--fail)"></span>warmhist</b><div class="st">Install failed (exit 1603) · continued</div></div>
+  <div class="lane"><div class="nowline" style="left:53.85%"></div>
+    <div class="bar ok" style="left:6.15%;width:3.08%">Prep</div>
+    <div class="bar fail" style="left:26.92%;width:11.54%" title="Install build failed · exit 1603 · 15m">Install failed · 15m</div>
+  </div></div>
+
+</div></div>
+
+<div class="panel now-table">
+  <table>
+    <tr><th>Agent</th><th>Running now</th><th>Started</th><th>Elapsed</th><th>Expected</th><th>Remaining</th><th>Finish ~</th><th>Progress</th></tr>
+    <tr><td><b>warmgr</b></td><td>2. Execute RDI</td><td>00:02</td><td>8m 14s</td><td>~24m <span class="meta">(5 runs)</span></td><td>~16m</td><td>00:26</td><td><span class="mini"><i style="width:34%"></i></span> 34%</td></tr>
+    <tr><td><b>Controller</b></td><td class="meta">waiting · Sending Email</td><td>—</td><td>—</td><td>&lt;1m</td><td>—</td><td>01:07</td><td class="meta">queued</td></tr>
+  </table>
+  <div class="note">Expected times = median of the last 5 successful runs of the same step on the same agent. No history → shows "no estimate" and uses the step timeout as the limit only.</div>
+</div>
+
+</body>
+</html>

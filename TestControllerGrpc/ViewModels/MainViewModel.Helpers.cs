@@ -674,7 +674,9 @@ public sealed partial class MainViewModel
         var sessionId = agentLock?.SessionId;
         if (!string.IsNullOrEmpty(sessionId))
         {
-            _sessionManager.GetSession(sessionId)?.AddLogEntry(
+            var session = _sessionManager.GetSession(sessionId);
+            session?.NoteOutput(agent, DateTime.UtcNow);
+            session?.AddLogEntry(
                 new PipelineLogEntry(
                     DateTime.Now,
                     Category: kind,

@@ -375,6 +375,11 @@ impact-index.db-shm
 impact-outcomes.db
 impact-outcomes.db-wal
 impact-outcomes.db-shm
+# Step duration history (controller data folder); backstop for a relative RunHistory:DatabasePath.
+run-history.db
+run-history.db-journal
+run-history.db-wal
+run-history.db-shm
 
 webapi-tests.txt
 

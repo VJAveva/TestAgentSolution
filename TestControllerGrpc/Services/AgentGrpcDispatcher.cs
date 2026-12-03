@@ -619,12 +619,15 @@ public sealed class AgentGrpcDispatcher : IAgentGrpcDispatcher
 
                 // Reboot handling: wait for agent to come back.
                 // Only wait if the command was actually accepted (not rejected as busy).
+                DateTime? rebootSent = null, backOnline = null;
                 if (resolved.IsReboot && streamResult.ExitCode != -1)
                 {
                     _appLogger.Info("Dispatch",
                         $"[{agentName}] REBOOT initiated — waiting up to 5 min for agent to come back online");
                     StatusChanged?.Invoke(agentName, "Rebooting\u2026 waiting for agent");
+                    rebootSent = DateTime.UtcNow;
                     await WaitForAgentReady(client, agentName, TimeSpan.FromSeconds(_timeouts.RebootWaitReadySeconds), resilienceCt);
+                    backOnline = DateTime.UtcNow;
                     _appLogger.Info("Dispatch",
                         $"[{agentName}] REBOOT complete — agent back online");
                 }
@@ -653,7 +656,7 @@ public sealed class AgentGrpcDispatcher : IAgentGrpcDispatcher
                 }
 
                 RecordSuccess(agentName);
-                return new ActionResult(success, exitCode, errorMessage);
+                return new ActionResult(success, exitCode, errorMessage) { RebootSentUtc = rebootSent, BackOnlineUtc = backOnline };
             }, ct);
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.Cancelled)
@@ -693,11 +696,12 @@ public sealed class AgentGrpcDispatcher : IAgentGrpcDispatcher
                         $"[{agentName}] Out-of-band remote shutdown issued — waiting for agent to come back online");
                     StatusChanged?.Invoke(agentName, "Rebooting (out-of-band)\u2026 waiting for agent");
                     var client = endpoint.GetClient();
+                    var rebootSent = DateTime.UtcNow;
                     await WaitForAgentReady(client, agentName, TimeSpan.FromSeconds(_timeouts.RebootWaitReadySeconds), ct);
                     _appLogger.Info("Dispatch",
                         $"[{agentName}] REBOOT complete — agent back online (out-of-band recovery)");
                     RecordSuccess(agentName);
-                    return new ActionResult(true, 0, "Reboot completed (out-of-band)");
+                    return new ActionResult(true, 0, "Reboot completed (out-of-band)") { RebootSentUtc = rebootSent, BackOnlineUtc = DateTime.UtcNow };
                 }
 
                 RecordFailure(agentName);
@@ -970,12 +974,15 @@ public sealed class AgentGrpcDispatcher : IAgentGrpcDispatcher
                 onProgressTick: null, correlationId: correlationId);
 
             // Reboot accepted — wait for agent to come back online
+            DateTime? rebootSent = null, backOnline = null;
             if (streamResult.ExitCode != -1)
             {
                 _appLogger.Info("Dispatch",
                     $"[{agentName}] REBOOT initiated — waiting up to 5 min for agent to come back online");
                 StatusChanged?.Invoke(agentName, "Rebooting\u2026 waiting for agent");
+                rebootSent = DateTime.UtcNow;
                 await WaitForAgentReady(client, agentName, TimeSpan.FromSeconds(_timeouts.RebootWaitReadySeconds), ct);
+                backOnline = DateTime.UtcNow;
                 _appLogger.Info("Dispatch",
                     $"[{agentName}] REBOOT complete — agent back online");
             }
@@ -999,7 +1006,7 @@ public sealed class AgentGrpcDispatcher : IAgentGrpcDispatcher
                     elapsedMs: (long)elapsed.TotalMilliseconds);
 
             RecordSuccess(agentName);
-            return new ActionResult(success, exitCode, errorMessage);
+            return new ActionResult(success, exitCode, errorMessage) { RebootSentUtc = rebootSent, BackOnlineUtc = backOnline };
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.Unavailable)
         {
@@ -1017,11 +1024,12 @@ public sealed class AgentGrpcDispatcher : IAgentGrpcDispatcher
                     $"[{agentName}] Out-of-band remote shutdown issued — waiting for agent to come back online");
                 StatusChanged?.Invoke(agentName, "Rebooting (out-of-band)\u2026 waiting for agent");
                 var client = endpoint.GetClient();
+                var rebootSent = DateTime.UtcNow;
                 await WaitForAgentReady(client, agentName, TimeSpan.FromSeconds(_timeouts.RebootWaitReadySeconds), ct);
                 _appLogger.Info("Dispatch",
                     $"[{agentName}] REBOOT complete — agent back online (out-of-band recovery)");
                 RecordSuccess(agentName);
-                return new ActionResult(true, 0, "Reboot completed (out-of-band)");
+                return new ActionResult(true, 0, "Reboot completed (out-of-band)") { RebootSentUtc = rebootSent, BackOnlineUtc = DateTime.UtcNow };
             }
 
             // Out-of-band reboot also failed — agent machine may be completely unreachable

@@ -25,7 +25,8 @@ function Get-ScriptFunctionSource {
 }
 
 . ([scriptblock]::Create((Get-ScriptFunctionSource -Path $patchScript -Names @(
-    'Write-Ok', 'Write-Warn', 'Write-Bad', 'Write-Info', 'Get-Sha', 'Wait-FileUnlocked', 'Invoke-PatchRollback'
+    'Write-Ok', 'Write-Warn', 'Write-Bad', 'Write-Info', 'Get-Sha', 'Wait-FileUnlocked', 'Invoke-PatchRollback',
+    'Get-ControllerDataFile', 'Backup-DataFile'
 ))))
 
 function New-Sandbox {
@@ -139,6 +140,69 @@ Describe 'Invoke-PatchRollback' {
             Invoke-PatchRollback -TargetRoot $root -Stamp '20261202-120000' -Label 'test' -TimeoutSeconds 1 | Out-Null
 
             (Get-Content (Join-Path $root 'App.dll')) | Should Be 'new build'
+        }
+        finally { Remove-Item $root -Recurse -Force }
+    }
+
+    It 'picks the latest deploy stamp, never a data backup folder' {
+        $root = New-Sandbox
+        try {
+            New-Item -ItemType Directory -Path (Join-Path $root '_patchbackup\data-20261203-090000') -Force | Out-Null
+            Set-Content (Join-Path $root '_patchbackup\data-20261203-090000\run-history.db') 'history' -Encoding ASCII
+
+            $ok = Invoke-PatchRollback -TargetRoot $root -Label 'test' -DoIt -TimeoutSeconds 1
+
+            $ok | Should Be $true
+            (Get-Content (Join-Path $root 'App.dll')) | Should Be 'old build'
+            Test-Path (Join-Path $root 'run-history.db') | Should Be $false
+        }
+        finally { Remove-Item $root -Recurse -Force }
+    }
+}
+
+Describe 'Get-ControllerDataFile' {
+    It 'defaults to the Logs folder on the node' {
+        $root = New-Sandbox
+        try {
+            Get-ControllerDataFile -TargetRoot $root -Node 'JVGR22' | Should Be '\\JVGR22\C$\TestControllerService\Logs\run-history.db'
+        }
+        finally { Remove-Item $root -Recurse -Force }
+    }
+
+    It 'follows the deployed LogDirectory and an absolute RunHistory path' {
+        $root = New-Sandbox
+        try {
+            Set-Content (Join-Path $root 'appsettings.json') '{ "Logging": { "LogDirectory": "D:\\TC\\Data" } }' -Encoding ASCII
+            Get-ControllerDataFile -TargetRoot $root -Node 'N1' | Should Be '\\N1\D$\TC\Data\run-history.db'
+
+            Set-Content (Join-Path $root 'appsettings.json') '{ "RunHistory": { "DatabasePath": "E:\\Hist\\h.db" } }' -Encoding ASCII
+            Get-ControllerDataFile -TargetRoot $root -Node 'N1' | Should Be '\\N1\E$\Hist\h.db'
+        }
+        finally { Remove-Item $root -Recurse -Force }
+    }
+}
+
+Describe 'Backup-DataFile' {
+    It 'copies the database into data-<stamp> and verifies it' {
+        $root = New-Sandbox
+        try {
+            $db = Join-Path $root 'Logs\run-history.db'
+            New-Item -ItemType Directory -Path (Split-Path $db) -Force | Out-Null
+            Set-Content $db 'samples' -Encoding ASCII
+
+            $copy = Backup-DataFile -TargetRoot $root -DataFile $db -Stamp '20261203-100000'
+
+            $copy | Should Be (Join-Path $root '_patchbackup\data-20261203-100000\run-history.db')
+            (Get-Content $copy) | Should Be 'samples'
+        }
+        finally { Remove-Item $root -Recurse -Force }
+    }
+
+    It 'does nothing when there is no database yet' {
+        $root = New-Sandbox
+        try {
+            Backup-DataFile -TargetRoot $root -DataFile (Join-Path $root 'Logs\run-history.db') -Stamp '20261203-100000' | Should Be $null
+            Test-Path (Join-Path $root '_patchbackup\data-20261203-100000') | Should Be $false
         }
         finally { Remove-Item $root -Recurse -Force }
     }

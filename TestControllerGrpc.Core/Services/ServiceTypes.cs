@@ -1,7 +1,12 @@
 namespace TestControllerGrpc.Services;
 
 /// <summary>Result of executing a single action (local or remote).</summary>
-public sealed record ActionResult(bool Success, int ExitCode, string ErrorMessage);
+public sealed record ActionResult(bool Success, int ExitCode, string ErrorMessage)
+{
+    /// <summary>Set only by a reboot step: restart accepted, and agent answering again.</summary>
+    public DateTime? RebootSentUtc { get; init; }
+    public DateTime? BackOnlineUtc { get; init; }
+}
 
 /// <summary>Log entry emitted by the action pipeline executor.</summary>
 /// <remarks>

@@ -59,6 +59,9 @@ is SHA256-checked, the run exits 1 if it did not complete, and the `DEPLOYED_COM
 is renamed `DEPLOYED_COMMIT.rolledback-<stamp>.txt`. The deploy record is written only after every tier patched
 and the web health checks passed.
 
+Before patching the controller, `-Apply` also copies the step duration history (`run-history.db`, in the folder of
+`session-snapshots.json`) to `_patchbackup\data-<stamp>\`. A rollback never restores it.
+
 ```powershell
 Invoke-Pester -Path .\deploy\Invoke-Patch.Tests.ps1
 ```

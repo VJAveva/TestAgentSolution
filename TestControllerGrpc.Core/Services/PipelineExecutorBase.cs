@@ -114,6 +114,8 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
         public string? Note;
         public int? ExitCode;
         public string? Error;
+        public DateTime? RebootSentUtc;
+        public DateTime? BackOnlineUtc;
     }
 
     private readonly AsyncLocal<ActionOutcomeCapture?> _actionCapture = new();
@@ -124,7 +126,12 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
     /// </summary>
     protected bool AcceptsResult(ActionResult result, PipelineExecutionContext ctx)
     {
-        if (_actionCapture.Value is { } capture) capture.ExitCode = result.ExitCode;
+        if (_actionCapture.Value is { } capture)
+        {
+            capture.ExitCode = result.ExitCode;
+            capture.RebootSentUtc = result.RebootSentUtc;
+            capture.BackOnlineUtc = result.BackOnlineUtc;
+        }
         if (result.Success) return true;
         if (ctx.CurrentPatch is null || result.ExitCode != PatchPlan.RestartNeededExitCode) return false;
 
@@ -889,8 +896,10 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
         {
             ActionTag = action.ResolvedTag,
             ActionType = action.Type.ToString(),
-            AgentName = action.AgentName,
+            // Resolved, so history and the timeline group by the machine, not by "[_Agent]".
+            AgentName = string.IsNullOrEmpty(action.AgentName) ? action.AgentName : ParameterResolver.Resolve(action.AgentName, ctx),
             Command = action.Command,
+            NodeId = action.NodeId,
             GroupPath = groupPath,
             OriginalNode = action,
             StartedUtc = DateTime.UtcNow
@@ -933,6 +942,8 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
                 result.Outcome = actionSuccess ? ActionOutcome.Success : ActionOutcome.Failed;
                 result.Note = capture.Note;
                 result.ExitCode = capture.ExitCode;
+                result.RebootSentUtc = capture.RebootSentUtc;
+                result.BackOnlineUtc = capture.BackOnlineUtc;
                 if (!actionSuccess) result.ErrorMessage = capture.Error;
             }
 

@@ -22,6 +22,15 @@ public sealed class ExecutionSessionManager
     private readonly object _persistLock = new();
     private long _lastPersistTicks;
 
+    /// <summary>Raised once per run as it moves to history (completed or cancelled). Handlers must not block.</summary>
+    public event Action<ExecutionSession>? SessionArchived;
+
+    private void RaiseArchived(ExecutionSession session)
+    {
+        try { SessionArchived?.Invoke(session); }
+        catch { /* a history subscriber must never break run completion */ }
+    }
+
     /// <summary>
     /// Default ctor for legacy/test code paths that don't need event publishing.
     /// </summary>
@@ -179,6 +188,7 @@ public sealed class ExecutionSessionManager
             }
 
             PersistToDiskSync();
+            RaiseArchived(session);
         }
     }
 
@@ -251,6 +261,7 @@ public sealed class ExecutionSessionManager
         }
 
         PersistToDiskSync();
+        RaiseArchived(session);
         return true;
     }
 
@@ -258,6 +269,7 @@ public sealed class ExecutionSessionManager
     public List<string> CancelAll()
     {
         var cancelledTags = new List<string>();
+        var archived = new List<ExecutionSession>();
         var ids = _active.Keys.ToList();
         foreach (var id in ids)
         {
@@ -267,6 +279,7 @@ public sealed class ExecutionSessionManager
                 session.CompletedUtc = DateTime.UtcNow;
                 session.State = SessionState.Failed;
                 cancelledTags.Add(session.WatchItemTag);
+                archived.Add(session);
 
                 lock (_historyLock)
                 {
@@ -279,6 +292,7 @@ public sealed class ExecutionSessionManager
 
         if (cancelledTags.Count > 0)
             PersistToDiskSync();
+        foreach (var session in archived) RaiseArchived(session);
         return cancelledTags;
     }
 
@@ -427,6 +441,10 @@ public sealed class ExecutionSessionManager
                             ActionType = ar.ActionType,
                             AgentName = ar.AgentName,
                             Command = ar.Command,
+                            NodeId = ar.NodeId ?? "",
+                            GroupPath = ar.GroupPath ?? "",
+                            RebootSentUtc = TryParseUtc(ar.RebootSentUtc, out var rs) ? rs : null,
+                            BackOnlineUtc = TryParseUtc(ar.BackOnlineUtc, out var bo) ? bo : null,
                             Outcome = Enum.TryParse<ActionOutcome>(ar.Outcome, out var o) ? o : ActionOutcome.Unknown,
                             ExitCode = ar.ExitCode,
                             ErrorMessage = ar.ErrorMessage,
@@ -491,6 +509,10 @@ public sealed class ExecutionSessionManager
             Duration = a.Duration.ToString(),
             StartedUtc = a.StartedUtc.ToString("o"),
             Sequence = a.Sequence,
+            NodeId = a.NodeId,
+            GroupPath = a.GroupPath,
+            RebootSentUtc = a.RebootSentUtc?.ToString("o"),
+            BackOnlineUtc = a.BackOnlineUtc?.ToString("o"),
         }).OrderBy(a => a.Sequence).ToArray(),
     };
 
@@ -526,5 +548,11 @@ public sealed class ExecutionSessionManager
         public string Duration { get; init; } = "";
         public string StartedUtc { get; init; } = "";
         public long Sequence { get; init; }
+
+        // Null in files written before the timeline: GroupPath null means "unknown", not "top level".
+        public string? NodeId { get; init; }
+        public string? GroupPath { get; init; }
+        public string? RebootSentUtc { get; init; }
+        public string? BackOnlineUtc { get; init; }
     }
 }
