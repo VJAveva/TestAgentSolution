@@ -392,6 +392,9 @@
                                                                         <DataTrigger Binding="{Binding Status}" Value="Failed">
                                                                             <Setter Property="Background" Value="{DynamicResource StatusFailedBg}"/>
                                                                         </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Status}" Value="PartialFailure">
+                                                                            <Setter Property="Background" Value="{DynamicResource StatusWarningBg}"/>
+                                                                        </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>
                                                             </Border.Style>
@@ -408,6 +411,9 @@
                                                                             </DataTrigger>
                                                                             <DataTrigger Binding="{Binding Status}" Value="Failed">
                                                                                 <Setter Property="Foreground" Value="{DynamicResource StatusFailedFg}"/>
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding Status}" Value="PartialFailure">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource StatusWarningFg}"/>
                                                                             </DataTrigger>
                                                                         </Style.Triggers>
                                                                     </Style>
@@ -472,6 +478,58 @@
                                                                 Visibility="{Binding Status, Converter={StaticResource RunningToVisible}}"/>
                                                     </StackPanel>
                                                 </Grid>
+                                            </Border>
+
+                                            <!-- Why did this run fail? (only once something failed) -->
+                                            <Border DataContext="{Binding Failure}" Margin="8,6,8,2" Padding="8,6" CornerRadius="4"
+                                                    BorderThickness="3,1,1,1" BorderBrush="{DynamicResource StatusFailedFg}"
+                                                    Background="{DynamicResource StatusFailedBg}"
+                                                    Visibility="{Binding Converter={StaticResource NullToCollapsed}}"
+                                                    AutomationProperties.Name="Why did this run fail">
+                                                <StackPanel>
+                                                    <TextBlock Text="Why did this run fail?" FontSize="{StaticResource FontSize11}" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource StatusFailedFg}"/>
+                                                    <TextBlock Text="{Binding Verdict}" FontSize="{StaticResource FontSize11}" TextWrapping="Wrap" Margin="0,2,0,4"
+                                                               Foreground="{DynamicResource TextPrimary}"/>
+                                                    <ItemsControl ItemsSource="{Binding RootCauses}" Focusable="False">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate DataType="{x:Type exec:RootCauseVM}">
+                                                                <StackPanel Margin="0,4,0,0">
+                                                                    <WrapPanel>
+                                                                        <Border Background="{DynamicResource StatusFailedFg}" CornerRadius="2" Padding="4,0" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                                            <TextBlock Text="ROOT CAUSE" FontSize="{StaticResource FontSize9}" FontWeight="Bold"
+                                                                                       Foreground="{DynamicResource StatusFailedBg}"/>
+                                                                        </Border>
+                                                                        <TextBlock Text="{Binding Label}" FontSize="{StaticResource FontSize11}" FontWeight="Medium"
+                                                                                   Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                                                                        <TextBlock Text="{Binding Facts}" FontSize="{StaticResource FontSize10}" Margin="8,0,0,0"
+                                                                                   Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                                                        <Button Content="Open log" Margin="8,0,0,0" Style="{StaticResource DashboardToolbarBtn}"
+                                                                                Click="RootCauseLog_Click"
+                                                                                AutomationProperties.Name="{Binding OpenLogName}"/>
+                                                                    </WrapPanel>
+                                                                    <TextBlock Text="{Binding ErrorText}" FontFamily="{StaticResource FontMono}" FontSize="{StaticResource FontSize10}"
+                                                                               TextWrapping="Wrap" Margin="14,2,0,0" Foreground="{DynamicResource StatusFailedFg}"
+                                                                               Visibility="{Binding HasErrorText, Converter={StaticResource BoolToVis}}"/>
+                                                                    <Expander Header="{Binding ConsequenceSummary}" IsExpanded="{Binding IsExpanded}" Margin="14,2,0,0"
+                                                                              FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource TextSecondary}"
+                                                                              Visibility="{Binding HasConsequences, Converter={StaticResource BoolToVis}}">
+                                                                        <ItemsControl ItemsSource="{Binding Consequences}" Margin="14,2,0,0" Focusable="False">
+                                                                            <ItemsControl.ItemTemplate>
+                                                                                <DataTemplate>
+                                                                                    <TextBlock Text="{Binding}" FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource TextDim}"/>
+                                                                                </DataTemplate>
+                                                                            </ItemsControl.ItemTemplate>
+                                                                        </ItemsControl>
+                                                                    </Expander>
+                                                                </StackPanel>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <TextBlock Text="{Binding TimeLostText}" FontSize="{StaticResource FontSize10}" Margin="0,6,0,0"
+                                                               Foreground="{DynamicResource TextSecondary}"
+                                                               Visibility="{Binding HasTimeLost, Converter={StaticResource BoolToVis}}"/>
+                                                </StackPanel>
                                             </Border>
 
                                             <!-- Agent rows with action chip chains -->
@@ -568,10 +626,31 @@
                                                                                                         <Setter Property="Background" Value="{DynamicResource StatusFailedBg}"/>
                                                                                                         <Setter Property="BorderBrush" Value="{DynamicResource StatusFailedFg}"/>
                                                                                                     </DataTrigger>
+                                                                                                    <DataTrigger Binding="{Binding CauseRole}" Value="Root">
+                                                                                                        <Setter Property="BorderThickness" Value="2"/>
+                                                                                                    </DataTrigger>
+                                                                                                    <DataTrigger Binding="{Binding CauseRole}" Value="Consequence">
+                                                                                                        <Setter Property="Opacity" Value="0.5"/>
+                                                                                                    </DataTrigger>
                                                                                                 </Style.Triggers>
                                                                                             </Style>
                                                                                         </Border.Style>
                                                                                         <StackPanel Orientation="Horizontal">
+                                                                                            <Border Background="{DynamicResource StatusFailedFg}" CornerRadius="2" Padding="3,0" Margin="0,0,4,0"
+                                                                                                    VerticalAlignment="Center">
+                                                                                                <Border.Style>
+                                                                                                    <Style TargetType="Border">
+                                                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                                                        <Style.Triggers>
+                                                                                                            <DataTrigger Binding="{Binding CauseRole}" Value="Root">
+                                                                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                                                                            </DataTrigger>
+                                                                                                        </Style.Triggers>
+                                                                                                    </Style>
+                                                                                                </Border.Style>
+                                                                                                <TextBlock Text="ROOT" FontSize="{StaticResource FontSize9}" FontWeight="Bold"
+                                                                                                           Foreground="{DynamicResource StatusFailedBg}"/>
+                                                                                            </Border>
                                                                                             <TextBlock Text="{Binding StatusIcon}" FontSize="{StaticResource FontSize9}" Margin="0,0,3,0"
                                                                                                        VerticalAlignment="Center">
                                                                                                 <TextBlock.Style>

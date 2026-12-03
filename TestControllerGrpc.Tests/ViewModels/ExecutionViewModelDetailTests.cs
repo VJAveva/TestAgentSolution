@@ -238,7 +238,7 @@ public class ExecutionViewModelDetailTests
 
     [Theory]
     [InlineData("Running", "Running")]
-    [InlineData("Success", "Completed")]
+    [InlineData("Success", "Succeeded")]
     [InlineData("Failed", "Failed")]
     [InlineData("Cancelled", "Cancelled")]
     public void StatusBadge_Should_MapCorrectly_When_StatusSet(string status, string expected)

@@ -230,6 +230,10 @@ Notes:
 - [Phase 3c Context Pack — Web Client Pipeline Lock UI](features/RBAC/phase-packs/phase-3c-context.md) - phase-packs/phase-3c-context.md - Draft
 - [RBAC + Default Mode — Architecture & Change Map](features/RBAC/RBAC_Architecture_And_Change_Map.md) - RBAC_Architecture_And_Change_Map.md - Draft
 
+### RunFailureAnalysis
+
+- [Why did this run fail? (root causes, verdict, run status)](features/RunFailureAnalysis/README.md) - README.md - Current
+
 ### Reliability
 
 - [Reliability and UI performance](features/Reliability/README.md) - README.md - Current

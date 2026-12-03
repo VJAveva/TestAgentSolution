@@ -22,6 +22,11 @@ namespace TestControllerGrpc.ViewModels;
 // ?? Execution: Trigger, Execute, Cancel, Reset, Retry ???????????????
 public sealed partial class MainViewModel
 {
+    /// <summary>The header shows the run's result from its steps, not merely that the executor returned.</summary>
+    private ExecutionCompletedEvent CompletedEventFor(string sessionId, string tag, bool failedAnyway = false)
+        => RunStatus.CompletedEvent(
+            _sessionManager.GetSession(sessionId) ?? _sessionManager.GetLastSession(tag), sessionId, tag, failedAnyway);
+
     /// <summary>
     /// Resolves the current IUserContext for authorization checks.
     /// In Default mode, returns the synthetic Default WPF user.
@@ -245,10 +250,7 @@ public sealed partial class MainViewModel
             eventNode.ExecutionStatus = "Success";
             eventNode.PropagateStatusUp();
             AddLog($"[{session.SessionId}] Event completed: {ev.Type}", LogSeverity.Success);
-            var execSession = _sessionManager.GetSession(session.SessionId)
-                ?? _sessionManager.GetLastSession(tag);
-            _events.Publish(new ExecutionCompletedEvent(session.SessionId, tag, "Success",
-                execSession?.SucceededCount ?? 0, execSession?.FailedCount ?? 0, execSession?.TotalActions ?? 0));
+            _events.Publish(CompletedEventFor(session.SessionId, tag));
         }
         catch (OperationCanceledException)
         {
@@ -458,10 +460,7 @@ public sealed partial class MainViewModel
             AddLog($"[{session.SessionId}] WatchItem {(allSuccess ? "completed" : "completed with errors")}: {wi.Tag}",
                 allSuccess ? LogSeverity.Success : LogSeverity.Error);
             if (!allSuccess) ScrollLogToLastError();
-            var execSession = _sessionManager.GetSession(session.SessionId)
-                ?? _sessionManager.GetLastSession(wi.Tag);
-            _events.Publish(new ExecutionCompletedEvent(session.SessionId, wi.Tag, allSuccess ? "Success" : "Failed",
-                execSession?.SucceededCount ?? 0, execSession?.FailedCount ?? 0, execSession?.TotalActions ?? 0));
+            _events.Publish(CompletedEventFor(session.SessionId, wi.Tag, failedAnyway: !allSuccess));
         }
         catch (OperationCanceledException)
         {
@@ -665,8 +664,7 @@ public sealed partial class MainViewModel
                     }
                 });
 
-                _events.Publish(new ExecutionCompletedEvent(
-                    session.SessionId, wi.Tag, wiSuccess ? "Success" : "Failed", 0, 0, 0));
+                _events.Publish(CompletedEventFor(session.SessionId, wi.Tag, failedAnyway: !wiSuccess));
             }
             catch (OperationCanceledException)
             {
@@ -844,10 +842,7 @@ public sealed partial class MainViewModel
             groupNode.CompleteRun();
             groupNode.PropagateStatusUp();
             AddLog($"[{session.SessionId}] ActionGroup completed: {ag.Tag}", LogSeverity.Success);
-            var execSession = _sessionManager.GetSession(session.SessionId)
-                ?? _sessionManager.GetLastSession(tag);
-            _events.Publish(new ExecutionCompletedEvent(session.SessionId, tag, "Success",
-                execSession?.SucceededCount ?? 0, execSession?.FailedCount ?? 0, execSession?.TotalActions ?? 0));
+            _events.Publish(CompletedEventFor(session.SessionId, tag));
         }
         catch (OperationCanceledException)
         {
@@ -1020,10 +1015,7 @@ public sealed partial class MainViewModel
             templateNode.CompleteRun();
             templateNode.PropagateStatusUp();
             AddLog($"[{session.SessionId}] Template completed: {tpl.ID}", LogSeverity.Success);
-            var execSession = _sessionManager.GetSession(session.SessionId)
-                ?? _sessionManager.GetLastSession(tag);
-            _events.Publish(new ExecutionCompletedEvent(session.SessionId, tag, "Success",
-                execSession?.SucceededCount ?? 0, execSession?.FailedCount ?? 0, execSession?.TotalActions ?? 0));
+            _events.Publish(CompletedEventFor(session.SessionId, tag));
         }
         catch (OperationCanceledException)
         {
@@ -1182,10 +1174,7 @@ public sealed partial class MainViewModel
                 actionNode.ExecutionStatus = succeeded ? "Success" : "Failed";
             actionNode.PropagateStatusUp();
             AddLog($"[{session.SessionId}] Action completed: {action.Command}", LogSeverity.Success);
-            var execSession = _sessionManager.GetSession(session.SessionId)
-                ?? _sessionManager.GetLastSession(tag);
-            _events.Publish(new ExecutionCompletedEvent(session.SessionId, tag, "Success",
-                execSession?.SucceededCount ?? 0, execSession?.FailedCount ?? 0, execSession?.TotalActions ?? 0));
+            _events.Publish(CompletedEventFor(session.SessionId, tag, failedAnyway: !succeeded));
         }
         catch (OperationCanceledException)
         {

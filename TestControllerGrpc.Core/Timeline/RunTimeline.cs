@@ -88,6 +88,11 @@ public static class RunTimelineBuilder
 
     public static RunTimeline Build(
         ExecutionSession session, DurationEstimator estimator, DateTime nowUtc, IEnumerable<string>? otherAgents = null)
+        => BuildWithSteps(session, estimator, nowUtc, otherAgents).Model;
+
+    /// <summary>The timeline plus the forecast steps behind its bars (same order), which carry plan positions.</summary>
+    public static (RunTimeline Model, IReadOnlyList<StepForecast> Steps) BuildWithSteps(
+        ExecutionSession session, DurationEstimator estimator, DateTime nowUtc, IEnumerable<string>? otherAgents = null)
     {
         var finished = session.State != SessionState.Running;
         var results = session.ActionResults.ToList();
@@ -135,21 +140,15 @@ public static class RunTimelineBuilder
                 s.State == StepState.Running ? session.LastOutputUtc(s.Agent) : null);
         }).ToList();
 
-        return new RunTimeline(
+        return (new RunTimeline(
             Header(session, forecast, bars, finished),
             Rows(bars, otherAgents),
             bars,
             estimator.IsAvailable,
-            nowUtc);
+            nowUtc), forecast.Steps);
     }
 
-    public static string StatusOf(ExecutionSession s) => s.State switch
-    {
-        SessionState.Running => "Running",
-        SessionState.Completed => "Succeeded",
-        SessionState.PartialFailure => "Partly failed",
-        _ => "Failed",
-    };
+    public static string StatusOf(ExecutionSession s) => RunStatus.Display(s.State);
 
     /// <summary>Raw AgentName -> machine: from steps that already ran (the executor's own resolution), else the run's parameters.</summary>
     private static Func<string?, string> AgentResolver(ExecutionSession session, IEnumerable<ActionExecutionResult> seen)
@@ -280,4 +279,16 @@ public sealed class RunTimelineService(ExecutionSessionManager sessions, IDurati
         var forPipeline = await estimator.ForPipelineAsync(session.WatchItemTag, ct).ConfigureAwait(false);
         return RunTimelineBuilder.Build(session, forPipeline, _clock.GetUtcNow().UtcDateTime, otherAgents);
     }
+
+    /// <summary>Null when no such run is known; <see cref="RunFailureReport.HasFailures"/> false when nothing failed.</summary>
+    public async Task<RunFailureReport?> GetFailureReportAsync(string sessionId, CancellationToken ct)
+    {
+        if (sessions.GetSession(sessionId) is not { } session) return null;
+        var forPipeline = await estimator.ForPipelineAsync(session.WatchItemTag, ct).ConfigureAwait(false);
+        var analysis = RunFailureAnalyzer.Analyze(session, forPipeline, _clock.GetUtcNow().UtcDateTime);
+        return new RunFailureReport(analysis is not null, analysis);
+    }
 }
+
+/// <summary>GET .../failure-analysis body: always an object, so a run without failures is a plain 200.</summary>
+public sealed record RunFailureReport(bool HasFailures, RunFailureAnalysis? Analysis);

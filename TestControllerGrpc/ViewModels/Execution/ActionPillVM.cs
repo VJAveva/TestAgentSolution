@@ -20,6 +20,14 @@ public partial class ActionPillVM : ObservableObject
     [ObservableProperty] private DateTime _startedUtc = DateTime.UtcNow;
     [ObservableProperty] private double _durationSeconds;
 
+    /// <summary>"Root" for a root cause of the run's failure, "Consequence" for a step it caused to fail or not run, else empty.</summary>
+    [ObservableProperty] private string _causeRole = "";
+
+    /// <summary>"Root cause" or "Consequence of: Install build on jvgr1".</summary>
+    [ObservableProperty] private string _causeText = "";
+
+    partial void OnCauseTextChanged(string value) => RaiseDerivedIfChanged();
+
     /// <summary>Pipeline this action ran under; its values are the only ones the tooltip may resolve.</summary>
     public string PipelineTag { get; set; } = TestControllerGrpc.ViewModels.TreeNodeViewModel.SharedScope;
 
@@ -75,6 +83,8 @@ public partial class ActionPillVM : ObservableObject
                 lines.Add($"Error: {ErrorMessage}");
             if (!string.IsNullOrEmpty(Duration))
                 lines.Add($"Duration: {Duration}");
+            if (!string.IsNullOrEmpty(CauseText))
+                lines.Add(CauseText);
             return string.Join("\n", lines);
         }
     }

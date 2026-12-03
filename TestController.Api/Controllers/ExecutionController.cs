@@ -1498,6 +1498,7 @@ public class ExecutionController : ControllerBase
         succeededCount = s.SucceededCount,
         failedCount = s.FailedCount,
         summary = s.SummaryText,
+        failureVerdict = s.FailureVerdict,
     };
 
     private static object MapDashboardSession(ExecutionSession s) => new
@@ -1526,6 +1527,7 @@ public class ExecutionController : ControllerBase
                 / SnapshotExpander.CountLeafActions(s.SnapshotNodes, s.SnapshotTemplates) * 100)
             : 0,
         agents = BuildAgentDtos(s),
+        failureVerdict = s.FailureVerdict,
     };
 
     /// <summary>

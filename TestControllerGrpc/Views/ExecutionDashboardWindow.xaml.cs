@@ -66,6 +66,7 @@ public partial class ExecutionDashboardWindow : Window
             _timeline.ScrollRequested += ScrollTimelineTo;
             _timeline.BarActivated += ShowLogFor;
             VM.Timeline = _timeline;
+            VM.DurationEstimates = App.Services.GetService(typeof(IDurationEstimator)) as IDurationEstimator;
             _ = _timeline.ReloadAsync();
         }
 
@@ -168,16 +169,23 @@ public partial class ExecutionDashboardWindow : Window
     }
 
     /// <summary>A bar was clicked: show that run's log, filtered to the bar's agent.</summary>
-    private void ShowLogFor(TimelineBarVM bar)
+    private void ShowLogFor(TimelineBarVM bar) => ShowLogFor(bar.SessionId, bar.Bar.Agent);
+
+    private void RootCauseLog_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: RootCauseVM root }) ShowLogFor(root.SessionId, root.Agent);
+    }
+
+    private void ShowLogFor(string sessionId, string agent)
     {
         if (VM == null) return;
         if (_sessionFilter != null)
         {
-            var item = _sessionFilter.Items.OfType<ComboBoxItem>().FirstOrDefault(i => i.Tag as string == bar.SessionId);
+            var item = _sessionFilter.Items.OfType<ComboBoxItem>().FirstOrDefault(i => i.Tag as string == sessionId);
             if (item != null) _sessionFilter.SelectedItem = item;
         }
-        VM.SelectedSessionId = bar.SessionId;
-        VM.SelectedAgentName = bar.Bar.Agent;
+        VM.SelectedSessionId = sessionId;
+        VM.SelectedAgentName = agent;
         ApplyLogFilters();
         UnifiedLogTab.IsSelected = true;
     }

@@ -32,6 +32,20 @@ public class TimelineController(RunTimelineService timeline) : ControllerBase
             ? Problem($"Run '{sessionId}' not found.", statusCode: StatusCodes.Status404NotFound)
             : Ok(model);
     }
+
+    /// <summary>GET /api/execution/sessions/{sessionId}/failure-analysis — root causes, consequences and verdict.</summary>
+    [HttpGet("sessions/{sessionId}/failure-analysis")]
+    [RequirePermission(Permission.Pipeline_View)]
+    public async Task<IActionResult> FailureAnalysis(string sessionId, CancellationToken ct)
+    {
+        if (!TimelineApi.IsValidSessionId(sessionId))
+            return Problem("sessionId must be 1-64 letters, digits, '-' or '_'.", statusCode: StatusCodes.Status400BadRequest);
+
+        var report = await timeline.GetFailureReportAsync(sessionId, ct);
+        return report is null
+            ? Problem($"Run '{sessionId}' not found.", statusCode: StatusCodes.Status404NotFound)
+            : Ok(report);
+    }
 }
 
 public static partial class TimelineApi

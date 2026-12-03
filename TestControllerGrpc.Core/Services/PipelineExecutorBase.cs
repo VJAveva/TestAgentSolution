@@ -196,7 +196,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
     /// <summary>Runs <paramref name="node"/> once per patch, in order; a failed pass stops the later ones.</summary>
     private async Task<bool> ExecutePatchPassesTrackedAsync(
         IActionNode node, IReadOnlyList<PatchPass> passes, PipelineExecutionContext ctx,
-        ExecutionSession session, CancellationToken ct, string groupPath)
+        ExecutionSession session, CancellationToken ct, string groupPath, bool continueOnFailure)
     {
         foreach (var planned in passes)
         {
@@ -210,9 +210,9 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             Log("Patch", $"{pass.Label}: {pass.DropLocation} ({pass.Setup})");
             var passCtx = ctx.ForPatch(pass);
             var path = groupPath.Length == 0 ? pass.Label : groupPath + ActionExecutionResult.GroupSeparator + pass.Label;
-            var ok = await ExecuteNodeTrackedAsync(node, passCtx, session, ct, path);
+            var ok = await ExecuteNodeTrackedAsync(node, passCtx, session, ct, path, continueOnFailure);
             ctx.FatalError ??= passCtx.FatalError;
-            // A Ref runs its template with FailAndContinue, so its result alone never reports a failed install.
+            // Under a continue-on-failure parent a Ref still reports success, so look at the pass's own results.
             var passFailed = session.ActionResults.Any(r =>
                 r.IsRetryable
                 && r.GroupPath.StartsWith(path, StringComparison.Ordinal)
@@ -226,7 +226,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
     }
 
     private async Task<bool> ExecutePatchPassesAsync(
-        IActionNode node, IReadOnlyList<PatchPass> passes, PipelineExecutionContext ctx, CancellationToken ct)
+        IActionNode node, IReadOnlyList<PatchPass> passes, PipelineExecutionContext ctx, CancellationToken ct, bool continueOnFailure)
     {
         foreach (var planned in passes)
         {
@@ -239,7 +239,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
 
             Log("Patch", $"{pass.Label}: {pass.DropLocation} ({pass.Setup})");
             var passCtx = ctx.ForPatch(pass);
-            var ok = await ExecuteNodeAsync(node, passCtx, ct);
+            var ok = await ExecuteNodeAsync(node, passCtx, ct, continueOnFailure);
             ctx.FatalError ??= passCtx.FatalError;
             if (ok) continue;
 
@@ -581,7 +581,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
                 try
                 {
                     if (ctx.FatalError is not null) return false;
-                    return await ExecuteNodeAsync(child, ctx, ct);
+                    return await ExecuteNodeAsync(child, ctx, ct, parentFailAndContinue);
                 }
                 finally { gate.Release(); }
             }).ToList();
@@ -594,7 +594,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             ct.ThrowIfCancellationRequested();
             if (ctx.FatalError is not null) return false;
 
-            var success = await ExecuteNodeAsync(child, ctx, ct);
+            var success = await ExecuteNodeAsync(child, ctx, ct, parentFailAndContinue);
             if (success) continue;
 
             // A fatal parameter failure overrides FailAndContinue: continuing would dispatch actions
@@ -610,8 +610,9 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
         return true;
     }
 
+    /// <param name="continueOnFailure">The parent's FailAndContinue; a Ref applies it to its template's steps.</param>
     protected async Task<bool> ExecuteNodeAsync(
-        IActionNode node, PipelineExecutionContext ctx, CancellationToken ct)
+        IActionNode node, PipelineExecutionContext ctx, CancellationToken ct, bool continueOnFailure = true)
     {
         if (ctx.RunSkips.Contains(node))
         {
@@ -632,7 +633,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
 
         if (PatchPassesFor(node, ctx, out var patchSkip) is { } untrackedPasses)
         {
-            if (untrackedPasses.Count > 0) return await ExecutePatchPassesAsync(node, untrackedPasses, ctx, ct);
+            if (untrackedPasses.Count > 0) return await ExecutePatchPassesAsync(node, untrackedPasses, ctx, ct, continueOnFailure);
             Log("Skip", $"{LabelOf(node)} skipped \u2014 {patchSkip}");
             MarkSubtreeSkipped(node, null);
             return true;
@@ -645,7 +646,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             success = node switch
             {
                 InitializeConfig init   => ExecuteInitialize(init, ctx),
-                RefConfig refNode       => await ExecuteRefAsync(refNode, ctx, ct),
+                RefConfig refNode       => await ExecuteRefAsync(refNode, ctx, ct, continueOnFailure),
                 ActionGroupConfig group => await ExecuteGroupAsync(group, ctx, ct),
                 ActionConfig action     => await DispatchActionAsync(action, ctx, ct),
                 _                       => true,
@@ -667,8 +668,9 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
         return success || node is ActionConfig { FailAndContinue: true };
     }
 
+    /// <summary>A Ref is its template's steps written inline: the parent's stop-on-failure rule applies to them.</summary>
     protected async Task<bool> ExecuteRefAsync(
-        RefConfig refNode, PipelineExecutionContext ctx, CancellationToken ct)
+        RefConfig refNode, PipelineExecutionContext ctx, CancellationToken ct, bool continueOnFailure = true)
     {
         if (!_templates.TryGetValue(refNode.TemplateID, out var template))
         {
@@ -677,7 +679,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
         }
 
         Log("Ref", $"Expanding template: {refNode.TemplateID}");
-        return await ExecuteChildrenAsync(template.Children, ExecutionMode.Sequential, true, ctx, ct);
+        return await ExecuteChildrenAsync(template.Children, ExecutionMode.Sequential, continueOnFailure, ctx, ct);
     }
 
     // ?? Session-tracked recursive executor ????????????????????????????????
@@ -697,29 +699,32 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
                 try
                 {
                     if (ctx.FatalError is not null) return false;
-                    return await ExecuteNodeTrackedAsync(child, ctx, session, ct, groupPath);
+                    return await ExecuteNodeTrackedAsync(child, ctx, session, ct, groupPath, parentFailAndContinue);
                 }
                 finally { gate.Release(); }
             }).ToList();
             var results = await Task.WhenAll(tasks);
-            return results.All(r => r);
+            var allOk = results.All(r => r);
+            if (!allOk && (!parentFailAndContinue || ctx.FatalError is not null)) session.MarkStoppedByFailure();
+            return allOk;
         }
 
         foreach (var child in children)
         {
             ct.ThrowIfCancellationRequested();
-            if (ctx.FatalError is not null) return false;
+            if (ctx.FatalError is not null) { session.MarkStoppedByFailure(); return false; }
 
-            var success = await ExecuteNodeTrackedAsync(child, ctx, session, ct, groupPath);
+            var success = await ExecuteNodeTrackedAsync(child, ctx, session, ct, groupPath, parentFailAndContinue);
             if (success) continue;
 
             // A fatal parameter failure overrides FailAndContinue: continuing would dispatch actions
             // whose tokens cannot resolve.
-            if (ctx.FatalError is not null) return false;
+            if (ctx.FatalError is not null) { session.MarkStoppedByFailure(); return false; }
 
             if (!parentFailAndContinue)
             {
                 Log("Pipeline", "Stopping - FailAndContinue=false");
+                session.MarkStoppedByFailure();
                 return false;
             }
         }
@@ -731,7 +736,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
 
     protected async Task<bool> ExecuteNodeTrackedAsync(
         IActionNode node, PipelineExecutionContext ctx,
-        ExecutionSession session, CancellationToken ct, string groupPath = "")
+        ExecutionSession session, CancellationToken ct, string groupPath = "", bool continueOnFailure = true)
     {
         if (ctx.RunSkips.Contains(node))
         {
@@ -753,7 +758,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
 
         if (PatchPassesFor(node, ctx, out var patchSkip) is { } passes)
         {
-            if (passes.Count > 0) return await ExecutePatchPassesTrackedAsync(node, passes, ctx, session, ct, groupPath);
+            if (passes.Count > 0) return await ExecutePatchPassesTrackedAsync(node, passes, ctx, session, ct, groupPath, continueOnFailure);
             Log("Skip", $"{LabelOf(node)} skipped \u2014 {patchSkip}");
             MarkSubtreeSkipped(node, session);
             return true;
@@ -767,7 +772,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             success = node switch
             {
                 InitializeConfig init   => ExecuteInitialize(init, ctx),
-                RefConfig refNode       => await ExecuteRefTrackedAsync(refNode, ctx, session, ct, groupPath),
+                RefConfig refNode       => await ExecuteRefTrackedAsync(refNode, ctx, session, ct, groupPath, continueOnFailure),
                 ActionGroupConfig group => await ExecuteGroupTrackedAsync(group, ctx, session, ct, groupPath),
                 ActionConfig action     => await ExecuteActionTrackedAsync(action, ctx, session, ct, groupPath),
                 _                       => true,
@@ -857,7 +862,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
 
     protected async Task<bool> ExecuteRefTrackedAsync(
         RefConfig refNode, PipelineExecutionContext ctx,
-        ExecutionSession session, CancellationToken ct, string groupPath = "")
+        ExecutionSession session, CancellationToken ct, string groupPath = "", bool continueOnFailure = true)
     {
         if (!_templates.TryGetValue(refNode.TemplateID, out var template))
         {
@@ -867,7 +872,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
 
         Log("Ref", $"Expanding template: {refNode.TemplateID}");
         return await ExecuteChildrenTrackedAsync(
-            template.Children, ExecutionMode.Sequential, true, ctx, session, ct, groupPath);
+            template.Children, ExecutionMode.Sequential, continueOnFailure, ctx, session, ct, groupPath);
     }
 
     protected async Task<bool> ExecuteGroupTrackedAsync(

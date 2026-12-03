@@ -40,6 +40,12 @@ public partial class SessionCardVM : ObservableObject
     /// <summary>Fabricated card from the Demo toggle. Never counted in the real KPI totals.</summary>
     [ObservableProperty] private bool _isDemo;
 
+    /// <summary>"Why did this run fail?"; null while nothing has failed.</summary>
+    [ObservableProperty] private FailurePanelVM? _failure;
+
+    /// <summary>The results the failure panel was last built from, so an unchanged run is not re-analysed.</summary>
+    internal string? FailureSignature { get; set; }
+
     /// <summary>Reached a terminal state, so "Clear finished" may dismiss it from the view.</summary>
     public bool IsFinished => Status != "Running";
 
@@ -67,11 +73,12 @@ public partial class SessionCardVM : ObservableObject
 
     public string StatusBadge => Status switch
     {
-        "Running"   => "Running",
-        "Success"   => "Completed",
-        "Failed"    => "Failed",
-        "Cancelled" => "Cancelled",
-        _           => Status,
+        "Running"        => "Running",
+        "Success"        => "Succeeded",
+        "PartialFailure" => "Completed with failures",
+        "Failed"         => "Failed",
+        "Cancelled"      => "Cancelled",
+        _                => Status,
     };
 
     /// <summary>
@@ -81,6 +88,7 @@ public partial class SessionCardVM : ObservableObject
     public int SeverityRank => Status switch
     {
         "Failed"    => 100,
+        "PartialFailure" => 95,
         "Running" when FailedActions > 0 => 90,  // Running but has failures
         "Running"   => 10,
         "Cancelled" => 5,

@@ -167,17 +167,39 @@ public sealed class ExecutionSessionManager
         _                        => "Failed",
     };
 
+    /// <summary>
+    /// Succeeded = no step failed. Failed = a failure stopped the run (or nothing succeeded).
+    /// Completed with failures (PartialFailure) = every failure was tolerated and the run went to the end.
+    /// </summary>
+    public static SessionState FinalState(ExecutionSession session)
+    {
+        if (session.FailureStoppedRun) return SessionState.Failed;
+        if (session.FailedCount == 0) return SessionState.Completed;
+        return session.SucceededCount == 0 ? SessionState.Failed : SessionState.PartialFailure;
+    }
+
+    /// <summary>Saved with the run so history and mail show it without the plan; never allowed to break archiving.</summary>
+    private static string? VerdictOf(ExecutionSession session)
+    {
+        try
+        {
+            return Core.Timeline.RunFailureAnalyzer.Analyze(
+                session, Core.Timeline.DurationEstimator.Unavailable, session.CompletedUtc ?? DateTime.UtcNow)?.Verdict;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Marks a session complete and archives it into history.</summary>
     public void CompleteSession(string sessionId)
     {
         if (_active.TryRemove(sessionId, out var session))
         {
             session.CompletedUtc = DateTime.UtcNow;
-            session.State = session.FailedCount == 0
-                ? SessionState.Completed
-                : session.SucceededCount == 0
-                    ? SessionState.Failed
-                    : SessionState.PartialFailure;
+            session.State = FinalState(session);
+            session.FailureVerdict = VerdictOf(session);
 
             // Populate LockedAgents from action results so per-agent history
             // filtering in the Monitor view can find sessions for each agent.
@@ -259,6 +281,7 @@ public sealed class ExecutionSessionManager
         session.RequestCancellation();
         session.CompletedUtc = DateTime.UtcNow;
         session.State = SessionState.Failed;
+        session.FailureVerdict = VerdictOf(session);
 
         lock (_historyLock)
         {
@@ -435,6 +458,7 @@ public sealed class ExecutionSessionManager
                         LockedAgents = entry.LockedAgents ?? Array.Empty<string>(),
                         ResolvedParameters = entry.ResolvedParameters ?? new(),
                         State = state,
+                        FailureVerdict = entry.FailureVerdict,
                         StartedUtc = started ?? completed ?? DateTime.UtcNow,
                         CompletedUtc = completed ?? started ?? DateTime.UtcNow,
                     };
@@ -497,6 +521,7 @@ public sealed class ExecutionSessionManager
         StartedUtc = s.StartedUtc.ToString("o"),
         CompletedUtc = s.CompletedUtc?.ToString("o"),
         State = s.State.ToString(),
+        FailureVerdict = s.FailureVerdict,
         UserId = s.UserId,
         UserDisplayName = s.UserDisplayName,
         UserRole = s.UserRole,
@@ -532,6 +557,8 @@ public sealed class ExecutionSessionManager
         public string StartedUtc { get; init; } = "";
         public string? CompletedUtc { get; init; }
         public string State { get; init; } = "";
+        /// <summary>One-line "why it failed"; null for a run without failures and in files written before it existed.</summary>
+        public string? FailureVerdict { get; init; }
         public string UserId { get; init; } = "";
         public string UserDisplayName { get; init; } = "";
         public string UserRole { get; init; } = "";

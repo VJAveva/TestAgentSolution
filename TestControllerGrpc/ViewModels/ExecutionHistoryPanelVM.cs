@@ -79,6 +79,7 @@ public sealed partial class ExecutionHistoryPanelVM : ObservableObject, IDisposa
                 SucceededCount = s.SucceededCount,
                 UserId = s.UserId,
                 Source = s.Source,
+                Verdict = s.FailureVerdict ?? "",
             });
         }
     }
@@ -169,6 +170,13 @@ public sealed class HistorySessionItem
     public int SucceededCount { get; init; }
     public string UserId { get; init; } = "";
     public string Source { get; init; } = "";
+
+    /// <summary>The run's one-line "why it failed", saved when it finished; empty when nothing failed.</summary>
+    public string Verdict { get; init; } = "";
+
+    public string StateText => TestControllerGrpc.Services.RunStatus.Display(State);
+
+    public string RowTooltip => Verdict.Length > 0 ? $"{StateText}: {Verdict}" : StateText;
 
     public string StateIcon => State switch
     {

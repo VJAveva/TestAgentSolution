@@ -508,6 +508,37 @@ public partial class ExecutionDashboardVM : ObservableObject, IDisposable
             if (directProgress > card.ProgressPercent)
                 card.ProgressPercent = directProgress;
         }
+
+        _ = UpdateFailureAsync(card, session);
+    }
+
+    /// <summary>Expected durations for the failure panel; set by the window from the controller's services.</summary>
+    public Core.Timeline.IDurationEstimator? DurationEstimates { get; set; }
+
+    /// <summary>
+    /// Rebuilds "why did this run fail?" and the chip markers, only when the run's results changed: the refresh
+    /// tick calls this every second.
+    /// </summary>
+    internal async Task UpdateFailureAsync(SessionCardVM card, ExecutionSession session)
+    {
+        var signature = $"{session.FailedCount}|{session.ActionResults.Count}|{session.State}";
+        if (card.FailureSignature == signature) return;
+        card.FailureSignature = signature;
+        if (session.FailedCount == 0 && card.Failure is null) return;
+
+        var estimator = Core.Timeline.DurationEstimator.Unavailable;
+        try
+        {
+            if (DurationEstimates is not null)
+                estimator = await DurationEstimates.ForPipelineAsync(session.WatchItemTag, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            // Without history the panel shows durations without "expected"; it must still show.
+        }
+        var analysis = Core.Timeline.RunFailureAnalyzer.Analyze(session, estimator, DateTime.UtcNow);
+        card.Failure = analysis is null ? null : FailurePanelVM.From(analysis);
+        FailurePanelVM.MarkChips(card, analysis);
     }
 
     // Wrapper used by OnExecutionCompleted, which already has the card but
@@ -784,12 +815,8 @@ public partial class ExecutionDashboardVM : ObservableObject, IDisposable
         return card;
     }
 
-    private static string StatusTextFor(SessionState state) => state switch
-    {
-        SessionState.Running => "Running",
-        SessionState.Completed => "Success",
-        _ => "Failed",
-    };
+    private static string StatusTextFor(SessionState state)
+        => state == SessionState.Running ? "Running" : RunStatus.EventState(state);
 
     // ── Clear finished ────────────────────────────────────────────────────
 
@@ -856,7 +883,7 @@ public partial class ExecutionDashboardVM : ObservableObject, IDisposable
 
             var state = entry.State == nameof(SessionState.Running)
                 ? "Failed"   // Was running when we crashed
-                : entry.State;
+                : Enum.TryParse<SessionState>(entry.State, out var saved) ? StatusTextFor(saved) : entry.State;
 
             var card = new SessionCardVM
             {
@@ -896,6 +923,7 @@ public partial class ExecutionDashboardVM : ObservableObject, IDisposable
 
             card.RecalculateCounters();
             Sessions.Add(card);
+            if (_sessionManager.GetSession(entry.SessionId) is { } restored) _ = UpdateFailureAsync(card, restored);
         }
     }
 

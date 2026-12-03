@@ -16,7 +16,23 @@ public static class TimelineEndpoints
     {
         group.MapGet("/timeline/runs", Runs).RequirePermission(Permission.Pipeline_View);
         group.MapGet("/sessions/{sessionId}/timeline", Get).RequirePermission(Permission.Pipeline_View);
+        group.MapGet("/sessions/{sessionId}/failure-analysis", FailureAnalysis).RequirePermission(Permission.Pipeline_View);
         return group;
+    }
+
+    private static async Task<IResult> FailureAnalysis(
+        string sessionId, ControllerProxyService proxy, HttpContext httpContext, RunTimelineService timeline, CancellationToken ct)
+    {
+        if (!TimelineApi.IsValidSessionId(sessionId))
+            return Results.Problem("sessionId must be 1-64 letters, digits, '-' or '_'.", statusCode: StatusCodes.Status400BadRequest);
+
+        if (proxy.IsConfigured)
+            return await Forward(proxy, httpContext, $"/api/execution/sessions/{sessionId}/failure-analysis");
+
+        var report = await timeline.GetFailureReportAsync(sessionId, ct);
+        return report is null
+            ? Results.Problem($"Run '{sessionId}' not found.", statusCode: StatusCodes.Status404NotFound)
+            : Results.Ok(report);
     }
 
     private static async Task<IResult> Runs(ControllerProxyService proxy, HttpContext httpContext, RunTimelineService timeline)

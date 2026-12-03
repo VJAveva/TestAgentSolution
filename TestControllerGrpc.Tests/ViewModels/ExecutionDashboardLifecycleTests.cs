@@ -222,7 +222,7 @@ public class ExecutionDashboardLifecycleTests
     public void SessionCard_StatusBadge_Maps_Correctly()
     {
         Assert.Equal("Running", new SessionCardVM { Status = "Running" }.StatusBadge);
-        Assert.Equal("Completed", new SessionCardVM { Status = "Success" }.StatusBadge);
+        Assert.Equal("Succeeded", new SessionCardVM { Status = "Success" }.StatusBadge);
         Assert.Equal("Failed", new SessionCardVM { Status = "Failed" }.StatusBadge);
         Assert.Equal("Cancelled", new SessionCardVM { Status = "Cancelled" }.StatusBadge);
     }
@@ -252,7 +252,7 @@ public class ExecutionDashboardLifecycleTests
         card.FailedActions = 0;
         card.IsExpanded = false;
 
-        Assert.Equal("Completed", card.StatusBadge);
+        Assert.Equal("Succeeded", card.StatusBadge);
         Assert.Equal(100, card.ProgressPercent);
         Assert.False(card.IsExpanded);
     }

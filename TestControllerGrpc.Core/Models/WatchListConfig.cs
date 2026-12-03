@@ -644,6 +644,14 @@ public sealed class ExecutionSession
     public void MarkFinished(ActionExecutionResult result) => _running.TryRemove(result.Sequence, out _);
     public IReadOnlyCollection<ActionExecutionResult> RunningActions => _running.Values.ToList();
 
+    /// <summary>A failure was not tolerated: a stop-on-failure group gave up, or a fatal error ended the run.</summary>
+    public bool FailureStoppedRun { get; private set; }
+
+    public void MarkStoppedByFailure() => FailureStoppedRun = true;
+
+    /// <summary>One-line root-cause verdict, set when the run is archived. Null when nothing failed.</summary>
+    public string? FailureVerdict { get; set; }
+
     // ── Per-session log buffer for reconnection backfill ─────────────
     private readonly List<PipelineLogEntry> _logBuffer = new(500);
     private readonly object _logLock = new();

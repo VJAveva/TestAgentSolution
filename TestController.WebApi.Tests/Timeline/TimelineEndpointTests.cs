@@ -95,6 +95,50 @@ public sealed class TimelineEndpointTests : IClassFixture<TestWebAppFactory>
     }
 
     [Fact]
+    public async Task FailureAnalysis_Should_ReturnTheRootCauseAndVerdict_When_AStepFailed()
+    {
+        var sessions = _factory.Services.GetRequiredService<ExecutionSessionManager>();
+        var id = Guid.NewGuid().ToString("N")[..12];
+        var step = new ActionConfig { Tag = "Install build", Type = ActionType.RunRemoteCommand, AgentName = "jvgr1", Command = "cmd" };
+        sessions.BeginSession("FA-Pipeline", "Renamed", new(), [step], id);
+        sessions.RecordResult(id, new ActionExecutionResult
+        {
+            ActionTag = step.Tag, AgentName = "jvgr1", NodeId = step.NodeId, OriginalNode = step,
+            StartedUtc = DateTime.UtcNow.AddMinutes(-5), Duration = TimeSpan.FromMinutes(4),
+            Outcome = ActionOutcome.Failed, ExitCode = 1603, ErrorMessage = "[FAIL] msiexec returned 1603",
+        });
+
+        var response = await _client.GetAsync($"/api/execution/sessions/{id}/failure-analysis");
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.True(response.IsSuccessStatusCode, $"{(int)response.StatusCode}: {body}");
+        var json = JsonDocument.Parse(body).RootElement;
+        Assert.True(json.GetProperty("hasFailures").GetBoolean());
+        var analysis = json.GetProperty("analysis");
+        Assert.Equal("Install build failed on jvgr1 (exit 1603).", analysis.GetProperty("verdict").GetString());
+        var root = analysis.GetProperty("rootCauses")[0].GetProperty("step");
+        Assert.Equal("[FAIL] msiexec returned 1603", root.GetProperty("errorLines")[0].GetString());
+    }
+
+    [Fact]
+    public async Task FailureAnalysis_Should_SayNoFailures_When_NothingFailed()
+    {
+        var id = StartRun(_factory.Services.GetRequiredService<ExecutionSessionManager>());
+
+        var json = JsonDocument.Parse(await _client.GetStringAsync($"/api/execution/sessions/{id}/failure-analysis")).RootElement;
+
+        Assert.False(json.GetProperty("hasFailures").GetBoolean());
+    }
+
+    [Fact]
+    public async Task FailureAnalysis_Should_ReturnNotFound_When_TheRunIsUnknown()
+    {
+        var response = await _client.GetAsync("/api/execution/sessions/nosuchrun01/failure-analysis");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Timeline_Should_ReturnBadRequest_When_TheSessionIdIsMalformed()
     {
         var response = await _client.GetAsync("/api/execution/sessions/bad!id/timeline");

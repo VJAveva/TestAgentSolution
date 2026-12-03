@@ -360,6 +360,20 @@ public sealed class ActionPipelineExecutor : PipelineExecutorBase
                 }
             }
 
+            // The reader's first question about a failed run, answered before the report itself.
+            var withSummary = Core.Timeline.RunFailureMail.Prepend(
+                body, isHtml, string.IsNullOrEmpty(ctx.SessionId) ? null : _sessionManager.GetSession(ctx.SessionId), DateTime.UtcNow);
+            if (!ReferenceEquals(withSummary, body))
+            {
+                body = withSummary;
+                if (message.AlternateViews.Count > 0)
+                {
+                    message.AlternateViews.Clear();
+                    message.AlternateViews.Add(AlternateView.CreateAlternateViewFromString(body, null, MediaTypeNames.Text.Html));
+                }
+                Log("SendMail", "Added the failure summary to the top of the mail");
+            }
+
             // ?? Finalize body ??????????????????????????????????????????
             message.IsBodyHtml = isHtml;
             message.Body = body;

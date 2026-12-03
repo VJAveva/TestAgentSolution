@@ -53,6 +53,11 @@
                       AlternatingRowBackground="{DynamicResource BgRowHoverBrush}"
                       FontSize="{StaticResource FontSize11}" FontFamily="Consolas"
                       SelectionMode="Single">
+                <DataGrid.RowStyle>
+                    <Style TargetType="DataGridRow">
+                        <Setter Property="ToolTip" Value="{Binding RowTooltip}"/>
+                    </Style>
+                </DataGrid.RowStyle>
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="" Binding="{Binding StateIcon}" Width="20"/>
                     <DataGridTextColumn Header="Tag" Binding="{Binding WatchItemTag}" Width="*"/>
@@ -75,6 +80,9 @@
                     <TextBlock Text="Action Details" FontSize="{StaticResource FontSize11}" FontWeight="SemiBold"
                                Foreground="{DynamicResource TextP}"/>
                 </Border>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding SelectedSession.Verdict}" TextWrapping="Wrap" Margin="6,3"
+                           FontSize="{StaticResource FontSize11}" Foreground="{DynamicResource StatusFailedFg}"
+                           Visibility="{Binding SelectedSession.Verdict, Converter={StaticResource StringToVisConverter}}"/>
                 <DataGrid ItemsSource="{Binding SessionActions}"
                       AutoGenerateColumns="False" IsReadOnly="True"
                       HeadersVisibility="Column" GridLinesVisibility="None"

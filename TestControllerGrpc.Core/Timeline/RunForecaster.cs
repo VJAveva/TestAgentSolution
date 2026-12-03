@@ -31,12 +31,33 @@ public sealed record ForecastInput
         => string.IsNullOrWhiteSpace(agent) ? ActionDurationSampler.ControllerAgent : agent;
 }
 
+/// <summary>One level of a step's plan position: which container, which child, and whether a failure there stops the later children.</summary>
+public readonly record struct PlanSlot(int Container, int Index, bool Gates);
+
 public sealed record StepForecast(
     string NodeId, int Occurrence, string Tag, string GroupPath, string Agent, bool IsReboot, int TimeoutSeconds,
     StepState State, DateTime? StartUtc, DateTime? EndUtc, DurationEstimate Estimate,
     /// <summary>No estimate: EndUtc is only "not before" (running) or the step's start (waiting).</summary>
     bool EndIsLowerBound)
 {
+    /// <summary>Where the step sits in the plan, outermost container first.</summary>
+    public IReadOnlyList<PlanSlot> Lineage { get; init; } = [];
+
+    /// <summary>
+    /// True when this step only runs if <paramref name="earlier"/> succeeds: the first container where their
+    /// positions differ is a stop-on-failure sequence and <paramref name="earlier"/> comes first in it.
+    /// </summary>
+    public bool WaitsOn(StepForecast earlier)
+    {
+        for (var i = 0; i < Math.Min(Lineage.Count, earlier.Lineage.Count); i++)
+        {
+            var (mine, theirs) = (Lineage[i], earlier.Lineage[i]);
+            if (mine.Container != theirs.Container) return false;
+            if (mine.Index != theirs.Index) return mine.Gates && theirs.Index < mine.Index;
+        }
+        return false;
+    }
+
     /// <summary>Expected time left for a running step; 0 once it is over its expected time. Null without an estimate.</summary>
     public double? RemainingSeconds(DateTime nowUtc)
         => State != StepState.Running || StartUtc is null || Estimate.ExpectedSeconds is not { } expected
@@ -104,6 +125,8 @@ public static class RunForecaster
         private readonly Dictionary<string, int> _nodeOccurrence = new(StringComparer.Ordinal);
         private readonly Dictionary<string, int> _stepOccurrence = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _visiting = new(StringComparer.OrdinalIgnoreCase);
+        private readonly List<PlanSlot> _lineage = [];
+        private int _containers;
 
         /// <param name="forced">Skipped (skip flag / RunWhen) or NotRun (an earlier failure stopped the group) for the whole subtree.</param>
         /// <returns>When the children end, and whether a failure stopped the parent.</returns>
@@ -112,22 +135,28 @@ public static class RunForecaster
         {
             if (mode == ExecutionMode.Parallel)
             {
+                var container = ++_containers;
                 var end = start;
                 var anyFailed = false;
-                foreach (var node in nodes)
+                for (var i = 0; i < nodes.Count; i++)
                 {
-                    var (e, ok) = Node(node, groupPath, start, forced);
+                    _lineage.Add(new PlanSlot(container, i, Gates: false));
+                    var (e, ok) = Node(nodes[i], groupPath, start, forced, stopOnFailure);
+                    _lineage.RemoveAt(_lineage.Count - 1);
                     if (e > end) end = e;
                     anyFailed |= !ok;
                 }
                 return (end, anyFailed && stopOnFailure);
             }
 
+            var seq = ++_containers;
             var t = start;
             var stopped = false;
-            foreach (var node in nodes)
+            for (var i = 0; i < nodes.Count; i++)
             {
-                var (e, ok) = Node(node, groupPath, t, forced ?? (stopped ? StepState.NotRun : null));
+                _lineage.Add(new PlanSlot(seq, i, Gates: stopOnFailure));
+                var (e, ok) = Node(nodes[i], groupPath, t, forced ?? (stopped ? StepState.NotRun : null), stopOnFailure);
+                _lineage.RemoveAt(_lineage.Count - 1);
                 t = e;
                 if (!ok && stopOnFailure) stopped = true;
             }
@@ -135,7 +164,7 @@ public static class RunForecaster
         }
 
         /// <returns>When the node ends, and whether it counts as succeeded for its parent.</returns>
-        private (DateTime End, bool Ok) Node(IActionNode node, string groupPath, DateTime start, StepState? forced)
+        private (DateTime End, bool Ok) Node(IActionNode node, string groupPath, DateTime start, StepState? forced, bool stopOnFailure)
         {
             if (node is ISkippableNode { Skip: true }) forced ??= StepState.Skipped;
             switch (node)
@@ -162,11 +191,16 @@ public static class RunForecaster
                     if (!input.Templates.TryGetValue(reference.TemplateID, out var template) || !_visiting.Add(reference.TemplateID))
                         return (start, true);
                     var end = start;
+                    var stopped = false;
                     var passes = Passes(reference.RunWhen, ref forced);
+                    // Inline semantics, the same as the executor: the parent's stop-on-failure rule covers the template's steps.
                     for (var i = 0; i < passes; i++)
-                        (end, _) = Children(template.Children, ExecutionMode.Sequential, stopOnFailure: false, groupPath, end, forced);
+                    {
+                        (end, var s) = Children(template.Children, ExecutionMode.Sequential, stopOnFailure, groupPath, end, forced);
+                        stopped |= s;
+                    }
                     _visiting.Remove(reference.TemplateID);
-                    return (end, true);
+                    return (end, !stopped);
                 }
 
                 default:
@@ -199,7 +233,10 @@ public static class RunForecaster
                 estimate = new DurationEstimate(reboot, 0, EstimateSource.RebootMedian);
 
             StepForecast Make(StepState state, DateTime? s, DateTime? e, bool lowerBound)
-                => new(action.NodeId, nodeOcc, tag, groupPath, agent, action.IsReboot, action.Timeout, state, s, e, estimate, lowerBound);
+                => new(action.NodeId, nodeOcc, tag, groupPath, agent, action.IsReboot, action.Timeout, state, s, e, estimate, lowerBound)
+                {
+                    Lineage = [.. _lineage],
+                };
 
             if (forced is { } state)
             {

@@ -607,6 +607,7 @@ public static class ExecutionEndpoints
                 / SnapshotExpander.CountLeafActions(s.SnapshotNodes, s.SnapshotTemplates) * 100)
             : 0,
         agents = BuildAgentDtos(s),
+        failureVerdict = s.FailureVerdict,
     };
 
     /// <summary>
