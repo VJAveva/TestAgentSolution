@@ -30,6 +30,8 @@ public sealed class ProxiedControllerExclusionProvider : IApplicationFeatureProv
         // Validate All: Full mode probes paths as the caller's host identity, like pre-flight — proxied via
         // PipelineValidationEndpoints.
         typeof(PipelineValidationController),
+        // Run timeline: the controller runs the pipelines and owns the duration history - proxied via TimelineEndpoints.
+        typeof(TimelineController),
     ];
 
     public void PopulateFeature(IEnumerable<ApplicationPart> parts, ControllerFeature feature)

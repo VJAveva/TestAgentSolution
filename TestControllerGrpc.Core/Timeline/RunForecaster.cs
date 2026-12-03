@@ -2,6 +2,8 @@ using TestControllerGrpc.Models;
 
 namespace TestControllerGrpc.Core.Timeline;
 
+// Strings on the wire whatever the host's JSON options: the web tier forwards the controller's body unchanged.
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<StepState>))]
 public enum StepState { Waiting, Running, Done, Failed, Skipped, NotRun }
 
 /// <summary>What actually happened to one occurrence of a step. <see cref="EndedUtc"/> null = still running.</summary>

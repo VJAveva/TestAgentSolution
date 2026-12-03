@@ -44,6 +44,7 @@ public sealed class ControllerWebApiHost : IHostedService, IDisposable
     private readonly TestControllerGrpc.Core.Preflight.PreflightService? _preflight;
     private readonly TestControllerGrpc.Features.IFeatureGate? _featureGate;
     private readonly TestControllerGrpc.Core.PipelineBuilder.PipelineBuilderHost? _pipelineBuilder;
+    private readonly TestControllerGrpc.Core.Timeline.IDurationEstimator? _durationEstimator;
     private readonly ILogger<ControllerWebApiHost> _logger;
     private readonly IConfiguration _config;
     private readonly int _port;
@@ -73,8 +74,10 @@ public sealed class ControllerWebApiHost : IHostedService, IDisposable
         IUpdatePolicyStore? updatePolicy = null,
         TestControllerGrpc.Core.Preflight.PreflightService? preflight = null,
         TestControllerGrpc.Features.IFeatureGate? featureGate = null,
-        TestControllerGrpc.Core.PipelineBuilder.PipelineBuilderHost? pipelineBuilder = null)
+        TestControllerGrpc.Core.PipelineBuilder.PipelineBuilderHost? pipelineBuilder = null,
+        TestControllerGrpc.Core.Timeline.IDurationEstimator? durationEstimator = null)
     {
+        _durationEstimator = durationEstimator;
         _featureGate = featureGate;
         _pipelineBuilder = pipelineBuilder;
         _sessionManager = sessionManager;
@@ -197,6 +200,9 @@ public sealed class ControllerWebApiHost : IHostedService, IDisposable
                 builder.Services.AddSingleton(_featureGate);
             if (_pipelineBuilder is not null)
                 builder.Services.AddSingleton(_pipelineBuilder);
+            // The history-backed estimator; without it AddControllerApi falls back to "estimate unavailable".
+            if (_durationEstimator is not null)
+                builder.Services.AddSingleton(_durationEstimator);
             TestControllerGrpc.Features.FeatureGateServiceCollectionExtensions.AddFeatureGate(builder.Services);
 
             // RBAC feature (identity, authorization, audit, persistence, mode transition)

@@ -60,6 +60,10 @@ public static class ControllerApiExtensions
         // First Information Report: rule packs, workbook resolution and the <Test>.fir.json cache.
         services.AddFirFeature();
 
+        // Run timeline. Only the WPF controller keeps duration history; it bridges its estimator in before this call.
+        services.TryAddSingleton<TestControllerGrpc.Core.Timeline.IDurationEstimator, TestControllerGrpc.Core.Timeline.UnavailableDurationEstimator>();
+        services.TryAddSingleton<TestControllerGrpc.Core.Timeline.RunTimelineService>();
+
         // Lock recovery options: defaults are fine, hosts can override via Configure<LockRecoveryOptions>()
         services.TryAddSingleton(Microsoft.Extensions.Options.Options.Create(new LockRecoveryOptions()));
 

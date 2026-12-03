@@ -172,6 +172,8 @@ public partial class App : Application
                     sp.GetRequiredService<TestController.Persistence.RunHistory.SqliteActionDurationHistory>());
                 services.AddSingleton<TestControllerGrpc.Core.Timeline.ActionDurationRecorder>();
                 services.AddHostedService<TestController.Persistence.RunHistory.ActionDurationDrainWorker>();
+                services.AddSingleton<TestControllerGrpc.Core.Timeline.IDurationEstimator, TestControllerGrpc.Core.Timeline.HistoryDurationEstimator>();
+                services.AddSingleton<TestControllerGrpc.Core.Timeline.RunTimelineService>();
                 services.AddSingleton(sp =>
                 {
                     var cfg = sp.GetRequiredService<IConfiguration>();

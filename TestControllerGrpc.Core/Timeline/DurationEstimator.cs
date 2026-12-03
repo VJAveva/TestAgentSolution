@@ -1,5 +1,6 @@
 namespace TestControllerGrpc.Core.Timeline;
 
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<EstimateSource>))]
 public enum EstimateSource
 {
     /// <summary>Median of this step on this agent.</summary>
@@ -41,6 +42,8 @@ public sealed class DurationEstimator
     }
 
     public static DurationEstimator Unavailable { get; } = new([], available: false);
+
+    public bool IsAvailable => _available;
 
     public DurationEstimate Estimate(StepKey key)
     {

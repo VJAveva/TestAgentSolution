@@ -637,6 +637,13 @@ public sealed class ExecutionSession
     public DateTime? LastOutputUtc(string agentName)
         => _lastOutputUtc.TryGetValue(agentName, out var utc) ? utc : null;
 
+    // Results only exist once a step ends; the timeline needs the steps still running, with their start time.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<long, ActionExecutionResult> _running = new();
+
+    public void MarkRunning(ActionExecutionResult result) => _running[result.Sequence] = result;
+    public void MarkFinished(ActionExecutionResult result) => _running.TryRemove(result.Sequence, out _);
+    public IReadOnlyCollection<ActionExecutionResult> RunningActions => _running.Values.ToList();
+
     // ── Per-session log buffer for reconnection backfill ─────────────
     private readonly List<PipelineLogEntry> _logBuffer = new(500);
     private readonly object _logLock = new();

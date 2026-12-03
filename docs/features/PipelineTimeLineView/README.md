@@ -2,8 +2,8 @@
 feature: PipelineTimeLineView
 status: In progress
 owner: Vinodkumar Javvadi
-code: [TestControllerGrpc.Core/Timeline/ActionDurationHistory.cs, TestControllerGrpc.Core/Timeline/DurationEstimator.cs, TestControllerGrpc.Core/Timeline/RunForecaster.cs, TestController.Persistence/RunHistory/RunHistoryStore.cs, TestController.Persistence/RunHistory/RunHistoryLocation.cs, TestControllerGrpc.Core/Services/ExecutionSessionManager.cs, TestControllerGrpc.Core/Services/PipelineExecutorBase.cs, TestControllerGrpc/Services/AgentGrpcDispatcher.cs, TestController.WebApi/Services/StandaloneAgentDispatcher.cs, TestControllerGrpc/App.xaml.cs, deploy/Invoke-Patch.ps1]
-tests: [TestControllerGrpc.Tests/Timeline/TimelineCaptureTests.cs, TestControllerGrpc.Tests/Timeline/RunForecastTests.cs, deploy/Invoke-Patch.Tests.ps1]
+code: [TestControllerGrpc.Core/Timeline/ActionDurationHistory.cs, TestControllerGrpc.Core/Timeline/DurationEstimator.cs, TestControllerGrpc.Core/Timeline/RunForecaster.cs, TestControllerGrpc.Core/Timeline/RunTimeline.cs, TestController.Api/Controllers/TimelineController.cs, TestController.WebApi/Endpoints/TimelineEndpoints.cs, TestController.Persistence/RunHistory/RunHistoryStore.cs, TestController.Persistence/RunHistory/RunHistoryLocation.cs, TestControllerGrpc.Core/Services/ExecutionSessionManager.cs, TestControllerGrpc.Core/Services/PipelineExecutorBase.cs, TestControllerGrpc/Services/AgentGrpcDispatcher.cs, TestController.WebApi/Services/StandaloneAgentDispatcher.cs, TestControllerGrpc/App.xaml.cs, deploy/Invoke-Patch.ps1]
+tests: [TestControllerGrpc.Tests/Timeline/TimelineCaptureTests.cs, TestControllerGrpc.Tests/Timeline/RunForecastTests.cs, TestControllerGrpc.Tests/Timeline/RunTimelineTests.cs, TestController.WebApi.Tests/Timeline/TimelineEndpointTests.cs, deploy/Invoke-Patch.Tests.ps1]
 last-verified: 2026-12-03
 ---
 
@@ -15,7 +15,7 @@ last-verified: 2026-12-03
 - Built in parts. **Part 1a (done):** every step result records which plan node it ran, the resolved agent name,
   reboot sent / agent back online times, and the last output time while it runs; every successful step is saved
   to a duration history used for expected times.
-- **Part 1b (done, not yet wired to any screen):** expected durations and the run forecast, as pure Core logic
+- **Part 1b (done):** expected durations and the run forecast, as pure Core logic
   (`DurationEstimator`, `RunForecaster`). Rules:
   - Expected = median of the newest 5 successful runs of the same step (pipeline + GroupPath + Tag + occurrence) on
     the same agent; else of the same step on any agent; a reboot step with no history uses the agent's median
@@ -28,10 +28,31 @@ last-verified: 2026-12-03
   - Expected finish: when a remaining step has no estimate it is a lower bound (shown as `>= time - N steps without
     estimate`), never a made-up time. A finished run reports its actual finish; steps that never started are NotRun.
   - Progress = finished expected time / all expected time; by step count when nothing has an estimate.
-- Next: Part 2a model + REST, Part 2b WPF view, Part 3 web view.
+- **Part 2a (done):** one timeline model (`RunTimeline`, built by `RunTimelineBuilder`) that the WPF view and the REST
+  API both serve, so they show the same values.
+  - Header: pipeline, status, run id, build, start, actual finish (finished run) or expected finish (lower bound
+    flag + steps without estimate), steps done / total, failed count, progress and its done / failed / running /
+    waiting shares.
+  - Rows: Controller first, then the agents the run uses, never an unnamed row; each row points at the bar its left
+    column describes (running step, next waiting step, or last failure). Other registered agents can be added as
+    out-of-run rows (WPF "Only agents in this run" off).
+  - Bars: one per step occurrence with kind, start / end (forecast for waiting steps), expected time and its
+    source, timeout, exit code, failure reason, reboot sent / back online, last output time.
+  - Running steps are now tracked from the moment they start. A run restored from disk has no saved plan: it shows
+    the steps that ran and forecasts nothing. A step still running when a run is cancelled shows as failed at the
+    run's end.
+  - Run picker: the last 20 runs, running ones first; the first entry is the default selection.
+- Next: Part 2b WPF view, Part 3 web view.
 
 ## How to use
-- Nothing visible yet. The history fills by itself: from each finished run, and once at startup from the existing
+- WPF and web views: not built yet (Parts 2b and 3); the Timeline tab is unchanged.
+- REST (permission `Pipeline_View`; enums are sent as text):
+  - `GET /api/execution/timeline/runs` - the run picker.
+  - `GET /api/execution/sessions/{sessionId}/timeline` - one run's model. 400 for a malformed id, 404 for an
+    unknown run (only active runs and the last 50 are known).
+  - Served by the controller with history-based estimates. The IIS web tier forwards both to the controller (502
+    when it is unreachable); a standalone web tier answers for its own runs with every estimate "unavailable".
+- The history fills by itself: from each finished run, and once at startup from the existing
   `session-snapshots.json` (runs saved before this change count too).
 
 ## Config / files
@@ -55,12 +76,13 @@ last-verified: 2026-12-03
 ## How to test
 ```powershell
 dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~TestControllerGrpc.Tests.Timeline"
+dotnet test TestController.WebApi.Tests -c Release --filter "FullyQualifiedName~TimelineEndpointTests"
 Invoke-Pester -Path .\deploy\Invoke-Patch.Tests.ps1
 ```
 
 ## Known gaps
-- Parts 2a, 2b and 3 are not built: no API, the Timeline tab is unchanged, and the estimator is not registered in
-  DI yet (it gets its first consumer in Part 2a).
+- Parts 2b and 3 are not built: the Timeline tab (WPF and web) is unchanged.
+- No live push yet: a client re-reads the model when a run changes (Parts 2b and 3 hook the existing progress events).
 - RunWhen is forecast from the run's patch count only; an unknown RunWhen value is forecast as skipped, the same as
   the executor.
 

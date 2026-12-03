@@ -93,6 +93,9 @@ public sealed class ExecutionSessionManager
     /// </summary>
     public void BeginAction(string sessionId, ActionExecutionResult result)
     {
+        if (_active.TryGetValue(sessionId, out var session))
+            session.MarkRunning(result);
+
         _events?.Publish(new NodeProgressEvent(
             SessionId: sessionId,
             AgentName: result.AgentName ?? "Controller",
@@ -106,7 +109,11 @@ public sealed class ExecutionSessionManager
     public void RecordResult(string sessionId, ActionExecutionResult result)
     {
         if (_active.TryGetValue(sessionId, out var session))
+        {
+            // Add before unmarking so a reader never sees the step in neither list.
             session.AddResult(result);
+            session.MarkFinished(result);
+        }
 
         _events?.Publish(new NodeProgressEvent(
             SessionId: sessionId,
