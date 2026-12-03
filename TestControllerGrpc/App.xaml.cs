@@ -152,17 +152,21 @@ public partial class App : Application
                     return new ExecutionSessionManager(events, sessionsFile);
                 });
 
-                // Step duration history for timeline estimates. Lives beside session-snapshots.json (the controller's
-                // data folder), never in the install or repo folder.
+                // Step duration history for timeline estimates, in the Data folder: Logs is cleared by hand.
                 services.AddSingleton(sp =>
                 {
                     var cfg = sp.GetRequiredService<IConfiguration>();
                     var logDir = cfg.GetValue<string>("Logging:LogDirectory")
                         ?? cfg.GetValue<string>("LogDirectory")
                         ?? AppLogger.DefaultLogDirectory;
-                    var dbPath = cfg.GetValue<string>("RunHistory:DatabasePath") ?? "run-history.db";
-                    if (!Path.IsPathRooted(dbPath)) dbPath = Path.Combine(logDir, dbPath);
-                    return new TestController.Persistence.RunHistory.SqliteActionDurationHistory(dbPath, sp.GetService<IAppLogger>());
+                    var dbPath = TestController.Persistence.RunHistory.RunHistoryLocation.Resolve(cfg.GetValue<string>("RunHistory:DatabasePath"));
+                    var logger = sp.GetService<IAppLogger>();
+                    if (TestController.Persistence.RunHistory.RunHistoryLocation.MoveFromLogFolder(logDir, dbPath) is { } move)
+                    {
+                        if (move.Moved) logger?.Info("RunHistory", move.Message);
+                        else logger?.Warn("RunHistory", move.Message);
+                    }
+                    return new TestController.Persistence.RunHistory.SqliteActionDurationHistory(dbPath, logger);
                 });
                 services.AddSingleton<TestControllerGrpc.Core.Timeline.IActionDurationHistory>(sp =>
                     sp.GetRequiredService<TestController.Persistence.RunHistory.SqliteActionDurationHistory>());

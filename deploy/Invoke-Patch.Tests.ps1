@@ -161,22 +161,23 @@ Describe 'Invoke-PatchRollback' {
 }
 
 Describe 'Get-ControllerDataFile' {
-    It 'defaults to the Logs folder on the node' {
+    It 'defaults to the Data folder on the node, not Logs' {
         $root = New-Sandbox
         try {
-            Get-ControllerDataFile -TargetRoot $root -Node 'JVGR22' | Should Be '\\JVGR22\C$\TestControllerService\Logs\run-history.db'
+            Set-Content (Join-Path $root 'appsettings.json') '{ "Logging": { "LogDirectory": "D:\\TC\\Logs" } }' -Encoding ASCII
+            Get-ControllerDataFile -TargetRoot $root -Node 'JVGR22' | Should Be '\\JVGR22\C$\TestControllerService\Data\run-history.db'
         }
         finally { Remove-Item $root -Recurse -Force }
     }
 
-    It 'follows the deployed LogDirectory and an absolute RunHistory path' {
+    It 'follows an absolute or relative RunHistory path' {
         $root = New-Sandbox
         try {
-            Set-Content (Join-Path $root 'appsettings.json') '{ "Logging": { "LogDirectory": "D:\\TC\\Data" } }' -Encoding ASCII
-            Get-ControllerDataFile -TargetRoot $root -Node 'N1' | Should Be '\\N1\D$\TC\Data\run-history.db'
-
             Set-Content (Join-Path $root 'appsettings.json') '{ "RunHistory": { "DatabasePath": "E:\\Hist\\h.db" } }' -Encoding ASCII
             Get-ControllerDataFile -TargetRoot $root -Node 'N1' | Should Be '\\N1\E$\Hist\h.db'
+
+            Set-Content (Join-Path $root 'appsettings.json') '{ "RunHistory": { "DatabasePath": "h2.db" } }' -Encoding ASCII
+            Get-ControllerDataFile -TargetRoot $root -Node 'N1' | Should Be '\\N1\C$\TestControllerService\Data\h2.db'
         }
         finally { Remove-Item $root -Recurse -Force }
     }

@@ -247,6 +247,100 @@ public sealed class TimelineCaptureTests : IDisposable
         Assert.Equal("", samples.Single(s => s.SessionId == "new").GroupPath);
     }
 
+    [Fact]
+    public void Location_Should_DefaultToTheDataFolder_When_NothingIsConfigured()
+    {
+        Assert.Equal(@"C:\TestControllerService\Data\run-history.db", RunHistoryLocation.Resolve(null));
+        Assert.Equal(@"E:\h\h.db", RunHistoryLocation.Resolve(@"E:\h\h.db"));
+        Assert.Equal(@"C:\TestControllerService\Data\h2.db", RunHistoryLocation.Resolve("h2.db"));
+    }
+
+    [Fact]
+    public void Move_Should_RelocateTheDatabaseOnce_When_ItIsStillInLogs()
+    {
+        var logs = Path.Combine(_dir, "Logs");
+        var target = Path.Combine(_dir, "Data", "run-history.db");
+        Directory.CreateDirectory(logs);
+        File.WriteAllText(Path.Combine(logs, "run-history.db"), "samples");
+
+        var first = RunHistoryLocation.MoveFromLogFolder(logs, target);
+        var second = RunHistoryLocation.MoveFromLogFolder(logs, target);
+
+        Assert.True(first!.Value.Moved);
+        Assert.Equal("samples", File.ReadAllText(target));
+        Assert.False(File.Exists(Path.Combine(logs, "run-history.db")));
+        Assert.Null(second);
+    }
+
+    [Fact]
+    public void Move_Should_KeepTheDataCopy_When_BothExist()
+    {
+        var logs = Path.Combine(_dir, "Logs");
+        var target = Path.Combine(_dir, "Data", "run-history.db");
+        Directory.CreateDirectory(logs);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.WriteAllText(Path.Combine(logs, "run-history.db"), "old");
+        File.WriteAllText(target, "current");
+
+        var result = RunHistoryLocation.MoveFromLogFolder(logs, target);
+
+        Assert.False(result!.Value.Moved);
+        Assert.Equal("current", File.ReadAllText(target));
+        Assert.True(File.Exists(Path.Combine(logs, "run-history.db")));
+    }
+
+    /// <summary>The 961ada4 build reads the file with default options into DTOs without the four new fields.</summary>
+    [Fact]
+    public async Task SessionFile_Should_StillLoadInThePreviousBuild_When_ItCarriesTheNewFields()
+    {
+        var sent = new DateTime(2026, 12, 3, 23, 32, 0, DateTimeKind.Utc);
+        RemoteReturns(new ActionResult(true, 0, "") { RebootSentUtc = sent, BackOnlineUtc = sent.AddMinutes(3) });
+        var file = Path.Combine(_dir, "session-snapshots.json");
+        var executor = Executor(new ExecutionSessionManager(new EventAggregator(), file));
+        var (evt, template) = RefPipeline();
+        executor.LoadTemplates([template]);
+        await executor.ExecuteEventTrackedAsync("P", evt, Context(), CancellationToken.None);
+        var json = File.ReadAllText(file);
+        Assert.Contains("\"RebootSentUtc\"", json);
+
+        var old = System.Text.Json.JsonSerializer.Deserialize<PreviousSession[]>(json)!;
+
+        var action = old.Single().ActionResults.OrderBy(a => a.Sequence).First();
+        Assert.Equal(("Install build", "warmgr", "Success"), (action.ActionTag, action.AgentName, action.Outcome));
+    }
+
+    private sealed record PreviousSession
+    {
+        public string SessionId { get; init; } = "";
+        public string WatchItemTag { get; init; } = "";
+        public string EventType { get; init; } = "";
+        public string StartedUtc { get; init; } = "";
+        public string? CompletedUtc { get; init; }
+        public string State { get; init; } = "";
+        public string UserId { get; init; } = "";
+        public string UserDisplayName { get; init; } = "";
+        public string UserRole { get; init; } = "";
+        public string Source { get; init; } = "";
+        public string Patches { get; init; } = "";
+        public string[] LockedAgents { get; init; } = [];
+        public Dictionary<string, string> ResolvedParameters { get; init; } = new();
+        public PreviousAction[] ActionResults { get; init; } = [];
+    }
+
+    private sealed record PreviousAction
+    {
+        public string ActionTag { get; init; } = "";
+        public string ActionType { get; init; } = "";
+        public string? AgentName { get; init; }
+        public string Command { get; init; } = "";
+        public string Outcome { get; init; } = "";
+        public int? ExitCode { get; init; }
+        public string? ErrorMessage { get; init; }
+        public string Duration { get; init; } = "";
+        public string StartedUtc { get; init; } = "";
+        public long Sequence { get; init; }
+    }
+
     private static ActionExecutionResult Result(string tag, string? agent, ActionOutcome outcome, DateTime started, double seconds) => new()
     {
         ActionTag = tag, AgentName = agent, GroupPath = "Setup", Outcome = outcome,

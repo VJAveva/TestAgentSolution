@@ -2,7 +2,7 @@
 feature: PipelineTimeLineView
 status: In progress
 owner: Vinodkumar Javvadi
-code: [TestControllerGrpc.Core/Timeline/ActionDurationHistory.cs, TestController.Persistence/RunHistory/RunHistoryStore.cs, TestControllerGrpc.Core/Services/ExecutionSessionManager.cs, TestControllerGrpc.Core/Services/PipelineExecutorBase.cs, TestControllerGrpc/Services/AgentGrpcDispatcher.cs, TestController.WebApi/Services/StandaloneAgentDispatcher.cs, TestControllerGrpc/App.xaml.cs, deploy/Invoke-Patch.ps1]
+code: [TestControllerGrpc.Core/Timeline/ActionDurationHistory.cs, TestController.Persistence/RunHistory/RunHistoryStore.cs, TestController.Persistence/RunHistory/RunHistoryLocation.cs, TestControllerGrpc.Core/Services/ExecutionSessionManager.cs, TestControllerGrpc.Core/Services/PipelineExecutorBase.cs, TestControllerGrpc/Services/AgentGrpcDispatcher.cs, TestController.WebApi/Services/StandaloneAgentDispatcher.cs, TestControllerGrpc/App.xaml.cs, deploy/Invoke-Patch.ps1]
 tests: [TestControllerGrpc.Tests/Timeline/TimelineCaptureTests.cs, deploy/Invoke-Patch.Tests.ps1]
 last-verified: 2026-12-03
 ---
@@ -22,16 +22,18 @@ last-verified: 2026-12-03
   `session-snapshots.json` (runs saved before this change count too).
 
 ## Config / files
-- `RunHistory:DatabasePath` (WPF controller `appsettings.json`), default `run-history.db` in the controller's data
-  folder, the same folder as `session-snapshots.json` (`Logging:LogDirectory`, else `LogDirectory`, else
-  `C:\TestControllerService\Logs`). A relative path is taken from that folder. Never in the install or repo folder;
-  `run-history.db*` is git-ignored as a backstop.
+- `RunHistory:DatabasePath` (WPF controller `appsettings.json`), default `C:\TestControllerService\Data\run-history.db`;
+  a relative path is taken from that Data folder, which is created if missing. Not in `Logs`: that folder is cleared
+  by hand when the disk is low. A `run-history.db` left in the log folder by the first build is moved there once at
+  startup and the move is logged (category `RunHistory`); if both exist the Data copy wins and the old one is left.
+  Never in the install or repo folder; `run-history.db*` is git-ignored as a backstop.
 - One table, `ActionDurationSamples`: successful steps only, keyed by pipeline + GroupPath + step Tag + occurrence
   + agent; the newest 20 per step and agent are kept. Written in the background, never in the run's path.
 - Step identity: **renaming a step's Tag (or its group) starts a new history for it.** NodeIds change on every
   WatchList load, so they identify a step within a run only.
 - Runs saved before this change have no GroupPath; their samples match the step Tag in any group.
 - The step result in `session-snapshots.json` now also saves `NodeId`, `GroupPath`, `RebootSentUtc`, `BackOnlineUtc`.
+  A rollback to an older controller still loads the file: it ignores the extra fields (tested).
 - Deploy: `deploy/Invoke-Patch.ps1 -Apply` copies `run-history.db` to `_patchbackup\data-<stamp>\` before patching
   the controller (SHA256-checked). A rollback never restores it, and `-Rollback` without a stamp ignores
   `data-*` folders.

@@ -253,18 +253,16 @@ function Backup-File {
     return $backupRoot
 }
 
-# Where the controller keeps run-history.db on the target, as a UNC path. Mirrors App.xaml.cs: RunHistory:DatabasePath,
-# else Logging:LogDirectory / LogDirectory, else C:\TestControllerService\Logs.
+# Where the controller keeps run-history.db on the target, as a UNC path. Mirrors RunHistoryLocation.Resolve:
+# RunHistory:DatabasePath (relative = under the Data folder), else C:\TestControllerService\Data\run-history.db.
 function Get-ControllerDataFile {
     param([string]$TargetRoot, [string]$Node)
 
-    $dir = 'C:\TestControllerService\Logs'
+    $dir = 'C:\TestControllerService\Data'
     $file = 'run-history.db'
     $cfgPath = Join-Path $TargetRoot 'appsettings.json'
     if (Test-Path $cfgPath) {
         $cfg = Get-Content $cfgPath -Raw | ConvertFrom-Json
-        if ($cfg.Logging -and $cfg.Logging.LogDirectory) { $dir = $cfg.Logging.LogDirectory }
-        elseif ($cfg.LogDirectory) { $dir = $cfg.LogDirectory }
         if ($cfg.RunHistory -and $cfg.RunHistory.DatabasePath) { $file = $cfg.RunHistory.DatabasePath }
     }
     # [IO.Path]::Combine, not Join-Path: the drive is the target node's and may not exist here.
