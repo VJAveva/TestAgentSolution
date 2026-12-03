@@ -27,6 +27,21 @@ public class NodeRunEndpointTests : IClassFixture<TestWebAppFactory>
     private Task<HttpResponseMessage> RunAsync(string tag, object body) =>
         _client.PostAsJsonAsync($"/api/execution/pipelines/{tag}/nodes/run", body);
 
+    /// <summary>
+    /// Sibling tests start real runs of TestBuild, and "already running" is checked before the pipeline lock,
+    /// so a lock assertion must wait for those runs to end.
+    /// </summary>
+    private async Task WaitForNoActiveRunAsync()
+    {
+        var sessions = _factory.Services.GetRequiredService<TestControllerGrpc.Services.ExecutionSessionManager>();
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (sessions.HasActiveExecution("TestBuild"))
+        {
+            Assert.True(DateTime.UtcNow < deadline, "A TestBuild run started by another test did not finish within 30 s.");
+            await Task.Delay(50);
+        }
+    }
+
     // ── GET /api/execution/pipelines/{tag}/nodes ─────────────────────────
 
     [Fact]
@@ -144,6 +159,7 @@ public class NodeRunEndpointTests : IClassFixture<TestWebAppFactory>
     public async Task RunNode_Should_ReturnPipelineLocked_When_HeldByAnotherUser()
     {
         var registry = _factory.Services.GetRequiredService<ILockRegistry>();
+        await WaitForNoActiveRunAsync();
 
         // Clear anything an earlier test left behind, then take the lock as a different user.
         registry.ForceRelease("TestBuild");
