@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  geometry, headerTexts, MIN_BAR_WIDTH, ms, overBadge, rowText, tickStepMinutes, ticks, NO_BAR, type Scale,
+  geometry, headerTexts, MIN_BAR_WIDTH, ms, overBadge, rowText, stepZoom, tickStepMinutes, ticks, NO_BAR, type Scale,
 } from './timelineLayout';
 import type { RunTimeline, TimelineBar, TimelineRow } from '../types/timeline';
 
@@ -48,6 +48,13 @@ describe('timelineLayout axis', () => {
     'Should_KeepLabelsAtLeast80PxApart_When_Zoomed (%s s in %s px -> %s min)', (visible, px, expected) => {
       expect(tickStepMinutes(px / visible)).toBe(expected);
     });
+
+  it('Should_MoveOneZoomStepAndStopAtTheEnds_When_CtrlWheelIsUsed', () => {
+    expect(stepZoom('fit', -1)).toBe('4h');
+    expect(stepZoom('15m', -1)).toBe('15m');
+    expect(stepZoom('1h', 3)).toBe('4h');
+    expect(stepZoom('fit', 1)).toBe('fit');
+  });
 
   it('Should_LandOnWholeSteps_When_TheWindowStartsMidStep', () => {
     const t = ticks({ startMs: S, endMs: S + 20 * 60_000, pxPerSec: 1 }, 0);

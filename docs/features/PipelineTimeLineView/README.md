@@ -53,7 +53,7 @@ last-verified: 2026-12-03
   - Header: elapsed, remaining, expected finish (`≥ time` + "N steps without estimate" when it is a lower bound,
     "estimate unavailable" on a host without history), steps done / total, failed, and the progress bar split into
     done / failed / running / waiting. A finished run shows its actual finish and no now line.
-  - Toolbar: zoom Fit run / 15 min / 1 h / 4 h (wider runs scroll sideways), Follow now (keeps the now line at about
+  - Toolbar: zoom Fit run / 15 min / 1 h / 4 h, also Ctrl+wheel over the chart in both views (wider runs scroll sideways), Follow now (keeps the now line at about
     70% of the view), Only agents in this run (off adds the other registered agents as idle rows), Refresh, legend.
   - Rows: Controller first, then the run's agents. The left column shows the agent and what it is doing, e.g.
     `Execute RDI · 8m of ~24m · ~16m left`, `Idle · next: Sending Email ~23:46`, `Install build failed (exit 1603)`.
@@ -109,7 +109,6 @@ cd TestController.WebClient; npx vitest run src/lib/timelineLayout.test.ts src/s
 ```
 
 ## Known gaps
-- No Ctrl+wheel zoom in either view; zoom with the toolbar only.
 - RunWhen is forecast from the run's patch count only; an unknown RunWhen value is forecast as skipped, the same as
   the executor.
 

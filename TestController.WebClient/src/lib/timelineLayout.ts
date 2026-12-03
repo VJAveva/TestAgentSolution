@@ -43,6 +43,14 @@ export function runWindow(model: RunTimeline, nowMs: number): { startMs: number;
   return { startMs: start - padMs, endMs: end + padMs };
 }
 
+const ZOOM_ORDER: Zoom[] = ['15m', '1h', '4h', 'fit'];
+
+/** Ctrl+wheel: negative zooms in (shorter span), positive zooms out; stops at the ends. */
+export function stepZoom(zoom: Zoom, direction: number): Zoom {
+  const i = ZOOM_ORDER.indexOf(zoom) + Math.sign(direction);
+  return ZOOM_ORDER[Math.min(ZOOM_ORDER.length - 1, Math.max(0, i))];
+}
+
 export function zoomSeconds(zoom: Zoom, w: { startMs: number; endMs: number }): number {
   switch (zoom) {
     case '15m': return 15 * 60;

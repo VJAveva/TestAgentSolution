@@ -153,6 +153,13 @@ public partial class ExecutionDashboardWindow : Window
         if (_timeline != null && e.NewSize.Width > 0) _timeline.ViewportWidth = e.NewSize.Width;
     }
 
+    private void TimelineHScroll_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (_timeline == null || (Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
+        _timeline.StepZoom(e.Delta > 0 ? -1 : 1);
+        e.Handled = true;
+    }
+
     /// <summary>Follow now: keep the now line at about 70% of the visible width.</summary>
     private void ScrollTimelineTo(double x)
     {

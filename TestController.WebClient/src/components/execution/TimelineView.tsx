@@ -7,7 +7,7 @@ import { useRunTimelineStore } from '../../stores/runTimelineStore';
 import { StatsBar } from './StatsBar';
 import {
   geometry, headerTexts, hhmm, ms, overBadge, rowText, runningText, runWindow, scaleFor, ticks,
-  tooltip, xOf, widthOf, zoomSeconds, duration, approx, type Zoom,
+  tooltip, xOf, widthOf, zoomSeconds, duration, approx, stepZoom, type Zoom,
 } from '../../lib/timelineLayout';
 import type { RowState, TimelineBar, TimelineRow } from '../../types/timeline';
 
@@ -87,6 +87,20 @@ export default function TimelineView() {
     const ro = new ResizeObserver(() => { if (el.clientWidth > 0) setViewport(el.clientWidth); });
     ro.observe(el);
     return () => ro.disconnect();
+  }, [model !== null]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Native listener: React's wheel handler is passive, so it could not stop the browser's own Ctrl+wheel page zoom.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      const store = useRunTimelineStore.getState();
+      store.setZoom(stepZoom(store.zoom, e.deltaY < 0 ? -1 : 1));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
   }, [model !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Layout changes with the model, zoom and viewport; while running, now can push the window wider.

@@ -834,7 +834,8 @@
                             </StackPanel>
 
                             <ScrollViewer x:Name="TimelineHScroll" Grid.Column="1" HorizontalScrollBarVisibility="Auto"
-                                          VerticalScrollBarVisibility="Disabled" SizeChanged="TimelineHScroll_SizeChanged">
+                                          VerticalScrollBarVisibility="Disabled" SizeChanged="TimelineHScroll_SizeChanged"
+                                          PreviewMouseWheel="TimelineHScroll_PreviewMouseWheel">
                                 <Grid Width="{Binding ContentWidth}" HorizontalAlignment="Left" Background="{DynamicResource DashBgCard}">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="24"/>

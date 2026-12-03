@@ -283,6 +283,23 @@ public sealed class RunTimelineViewTests
     }
 
     [Fact]
+    public void StepZoom_Should_MoveOneStepAndStopAtTheEnds_When_CtrlWheelIsUsed()
+    {
+        var f = new Fixture();
+        using var vm = f.Vm();
+
+        vm.StepZoom(-1);
+        var afterIn = vm.Zoom;
+        vm.StepZoom(-1); vm.StepZoom(-1); vm.StepZoom(-1);
+        var floor = vm.Zoom;
+        vm.StepZoom(+1);
+
+        Assert.Equal((TimelineZoom.Hours4, TimelineZoom.Minutes15, TimelineZoom.Hour1), (afterIn, floor, vm.Zoom));
+        vm.StepZoom(+1); vm.StepZoom(+1); vm.StepZoom(+1);
+        Assert.Equal(TimelineZoom.Fit, vm.Zoom);
+    }
+
+    [Fact]
     public async Task ActivateBar_Should_RaiseBarActivatedWithTheRun_When_ABarIsClicked()
     {
         var f = new Fixture();

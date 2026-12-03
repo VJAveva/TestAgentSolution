@@ -104,6 +104,18 @@ describe('TimelineView', () => {
     expect(screen.queryByTestId('row-status-AGENTA')).toBeNull();
   });
 
+  it('Should_ZoomInWithoutZoomingThePage_When_CtrlWheelIsUsedOnTheChart', async () => {
+    serve(true);
+    render(<TimelineView />);
+    await screen.findByRole('button', { name: 'Prep on agentA, running' });
+
+    const wheel = new WheelEvent('wheel', { deltaY: -100, ctrlKey: true, bubbles: true, cancelable: true });
+    screen.getByTestId('timeline-scroll').dispatchEvent(wheel);
+
+    expect(useRunTimelineStore.getState().zoom).toBe('4h');
+    expect(wheel.defaultPrevented).toBe(true);
+  });
+
   it('Should_ShowNoNowLine_When_TheRunIsFinished', async () => {
     serve(false);
     render(<TimelineView />);

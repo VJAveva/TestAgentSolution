@@ -115,6 +115,15 @@ public sealed partial class RunTimelineVM : ObservableObject, IDisposable
 
     partial void OnZoomChanged(TimelineZoom value) => Layout();
 
+    private static readonly TimelineZoom[] ZoomOrder = [TimelineZoom.Minutes15, TimelineZoom.Hour1, TimelineZoom.Hours4, TimelineZoom.Fit];
+
+    /// <summary>Ctrl+wheel: negative zooms in (shorter span), positive zooms out; stops at the ends.</summary>
+    public void StepZoom(int direction)
+    {
+        var i = Array.IndexOf(ZoomOrder, Zoom) + Math.Sign(direction);
+        Zoom = ZoomOrder[Math.Clamp(i, 0, ZoomOrder.Length - 1)];
+    }
+
     [ObservableProperty] private bool _followNow = true;
     partial void OnFollowNowChanged(bool value) { if (value) RequestScrollToNow(); }
 

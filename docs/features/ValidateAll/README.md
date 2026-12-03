@@ -4,7 +4,7 @@ status: Implemented
 owner: Vinodkumar Javvadi
 code: [TestControllerGrpc.Core/Preflight/PipelineValidator.cs, TestControllerGrpc.Core/Preflight/ValidateAllCli.cs, TestControllerGrpc.Core/Preflight/NodePathOwner.cs, TestControllerGrpc/App.ValidateAll.cs, TestControllerGrpc/ViewModels/MainViewModel.ValidateAll.cs, TestControllerGrpc/ViewModels/ValidateAllViewModel.cs, TestControllerGrpc/Views/Dialogs/ValidateAllWindow.xaml, TestController.Api/Controllers/PipelineValidationController.cs, TestController.WebApi/Endpoints/PipelineValidationEndpoints.cs, TestController.WebClient/src/components/watchlist/ValidateAllModal.tsx, TestController.WebClient/src/stores/validationStore.ts, deploy/Invoke-Patch.ps1]
 tests: [TestControllerGrpc.Tests/Preflight/PipelineValidatorTests.cs, TestControllerGrpc.Tests/Preflight/Fleet10ValidateAllTests.cs, TestControllerGrpc.Tests/Preflight/ValidateAllCliTests.cs, TestControllerGrpc.Tests/Ui/ValidateAllWindowTests.cs, TestControllerGrpc.Tests/Fixtures/Fleet10, TestController.WebApi.Tests/Preflight, TestController.WebClient/src/stores/validationStore.test.ts, TestController.WebClient/src/components/watchlist/ValidateAllModal.test.tsx]
-last-verified: 2026-12-02
+last-verified: 2026-12-03
 ---
 
 # Validate All Pipelines
