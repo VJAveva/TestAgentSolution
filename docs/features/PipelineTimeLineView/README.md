@@ -1,9 +1,9 @@
 ---
 feature: PipelineTimeLineView
-status: In progress
+status: Done
 owner: Vinodkumar Javvadi
-code: [TestControllerGrpc.Core/Timeline/ActionDurationHistory.cs, TestControllerGrpc.Core/Timeline/DurationEstimator.cs, TestControllerGrpc.Core/Timeline/RunForecaster.cs, TestControllerGrpc.Core/Timeline/RunTimeline.cs, TestControllerGrpc/ViewModels/Execution/RunTimelineVM.cs, TestControllerGrpc/ViewModels/Execution/TimelineLayout.cs, TestControllerGrpc/Views/ExecutionDashboardWindow.xaml, TestController.Api/Controllers/TimelineController.cs, TestController.WebApi/Endpoints/TimelineEndpoints.cs, TestController.Persistence/RunHistory/RunHistoryStore.cs, TestController.Persistence/RunHistory/RunHistoryLocation.cs, TestControllerGrpc.Core/Services/ExecutionSessionManager.cs, TestControllerGrpc.Core/Services/PipelineExecutorBase.cs, TestControllerGrpc/Services/AgentGrpcDispatcher.cs, TestController.WebApi/Services/StandaloneAgentDispatcher.cs, TestControllerGrpc/App.xaml.cs, deploy/Invoke-Patch.ps1]
-tests: [TestControllerGrpc.Tests/Timeline/TimelineCaptureTests.cs, TestControllerGrpc.Tests/Timeline/RunForecastTests.cs, TestControllerGrpc.Tests/Timeline/RunTimelineTests.cs, TestControllerGrpc.Tests/Timeline/RunTimelineViewTests.cs, TestController.WebApi.Tests/Timeline/TimelineEndpointTests.cs, deploy/Invoke-Patch.Tests.ps1]
+code: [TestControllerGrpc.Core/Timeline/ActionDurationHistory.cs, TestControllerGrpc.Core/Timeline/DurationEstimator.cs, TestControllerGrpc.Core/Timeline/RunForecaster.cs, TestControllerGrpc.Core/Timeline/RunTimeline.cs, TestControllerGrpc/ViewModels/Execution/RunTimelineVM.cs, TestControllerGrpc/ViewModels/Execution/TimelineLayout.cs, TestControllerGrpc/Views/ExecutionDashboardWindow.xaml, TestController.WebClient/src/components/execution/TimelineView.tsx, TestController.WebClient/src/lib/timelineLayout.ts, TestController.WebClient/src/stores/runTimelineStore.ts, TestController.WebClient/src/types/timeline.ts, TestController.Api/Controllers/TimelineController.cs, TestController.WebApi/Endpoints/TimelineEndpoints.cs, TestController.Persistence/RunHistory/RunHistoryStore.cs, TestController.Persistence/RunHistory/RunHistoryLocation.cs, TestControllerGrpc.Core/Services/ExecutionSessionManager.cs, TestControllerGrpc.Core/Services/PipelineExecutorBase.cs, TestControllerGrpc/Services/AgentGrpcDispatcher.cs, TestController.WebApi/Services/StandaloneAgentDispatcher.cs, TestControllerGrpc/App.xaml.cs, deploy/Invoke-Patch.ps1]
+tests: [TestControllerGrpc.Tests/Timeline/TimelineCaptureTests.cs, TestControllerGrpc.Tests/Timeline/RunForecastTests.cs, TestControllerGrpc.Tests/Timeline/RunTimelineTests.cs, TestControllerGrpc.Tests/Timeline/RunTimelineViewTests.cs, TestController.WebClient/src/lib/timelineLayout.test.ts, TestController.WebClient/src/stores/runTimelineStore.test.ts, TestController.WebClient/src/components/execution/TimelineView.test.tsx, TestController.WebApi.Tests/Timeline/TimelineEndpointTests.cs, deploy/Invoke-Patch.Tests.ps1]
 last-verified: 2026-12-03
 ---
 
@@ -44,7 +44,7 @@ last-verified: 2026-12-03
   - Run picker: the last 20 runs, running ones first; the first entry is the default selection.
 - **Part 2b (done):** the WPF Timeline tab (Execution Dashboard) shows that model; it replaces the old Gantt
   (`TimelineVM` / `GanttRow`, removed).
-- Next: Part 3 web view.
+- **Part 3 (done):** the web Monitor > Timeline tab shows the same model (it replaces the old web Gantt).
 
 ## How to use
 - WPF: Execution Dashboard > **Timeline** tab.
@@ -64,7 +64,15 @@ last-verified: 2026-12-03
     finish and progress.
   - Updates: the now line, running bars and header move every second without a redraw; the model is re-read
     (at most every 250 ms) on step progress, run start and run end.
-- Web view: not built yet (Part 3).
+- Web: Monitor > **Timeline** (`#/monitor/timeline`). Same header, toolbar, rows, bars, legend and Running now as
+  WPF, with the same texts (`src/lib/timelineLayout.ts` mirrors `TimelineLayout.cs`).
+  - Clicking a bar opens Monitor > Unified Log filtered to that run and agent.
+  - "Only agents in this run" off adds the agents the web client knows about as "Not in this run" rows.
+  - Updates: the now line and running bars move every second; the model is re-read (at most every 250 ms) on the
+    SignalR `ActionProgress` of the run on screen, and the run list on `ExecutionStarted` / `ExecutionCompleted` /
+    `ExecutionCancelled`. While the run is running it is also re-read every 5 s, in case the controller's events
+    are not relayed to this hub.
+  - Store: `useRunTimelineStore` (`src/stores/runTimelineStore.ts`).
 - REST (permission `Pipeline_View`; enums are sent as text):
   - `GET /api/execution/timeline/runs` - the run picker.
   - `GET /api/execution/sessions/{sessionId}/timeline` - one run's model. 400 for a malformed id, 404 for an
@@ -97,12 +105,11 @@ last-verified: 2026-12-03
 dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~TestControllerGrpc.Tests.Timeline"
 dotnet test TestController.WebApi.Tests -c Release --filter "FullyQualifiedName~TimelineEndpointTests"
 Invoke-Pester -Path .\deploy\Invoke-Patch.Tests.ps1
+cd TestController.WebClient; npx vitest run src/lib/timelineLayout.test.ts src/stores/runTimelineStore.test.ts src/components/execution/TimelineView.test.tsx
 ```
 
 ## Known gaps
-- Part 3 is not built: the web Timeline is unchanged.
-- No live push to web clients yet: Part 3 re-reads the model on the existing progress events.
-- No Ctrl+wheel zoom; the WPF view zooms with the toolbar only.
+- No Ctrl+wheel zoom in either view; zoom with the toolbar only.
 - RunWhen is forecast from the run's patch count only; an unknown RunWhen value is forecast as skipped, the same as
   the executor.
 
