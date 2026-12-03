@@ -457,6 +457,26 @@ function Invoke-PatchRollback {
     return $true
 }
 
+# The web tier ships the COMMITTED bundle in TestController.WebApi\wwwroot (publish runs with SkipSpaPublish), so a
+# source commit after the last bundle commit means the target would get yesterday's UI. Returns why, or $null.
+function Get-StaleSpaReason {
+    param([string]$RepoRoot)
+
+    $srcPaths = @('TestController.WebClient/src', 'TestController.WebClient/index.html', 'TestController.WebClient/package.json',
+                  'TestController.WebClient/vite.config.ts', 'TestController.WebClient/tailwind.config.js')
+    $src = (& git -C $RepoRoot rev-list -1 HEAD -- @srcPaths 2>$null | Out-String).Trim()
+    $bundle = (& git -C $RepoRoot rev-list -1 HEAD -- 'TestController.WebApi/wwwroot' 2>$null | Out-String).Trim()
+    if (-not $src -or $src -eq $bundle) { return $null }
+    if ($bundle) {
+        $null = & git -C $RepoRoot merge-base --is-ancestor $src $bundle 2>$null
+        if ($LASTEXITCODE -eq 0) { return $null }
+    }
+
+    $what = (& git -C $RepoRoot log -1 --pretty='%h %s' $src | Out-String).Trim()
+    $built = if ($bundle) { (& git -C $RepoRoot log -1 --pretty='%h' $bundle | Out-String).Trim() } else { 'never' }
+    return "web client source changed in $what after the bundle was last committed ($built)"
+}
+
 # Paths (of those that exist) that cannot be opened exclusively; waits until all are free or the timeout passes.
 function Wait-FileUnlocked {
     param([string[]]$Paths, [int]$TimeoutSeconds = 60)
@@ -551,6 +571,17 @@ else {
         Write-Warn '-AllowDirty: shipping UNCOMMITTED work. This stamp is NOT reproducible from git.'
     }
     else { Write-Ok 'Working tree is clean' }
+
+    if ($components -contains 'web') {
+        $stale = Get-StaleSpaReason -RepoRoot $RepoRoot
+        if (-not $stale) { Write-Ok 'SPA bundle in TestController.WebApi\wwwroot is current with the web client source' }
+        elseif ($IncludeSpa) {
+            Write-Bad "SPA bundle is stale: $stale"
+            Write-Info 'Fix: cd TestController.WebClient; npm run build; copy dist\* over TestController.WebApi\wwwroot; commit both.'
+            throw 'Refusing to ship a stale SPA bundle.'
+        }
+        else { Write-Warn "SPA bundle is stale ($stale); without -IncludeSpa the target keeps its current web client." }
+    }
 
     foreach ($name in $components) {
         $marker = Join-Path $Targets[$name].Path '_patchbackup\DEPLOYED_COMMIT.txt'

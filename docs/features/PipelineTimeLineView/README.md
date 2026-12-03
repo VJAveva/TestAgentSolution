@@ -98,6 +98,10 @@ last-verified: 2026-12-03
 - Deploy: `deploy/Invoke-Patch.ps1 -Apply` copies `run-history.db` to `_patchbackup\data-<stamp>\` before patching
   the controller (SHA256-checked). A rollback never restores it, and `-Rollback` without a stamp ignores
   `data-*` folders.
+- Web tier: the patch ships the COMMITTED bundle in `TestController.WebApi/wwwroot` (publish skips the SPA build).
+  After a web client change run `npm run build`, copy `dist\*` over `TestController.WebApi\wwwroot`, commit both,
+  then `Invoke-Patch.ps1 -Component web -IncludeSpa`. The script refuses `-IncludeSpa` when the bundle is older than
+  the web client source (that is how the old Gantt timeline stayed live on JVGR22 after Part 3 was committed).
 - Only the WPF controller records history. The standalone WebApi has none, so it will show "estimate unavailable".
 
 ## How to test

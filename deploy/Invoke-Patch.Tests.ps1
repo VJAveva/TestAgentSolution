@@ -26,7 +26,7 @@ function Get-ScriptFunctionSource {
 
 . ([scriptblock]::Create((Get-ScriptFunctionSource -Path $patchScript -Names @(
     'Write-Ok', 'Write-Warn', 'Write-Bad', 'Write-Info', 'Get-Sha', 'Wait-FileUnlocked', 'Invoke-PatchRollback',
-    'Get-ControllerDataFile', 'Backup-DataFile'
+    'Get-ControllerDataFile', 'Backup-DataFile', 'Get-StaleSpaReason'
 ))))
 
 function New-Sandbox {
@@ -44,6 +44,52 @@ Describe 'Invoke-Patch script' {
         $errors = $null
         [void][System.Management.Automation.Language.Parser]::ParseFile($patchScript, [ref]$null, [ref]$errors)
         @($errors).Count | Should Be 0
+    }
+}
+
+Describe 'Get-StaleSpaReason' {
+    # A throwaway repo with the two folders the check compares.
+    function New-SpaRepo {
+        $repo = Join-Path $env:TEMP ('spa-test-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+        New-Item -ItemType Directory -Path (Join-Path $repo 'TestController.WebClient\src') -Force | Out-Null
+        New-Item -ItemType Directory -Path (Join-Path $repo 'TestController.WebApi\wwwroot') -Force | Out-Null
+        & git -C $repo init -q 2>$null
+        & git -C $repo config user.email 't@t' ; & git -C $repo config user.name 't'
+        return $repo
+    }
+    function Commit([string]$Repo, [string]$File, [string]$Text) {
+        Set-Content (Join-Path $Repo $File) $Text -Encoding ASCII
+        & git -C $Repo add -A 2>$null; & git -C $Repo commit -q -m $File 2>$null
+    }
+
+    It 'reports nothing when the bundle was committed after the source' {
+        $repo = New-SpaRepo
+        try {
+            Commit $repo 'TestController.WebClient\src\App.tsx' 'v1'
+            Commit $repo 'TestController.WebApi\wwwroot\index.html' 'bundle v1'
+            Get-StaleSpaReason -RepoRoot $repo | Should Be $null
+        }
+        finally { Remove-Item $repo -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+
+    It 'reports nothing when source and bundle land in the same commit' {
+        $repo = New-SpaRepo
+        try {
+            Set-Content (Join-Path $repo 'TestController.WebClient\src\App.tsx') 'v1' -Encoding ASCII
+            Commit $repo 'TestController.WebApi\wwwroot\index.html' 'bundle v1'
+            Get-StaleSpaReason -RepoRoot $repo | Should Be $null
+        }
+        finally { Remove-Item $repo -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+
+    It 'names the source commit when the source changed after the bundle' {
+        $repo = New-SpaRepo
+        try {
+            Commit $repo 'TestController.WebApi\wwwroot\index.html' 'bundle v1'
+            Commit $repo 'TestController.WebClient\src\App.tsx' 'timeline'
+            Get-StaleSpaReason -RepoRoot $repo | Should Match 'App.tsx after the bundle was last committed'
+        }
+        finally { Remove-Item $repo -Recurse -Force -ErrorAction SilentlyContinue }
     }
 }
 
