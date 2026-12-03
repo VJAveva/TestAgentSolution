@@ -69,7 +69,7 @@ public sealed class WatchFieldSuggestions
         },
         ActionType.SendMail => new[]
         {
-            "Order", "From", "To", "Title", "Body",
+            "Order", "From", "To", "Cc", "Title", "Body",
             "Attachment", "Embed", "LargeFilesShare", "Tag",
         },
         _ => Array.Empty<string>(),

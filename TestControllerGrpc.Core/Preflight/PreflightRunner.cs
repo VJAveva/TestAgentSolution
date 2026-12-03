@@ -91,6 +91,7 @@ public sealed partial class PreflightRunner
         CheckPatch(request, ctx, report);
         CheckArguments(request, ctx, report);
         CheckPlaceholderValues(request, ctx, report);
+        CheckMail(request, ctx, report);
         if (!request.StaticOnly)
         {
             CheckAgents(request, ctx, report);

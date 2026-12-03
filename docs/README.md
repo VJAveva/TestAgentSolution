@@ -182,6 +182,10 @@ Notes:
 - [Installer and team setup guide](features/Installer/README.md) - README.md - Current
 - [Installer + Setup Guide — approach and Copilot prompts](features/Installer/prompts/Prompt_Installer_SetupGuide.md) - prompts/Prompt_Installer_SetupGuide.md - Draft
 
+### NodeProperties
+
+- [Node Properties: resolved values, SendMail recipients and files](features/NodeProperties/README.md) - README.md - Current
+
 ### PatchBuild
 
 - [Patch builds on top of the product build](features/PatchBuild/README.md) - README.md - Current

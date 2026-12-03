@@ -66,6 +66,7 @@ public sealed partial class TreeNodeViewModel : ObservableObject
     [ObservableProperty] private string _password = "";
     [ObservableProperty] private string _from = "";
     [ObservableProperty] private string _to = "";
+    [ObservableProperty] private string _cc = "";
     [ObservableProperty] private string _title = "";
     [ObservableProperty] private string _body = "";
     [ObservableProperty] private string _attachment = "";
@@ -189,6 +190,82 @@ public sealed partial class TreeNodeViewModel : ObservableObject
         OnPropertyChanged(nameof(ResolvedAgentNameDisplay));
         OnPropertyChanged(nameof(HasNoTokenContext));
         OnPropertyChanged(nameof(TokenProvenance));
+        foreach (var field in _tokenFields.Values) field.Refresh();
+    }
+
+    // ── Token fields (Node Properties) ────────────────────────────────────
+    // One TokenFieldVM per token-bearing field, created on first use: label, raw text and the resolved line under it.
+
+    private readonly Dictionary<string, TokenFieldVM> _tokenFields = new(StringComparer.Ordinal);
+
+    private TokenFieldVM Field(string name, string label, Func<string> get, Action<string> set,
+        TokenFieldKind kind = TokenFieldKind.Text, bool hasEditor = true)
+    {
+        if (!_tokenFields.TryGetValue(name, out var field))
+            _tokenFields[name] = field = new TokenFieldVM(this, label, get, set, kind, hasEditor);
+        return field;
+    }
+
+    private void RefreshField(string name)
+    {
+        if (_tokenFields.TryGetValue(name, out var field)) field.Refresh();
+    }
+
+    /// <summary>AgentName keeps its agent picker; this field only adds the resolved line.</summary>
+    public TokenFieldVM AgentNameField => Field(nameof(AgentName), "AGENT NAME", () => AgentName, v => AgentName = v, hasEditor: false);
+    public TokenFieldVM CommandField => Field(nameof(Command), "COMMAND", () => Command, v => Command = v);
+    public TokenFieldVM ParametersField => Field(nameof(Parameters), "PARAMETERS", () => Parameters, v => Parameters = v, TokenFieldKind.Multiline);
+    public TokenFieldVM CompletionCheckField => Field(nameof(CompletionCheckCommand), "COMPLETION CHECK COMMAND",
+        () => CompletionCheckCommand, v => CompletionCheckCommand = v);
+    public TokenFieldVM FromField => Field(nameof(From), "FROM", () => From, v => From = v, TokenFieldKind.Recipients);
+    public TokenFieldVM ToField => Field(nameof(To), "TO", () => To, v => To = v, TokenFieldKind.Recipients);
+    public TokenFieldVM CcField => Field(nameof(Cc), "CC", () => Cc, v => Cc = v, TokenFieldKind.Recipients);
+    public TokenFieldVM TitleField => Field(nameof(Title), "TITLE", () => Title, v => Title = v);
+    public TokenFieldVM BodyField => Field(nameof(Body), "BODY", () => Body, v => Body = v, TokenFieldKind.Multiline);
+    public TokenFieldVM AttachmentField => Field(nameof(Attachment), "ATTACHMENT", () => Attachment, v => Attachment = v, TokenFieldKind.Files);
+    public TokenFieldVM EmbedField => Field(nameof(Embed), "EMBED", () => Embed, v => Embed = v, TokenFieldKind.Files);
+    public TokenFieldVM LargeFilesShareField => Field(nameof(LargeFilesShare), "LARGE FILES SHARE",
+        () => LargeFilesShare, v => LargeFilesShare = v);
+
+    partial void OnCompletionCheckCommandChanged(string value) => RefreshField(nameof(CompletionCheckCommand));
+    partial void OnFromChanged(string value) => RefreshField(nameof(From));
+    partial void OnToChanged(string value) => RefreshField(nameof(To));
+    partial void OnCcChanged(string value) => RefreshField(nameof(Cc));
+    partial void OnTitleChanged(string value) => RefreshField(nameof(Title));
+    partial void OnBodyChanged(string value) => RefreshField(nameof(Body));
+    partial void OnAttachmentChanged(string value) => RefreshField(nameof(Attachment));
+    partial void OnEmbedChanged(string value) => RefreshField(nameof(Embed));
+    partial void OnLargeFilesShareChanged(string value) => RefreshField(nameof(LargeFilesShare));
+
+    /// <summary>The field split into literal text and tokens, each token with its value and layer for its hover.</summary>
+    public IReadOnlyList<DisplaySegment> SegmentsOf(string? raw)
+        => TokenScope is { } scope
+            ? TokenDisplay.Segment(raw, name => LookupToken(name, scope))
+            : string.IsNullOrEmpty(raw) ? [] : [new DisplaySegment(raw, null)];
+
+    /// <summary>
+    /// Resolved command lines of the actions that run before this one in its pipeline (or template), in tree
+    /// order: the folders they name are where an attachment may be created during the run.
+    /// </summary>
+    public IEnumerable<string> EarlierStepCommandLines()
+    {
+        var root = this;
+        while (root.Parent is not null && root.ModelObject is not WatchItemConfig && root.NodeKind != NodeKinds.Template)
+            root = root.Parent;
+
+        var lines = new List<string>();
+        Walk(root);
+        return lines;
+
+        bool Walk(TreeNodeViewModel n)
+        {
+            if (ReferenceEquals(n, this)) return false;
+            if (n.ModelObject is ActionConfig)
+                lines.Add($"{Describe(n.Command).Text} {Describe(n.Parameters).Text}");
+            foreach (var child in n.Children)
+                if (!Walk(child)) return false;
+            return true;
+        }
     }
 
     /// <summary>Called by source generator when Parameters changes — refreshes ResolvedParameters.</summary>
@@ -1172,7 +1249,7 @@ public sealed partial class TreeNodeViewModel : ObservableObject
             CompletionCheckCommand = a.CompletionCheckCommand,
             CompletionPollIntervalSeconds = a.CompletionPollIntervalSeconds,
             UserName = a.UserName, Password = a.Password,
-            From = a.From, To = a.To, Title = a.Title, Body = a.Body,
+            From = a.From, To = a.To, Cc = a.Cc, Title = a.Title, Body = a.Body,
             Attachment = a.Attachment, Embed = a.Embed, LargeFilesShare = a.LargeFilesShare,
             MaxRetries = a.MaxRetries, RetryDelaySeconds = a.RetryDelaySeconds,
             RetryBackoff = a.RetryBackoff, RetryOnExitCodes = a.RetryOnExitCodes,
@@ -1386,7 +1463,7 @@ public sealed partial class TreeNodeViewModel : ObservableObject
                 a.CompletionCheckCommand = CompletionCheckCommand;
                 a.CompletionPollIntervalSeconds = CompletionPollIntervalSeconds;
                 a.UserName = UserName; a.Password = Password;
-                a.From = From; a.To = To; a.Title = Title; a.Body = Body;
+                a.From = From; a.To = To; a.Cc = Cc; a.Title = Title; a.Body = Body;
                 a.Attachment = Attachment; a.Embed = Embed; a.LargeFilesShare = LargeFilesShare;
                 a.MaxRetries = MaxRetries; a.RetryDelaySeconds = RetryDelaySeconds;
                 a.RetryBackoff = RetryBackoff; a.RetryOnExitCodes = RetryOnExitCodes; break;

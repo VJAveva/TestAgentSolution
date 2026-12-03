@@ -87,8 +87,11 @@ public class TemplateContextWiringTests
     public void PropertiesPane_Should_ShowTheResolvedCommand()
     {
         var xaml = Source("TestControllerGrpc", "Views", "MainWindow.xaml");
+        var field = Source("TestControllerGrpc", "Controls", "TokenField.xaml");
 
-        Assert.Contains("ResolvedCommand", xaml);
+        // The resolved line (and the Choose… button for a Library node) comes from the shared TokenField.
+        Assert.Contains("{Binding CommandField}", xaml);
+        Assert.Contains("ChangeTemplateContextCommand", field);
     }
 
     [Fact]

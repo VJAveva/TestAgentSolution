@@ -41,6 +41,26 @@ public readonly record struct DisplayResult(string Text, IReadOnlyList<TokenHit>
         : $"[{t.Name}] (not set)");
 }
 
+/// <summary>A piece of a resolved field: literal text (<see cref="Token"/> null) or one token's display value.</summary>
+public readonly record struct DisplaySegment(string Text, TokenHit? Token)
+{
+    public bool IsToken => Token is not null;
+    public bool IsUnresolved => Token is { IsResolved: false };
+
+    /// <summary>Hover text: "[_EmailCheck] = a@aveva.com - from Pipeline", or "[_X] is not set in this pipeline's values".</summary>
+    public string Tooltip => Token is not { } t ? ""
+        : !t.IsResolved ? $"[{t.Name}] is not set in this pipeline's values"
+        : $"[{t.Name}] = {t.Value}{(t.Layer == TokenLayer.Unknown ? "" : $" - from {LayerName(t.Layer)}")}{(t.IsSecret ? " (secret, masked)" : "")}";
+
+    /// <summary>The names operators use for the parameter layers.</summary>
+    public static string LayerName(TokenLayer layer) => layer switch
+    {
+        TokenLayer.GlobalBuild => "GlobalVars",
+        TokenLayer.Run => "this run",
+        _ => layer.ToString(),
+    };
+}
+
 /// <summary>
 /// The ONE place a token-bearing string becomes display text. Every label, pill, tooltip, dashboard
 /// cell and API payload goes through here.
@@ -120,6 +140,34 @@ public static class TokenDisplay
 
     /// <summary>Masks a value that is already resolved, for text that never carried a token.</summary>
     public static string MaskIfSecret(string tokenName, string value) => IsSecret(tokenName) ? Mask : value;
+
+    /// <summary>
+    /// The same resolution as <see cref="Resolve"/>, split into literal text and one segment per token, so a view can
+    /// give each token its own hover (value + layer) and colour an unresolved one. Values are masked exactly as there.
+    /// </summary>
+    public static IReadOnlyList<DisplaySegment> Segment(
+        string? raw, Func<string, (string Value, TokenLayer Layer)?> lookup, Func<string, bool>? isReserved = null)
+    {
+        var segments = new List<DisplaySegment>();
+        if (string.IsNullOrEmpty(raw)) return segments;
+
+        var at = 0;
+        foreach (System.Text.RegularExpressions.Match match in TokenPattern.Matches(raw))
+        {
+            var name = match.Groups[1].Value;
+            if (isReserved is not null && isReserved(name)) continue;
+            if (match.Index > at) segments.Add(new DisplaySegment(raw[at..match.Index], null));
+
+            var secret = IsSecret(name);
+            var hit = lookup(name) is { } v
+                ? new TokenHit(name, secret ? Mask : v.Value, v.Layer, secret)
+                : new TokenHit(name, null, TokenLayer.Unknown, secret);
+            segments.Add(new DisplaySegment(hit.IsResolved ? hit.Value! : $"[{name}] not set", hit));
+            at = match.Index + match.Length;
+        }
+        if (at < raw.Length) segments.Add(new DisplaySegment(raw[at..], null));
+        return segments;
+    }
 
     /// <summary>Display name for the parameter layer a value won from.</summary>
     public static TokenLayer LayerFromRank(ParameterRank rank) => rank switch

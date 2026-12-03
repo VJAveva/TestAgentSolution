@@ -2799,61 +2799,8 @@
                                 <ComboBox ItemsSource="{StaticResource ActionTypes}" SelectedItem="{Binding ActionTypeText}" Style="{StaticResource Cmb}"  AutomationProperties.Name="ACTION TYPE" />
                                 <StackPanel Visibility="{Binding ActionTypeText, Converter={StaticResource ActionVis}, ConverterParameter=RunCommand|RunRemoteCommand}">
                                     <TextBlock Text="COMMAND SETTINGS" Style="{StaticResource Sec}" />
-                                    <Label Content="COMMAND" Style="{StaticResource Lbl}" />
-                                    <TextBox Text="{Binding Command, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Fld}" FontFamily="Consolas"
-                                             behaviors:TokenCompletionBehavior.Source="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
-                                             AutomationProperties.Name="COMMAND" />
-                                    <Label Content="RESOLVED COMMAND" Style="{StaticResource Lbl}" />
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBox Grid.Column="0" Text="{Binding ResolvedCommandDisplay, Mode=OneWay}" FontFamily="Consolas"
-                                                 IsReadOnly="True"
-                                                 ToolTip="Read-only: shows the command with [Token] placeholders resolved"  AutomationProperties.Name="RESOLVED COMMAND">
-                                            <TextBox.Style>
-                                                <Style TargetType="TextBox" BasedOn="{StaticResource Fld}">
-                                                    <Setter Property="Foreground" Value="{DynamicResource AccGreen}" />
-                                                    <!-- Green means a real value. An unresolved field must never borrow it. -->
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsCommandResolved}" Value="False">
-                                                            <Setter Property="Foreground" Value="{DynamicResource TextS}" />
-                                                            <Setter Property="FontStyle" Value="Italic" />
-                                                            <Setter Property="FontFamily" Value="Segoe UI" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBox.Style>
-                                        </TextBox>
-                                        <Button Grid.Column="1" Content="Choose&#8230;" Margin="6,0,0,0" Padding="10,3"
-                                                Style="{StaticResource SecondaryButtonStyle}"
-                                                Visibility="{Binding IsCommandResolved, Converter={StaticResource InvBoolVis}}"
-                                                Command="{Binding DataContext.ChangeTemplateContextCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                CommandParameter="{Binding}"
-                                                ToolTip="Pick the pipeline whose values this should resolve against" />
-                                    </Grid>
-                                    <Label Content="PARAMETERS" Style="{StaticResource Lbl}" />
-                                    <TextBox Text="{Binding Parameters, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Fld}" FontFamily="Consolas"
-                                             behaviors:TokenCompletionBehavior.Source="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
-                                             TextWrapping="Wrap" AcceptsReturn="True" Height="52" VerticalScrollBarVisibility="Auto"  AutomationProperties.Name="PARAMETERS" />
-                                    <Label Content="RESOLVED PARAMETERS" Style="{StaticResource Lbl}" />
-                                    <TextBox Text="{Binding ResolvedParametersDisplay, Mode=OneWay}" FontFamily="Consolas"
-                                             IsReadOnly="True"
-                                             TextWrapping="Wrap" Height="52" VerticalScrollBarVisibility="Auto"
-                                             ToolTip="Read-only: shows parameters with [Token] placeholders resolved"  AutomationProperties.Name="RESOLVED PARAMETERS">
-                                        <TextBox.Style>
-                                            <Style TargetType="TextBox" BasedOn="{StaticResource Fld}">
-                                                <Setter Property="Foreground" Value="{DynamicResource AccGreen}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsParametersResolved}" Value="False">
-                                                        <Setter Property="Foreground" Value="{DynamicResource TextS}" />
-                                                        <Setter Property="FontStyle" Value="Italic" />
-                                                        <Setter Property="FontFamily" Value="Segoe UI" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBox.Style>
-                                    </TextBox>
+                                    <controls:TokenField DataContext="{Binding CommandField}" />
+                                    <controls:TokenField DataContext="{Binding ParametersField}" />
                                     <Grid Margin="0,2">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" />
@@ -2868,10 +2815,8 @@
                                             <TextBox Text="{Binding PollInterval, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Fld}"  AutomationProperties.Name="POLL INTERVAL (ms)" />
                                         </StackPanel>
                                     </Grid>
-                                    <Label Content="COMPLETION CHECK COMMAND" Style="{StaticResource Lbl}" />
-                                    <TextBox Text="{Binding CompletionCheckCommand, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Fld}" FontFamily="Consolas"
-                                             TextWrapping="Wrap" AcceptsReturn="False"
-                                             ToolTip="Optional: command to poll after main process exits to detect child process completion. E.g. cmd /c tasklist | findstr msiexec || echo DONE"  AutomationProperties.Name="COMPLETION CHECK COMMAND" />
+                                    <controls:TokenField DataContext="{Binding CompletionCheckField}"
+                                                         ToolTip="Optional: command to poll after main process exits to detect child process completion. E.g. cmd /c tasklist | findstr msiexec || echo DONE" />
                                     <Grid Margin="0,0,0,2">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="2*" />
@@ -2947,22 +2892,7 @@
                                             Command="{Binding DataContext.ApplyActionToAgentsCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                             ToolTip="Copy this action once per selected agent into a new Parallel group"
                                             AutomationProperties.Name="Apply to agents" />
-                                    <Label Content="RESOLVED AGENT NAME" Style="{StaticResource Lbl}" />
-                                    <TextBox Text="{Binding ResolvedAgentNameDisplay, Mode=OneWay}"
-                                             IsReadOnly="True"
-                                             ToolTip="Read-only: shows AgentName with [Token] placeholders resolved"  AutomationProperties.Name="RESOLVED AGENT NAME">
-                                        <TextBox.Style>
-                                            <Style TargetType="TextBox" BasedOn="{StaticResource Fld}">
-                                                <Setter Property="Foreground" Value="{DynamicResource AccGreen}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsAgentNameResolved}" Value="False">
-                                                        <Setter Property="Foreground" Value="{DynamicResource TextS}" />
-                                                        <Setter Property="FontStyle" Value="Italic" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBox.Style>
-                                    </TextBox>
+                                    <controls:TokenField DataContext="{Binding AgentNameField}" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" />
@@ -2986,30 +2916,16 @@
                                 </StackPanel>
                                 <StackPanel Visibility="{Binding ActionTypeText, Converter={StaticResource ActionVis}, ConverterParameter=SendMail}">
                                     <TextBlock Text="EMAIL SETTINGS" Style="{StaticResource Sec}" />
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Grid.Column="0">
-                                            <Label Content="FROM" Style="{StaticResource Lbl}" />
-                                            <TextBox Text="{Binding From, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Fld}"  AutomationProperties.Name="FROM" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="2">
-                                            <Label Content="TO" Style="{StaticResource Lbl}" />
-                                            <TextBox Text="{Binding To, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Fld}"  AutomationProperties.Name="TO" />
-                                        </StackPanel>
-                                    </Grid>
-                                    <Label Content="TITLE" Style="{StaticResource Lbl}" />
-                                    <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Fld}"  AutomationProperties.Name="TITLE" />
-                                    <Label Content="BODY" Style="{StaticResource Lbl}" />
-                                    <TextBox Text="{Binding Body, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Fld}"
-                                             TextWrapping="Wrap" AcceptsReturn="True" Height="60" VerticalScrollBarVisibility="Auto"  AutomationProperties.Name="BODY" />
-                                    <Label Content="ATTACHMENT" Style="{StaticResource Lbl}" />
-                                    <TextBox Text="{Binding Attachment, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Fld}" FontFamily="Consolas"  AutomationProperties.Name="ATTACHMENT" />
-                                    <Label Content="EMBED" Style="{StaticResource Lbl}" />
-                                    <TextBox Text="{Binding Embed, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Fld}" FontFamily="Consolas"  AutomationProperties.Name="EMBED" />
-                                    <Label Content="LARGE FILES SHARE" Style="{StaticResource Lbl}" />
-                                    <TextBox Text="{Binding LargeFilesShare, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Fld}" FontFamily="Consolas"  AutomationProperties.Name="LARGE FILES SHARE" />
+                                    <TextBlock Text="To, Cc, Attachment and Embed take several entries separated by , or ;" TextWrapping="Wrap"
+                                               FontSize="{StaticResource FontSize9}" Foreground="{DynamicResource TextS}" />
+                                    <controls:TokenField DataContext="{Binding FromField}" />
+                                    <controls:TokenField DataContext="{Binding ToField}" />
+                                    <controls:TokenField DataContext="{Binding CcField}" />
+                                    <controls:TokenField DataContext="{Binding TitleField}" />
+                                    <controls:TokenField DataContext="{Binding BodyField}" />
+                                    <controls:TokenField DataContext="{Binding AttachmentField}" />
+                                    <controls:TokenField DataContext="{Binding EmbedField}" />
+                                    <controls:TokenField DataContext="{Binding LargeFilesShareField}" />
                                 </StackPanel>
                             </StackPanel>
                             <!-- ===== Initialize ===== -->

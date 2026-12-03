@@ -7,10 +7,7 @@ namespace TestControllerGrpc.Services;
 internal static class MailDiagnostics
 {
     /// <summary>Attachment / Embed paths, separated by ',' or ';', trimmed.</summary>
-    internal static string[] SplitPaths(string? value) =>
-        string.IsNullOrWhiteSpace(value)
-            ? []
-            : value.Split([',', ';'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+    internal static string[] SplitPaths(string? value) => [.. MailLists.Split(value)];
 
     /// <summary>Sets our own Message-ID (SmtpClient sets none), so IT can find the mail in the server's logs. Returns it.</summary>
     internal static string StampMessageId(MailMessage message)

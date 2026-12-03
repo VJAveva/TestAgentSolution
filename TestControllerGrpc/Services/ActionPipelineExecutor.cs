@@ -183,8 +183,14 @@ public sealed class ActionPipelineExecutor : PipelineExecutorBase
     /// </summary>
     private ActionResult ExecuteSendMail(ActionConfig resolved, PipelineExecutionContext ctx)
     {
-        if (string.IsNullOrWhiteSpace(resolved.From) || string.IsNullOrWhiteSpace(resolved.To))
-            return new ActionResult(false, -1, "SendMail: From and To addresses are required.");
+        // Same parser as the editor and pre-flight: what they show is what is sent.
+        var (composed, problem) = MailLists.CreateMessage(resolved);
+        if (composed is null)
+        {
+            Log("SendMail", $"\u2717 {problem}");
+            return new ActionResult(false, -1, problem!);
+        }
+        using var message = composed;
 
         // A mail that silently lacks its report is worse than no mail: stop before connecting.
         var missing = MailDiagnostics.MissingFiles(resolved.Attachment, resolved.Embed);
@@ -202,9 +208,6 @@ public sealed class ActionPipelineExecutor : PipelineExecutorBase
             {
                 UseDefaultCredentials = true
             };
-
-            using var message = new MailMessage(resolved.From, resolved.To);
-            message.Subject = resolved.Title;
 
             var body = resolved.Body ?? "";
             int linkCount = 0;

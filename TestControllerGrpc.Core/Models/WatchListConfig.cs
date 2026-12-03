@@ -244,9 +244,10 @@ public sealed class ActionConfig : IActionNode, ISkippableNode
     public string UserName { get; set; } = "";
     public string Password { get; set; } = "";
 
-    // SendMail
+    // SendMail. To / Cc / Attachment / Embed hold several entries separated by ',' or ';' (see MailLists).
     public string From { get; set; } = "";
     public string To { get; set; } = "";
+    public string Cc { get; set; } = "";
     public string Title { get; set; } = "";
     public string Body { get; set; } = "";
     public string Attachment { get; set; } = "";

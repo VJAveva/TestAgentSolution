@@ -1,0 +1,185 @@
+<UserControl x:Class="TestControllerGrpc.Controls.TokenField"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:behaviors="clr-namespace:TestControllerGrpc.Views.Behaviors">
+    <!-- One token-bearing Node Properties field: label, editable raw text, and under it what the run will use.
+         DataContext is a TokenFieldVM. Styles are DynamicResource: Fld / Lbl live in the hosting window. -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </UserControl.Resources>
+    <StackPanel>
+        <Label Content="{Binding Label}" Style="{DynamicResource Lbl}"
+               Visibility="{Binding HasEditor, Converter={StaticResource BoolToVis}}" />
+        <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource FontMono}"
+                 behaviors:TokenCompletionBehavior.Source="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
+                 Visibility="{Binding HasEditor, Converter={StaticResource BoolToVis}}"
+                 AutomationProperties.Name="{Binding Label}">
+            <TextBox.Style>
+                <Style TargetType="TextBox">
+                    <Setter Property="Background" Value="{DynamicResource FieldBg}" />
+                    <Setter Property="Foreground" Value="{DynamicResource TextP}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource Bdr}" />
+                    <Setter Property="BorderThickness" Value="1" />
+                    <Setter Property="Padding" Value="6,4" />
+                    <Setter Property="FontSize" Value="{StaticResource FontSize12}" />
+                    <Setter Property="Margin" Value="0,2,0,2" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsMultiline}" Value="True">
+                            <Setter Property="TextWrapping" Value="Wrap" />
+                            <Setter Property="AcceptsReturn" Value="True" />
+                            <Setter Property="Height" Value="56" />
+                            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBox.Style>
+        </TextBox>
+
+        <!-- Resolved: what this pipeline's values (or the viewed run's) turn the field into -->
+        <StackPanel Visibility="{Binding HasValue, Converter={StaticResource BoolToVis}}" Margin="0,0,0,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <ScrollViewer.Style>
+                        <Style TargetType="ScrollViewer">
+                            <Setter Property="MaxHeight" Value="64" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsMultiline}" Value="True">
+                                    <Setter Property="MaxHeight" Value="140" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ScrollViewer.Style>
+                    <TextBlock behaviors:TokenSegments.Segments="{Binding Segments}" TextWrapping="Wrap"
+                               FontFamily="{StaticResource FontMono}" FontSize="{StaticResource FontSize10}"
+                               Foreground="{DynamicResource TextS}" Padding="2,1"
+                               AutomationProperties.Name="{Binding ResolvedName}"
+                               ToolTip="Resolved for this pipeline's Initialize (or the run being viewed). Hover a value for its source." />
+                </ScrollViewer>
+                <TextBlock Grid.Column="1" Margin="6,0,0,0" VerticalAlignment="Top" FontSize="{StaticResource FontSize12}"
+                           ToolTip="{Binding StatusText}" AutomationProperties.Name="{Binding StatusText}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Status}" Value="Ok">
+                                    <Setter Property="Text" Value="&#x2713;" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccGreen}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Status}" Value="Warn">
+                                    <Setter Property="Text" Value="&#x26A0;" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccYellow}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Status}" Value="Error">
+                                    <Setter Property="Text" Value="&#x2717;" />
+                                    <Setter Property="Foreground" Value="{DynamicResource AccRed}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+
+            <!-- Recipients: one chip per address -->
+            <StackPanel Visibility="{Binding IsRecipients, Converter={StaticResource BoolToVis}}" Margin="0,2,0,0">
+                <ItemsControl ItemsSource="{Binding Recipients}" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border CornerRadius="3" Padding="5,1" Margin="0,2,4,0" BorderThickness="1" ToolTip="{Binding Tooltip}">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="{DynamicResource StatusIdleBg}" />
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Bdr}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsValid}" Value="False">
+                                                <Setter Property="Background" Value="{DynamicResource StatusFailedBg}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource StatusFailedFg}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#x26A0; " FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource StatusFailedFg}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsValid}" Value="False">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding Text}" FontFamily="{StaticResource FontMono}" FontSize="{StaticResource FontSize10}"
+                                               Foreground="{DynamicResource TextP}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding CountText}" FontSize="{StaticResource FontSize9}" Foreground="{DynamicResource TextS}" Margin="0,2,0,0" />
+            </StackPanel>
+
+            <!-- Files: one line per path with its state -->
+            <StackPanel Visibility="{Binding IsFiles, Converter={StaticResource BoolToVis}}" Margin="0,2,0,0">
+                <ItemsControl ItemsSource="{Binding Files}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Margin="0,1">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding StateText}" Margin="8,0,0,0" FontSize="{StaticResource FontSize9}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource TextS}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Tone}" Value="Ok">
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccGreen}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Tone}" Value="Warn">
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccYellow}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Tone}" Value="Error">
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccRed}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="{Binding Path}" FontFamily="{StaticResource FontMono}" FontSize="{StaticResource FontSize10}"
+                                           Foreground="{DynamicResource TextS}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding TotalSizeText}" FontSize="{StaticResource FontSize9}" Margin="0,2,0,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource TextS}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsOverSizeLimit}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource AccYellow}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Text="&#x26A0; Over 10 MB: many mail servers refuse messages this large. Use Large files share instead."
+                           TextWrapping="Wrap" FontSize="{StaticResource FontSize9}" Foreground="{DynamicResource AccYellow}"
+                           Visibility="{Binding IsOverSizeLimit, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
+
+            <Button Content="Choose&#8230;" HorizontalAlignment="Left" Margin="0,2,0,0" Padding="10,3"
+                    Style="{DynamicResource SecondaryButtonStyle}"
+                    Visibility="{Binding HasNoContext, Converter={StaticResource BoolToVis}}"
+                    Command="{Binding DataContext.ChangeTemplateContextCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    CommandParameter="{Binding Node}"
+                    ToolTip="Pick the pipeline whose values this should resolve against" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

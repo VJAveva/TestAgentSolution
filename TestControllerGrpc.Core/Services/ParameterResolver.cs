@@ -766,6 +766,7 @@ public static partial class ParameterResolver
         Password = Resolve(action.Password, ctx),
         From = Resolve(action.From, ctx),
         To = Resolve(action.To, ctx),
+        Cc = Resolve(action.Cc, ctx),
         Title = Resolve(action.Title, ctx),
         Body = Resolve(action.Body, ctx),
         Attachment = Resolve(action.Attachment, ctx),

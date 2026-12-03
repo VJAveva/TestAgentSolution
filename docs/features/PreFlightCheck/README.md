@@ -4,7 +4,7 @@ status: Implemented
 owner: Vinodkumar Javvadi
 code: [TestControllerGrpc.Core/Preflight, TestController.Api/Controllers/PreflightController.cs, TestController.WebApi/Endpoints/PreflightEndpoints.cs, TestControllerGrpc/Views/Dialogs/PreflightDialog.xaml, TestControllerGrpc/ViewModels/MainViewModel.Preflight.cs, TestControllerGrpc/ViewModels/ParameterEntryViewModel.cs]
 tests: [TestControllerGrpc.Tests/Preflight, TestControllerGrpc.Tests/Preflight/PreflightPathTokenTests.cs, TestControllerGrpc.Tests/ViewModels/PreflightDialogViewModelTests.cs, TestControllerGrpc.Tests/Features/FeatureUsagePreflightTests.cs, TestControllerGrpc.Tests/ViewModels/ParameterSecretMaskingTests.cs]
-last-verified: 2026-12-02
+last-verified: 2026-12-03
 ---
 
 # Pre-flight check
@@ -31,6 +31,9 @@ last-verified: 2026-12-02
     (the run may create it); access denied is WARN.
   - Skipped: per-patch tokens inside a once-per-patch step (the patch rows cover them), RunWhen steps when
     patching is off, secrets, bare file names, tokens already checked by the rows above.
+- **SendMail steps**: FAIL `Mail '<tag>'` for an invalid From / To / Cc address or an empty To (Settings); per
+  Attachment / Embed path PASS found, WARN not found or access denied, INFO when an earlier step names its folder
+  (Controller files). See [NodeProperties](../NodeProperties/README.md).
 - **Structure** and **Disk**. A structure issue counts for a pipeline only when its node path is that exact
   `WatchItem[tag]` or a node under it, so `SP2026` never picks up `SP2026R2`'s issues.
 - A failure blocks the run; a warning asks; **Info** is a neutral note that never blocks (WPF dialog, result email and web client).

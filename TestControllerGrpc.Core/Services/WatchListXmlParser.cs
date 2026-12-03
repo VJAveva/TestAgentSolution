@@ -115,6 +115,7 @@ public static class WatchListXmlParser
                         Password = Attr(el, "Password"),
                         From = Attr(el, "From"),
                         To = Attr(el, "To"),
+                        Cc = Attr(el, "Cc"),
                         Title = Attr(el, "Title"),
                         Body = Attr(el, "Body"),
                         Attachment = Attr(el, "Attachment"),
@@ -301,6 +302,7 @@ public static class WatchListXmlParser
                     AddIfNotEmpty(aEl, "Password", a.Password);
                     AddIfNotEmpty(aEl, "From", a.From);
                     AddIfNotEmpty(aEl, "To", a.To);
+                    AddIfNotEmpty(aEl, "Cc", a.Cc);
                     AddIfNotEmpty(aEl, "Title", a.Title);
                     AddIfNotEmpty(aEl, "Body", a.Body);
                     AddIfNotEmpty(aEl, "Attachment", a.Attachment);
