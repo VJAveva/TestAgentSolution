@@ -138,4 +138,41 @@ public class TokenFieldTests : IDisposable
         Assert.Equal("Ok", node.ToField.Status);
         Assert.Equal("To: 2 recipients", node.ToField.CountText);
     }
+
+    [Fact]
+    public void PasswordField_Should_MaskTheValue_When_TheTokenNameDoesNotLookSecret()
+    {
+        TreeNodeViewModel.SetToken("Sanity", "_SvcLogin", "hunter2", TokenLayer.Profile);
+
+        var field = Mail(new ActionConfig { Password = "[_SvcLogin]" }).PasswordField;
+
+        Assert.Equal(TokenDisplay.Mask, field.ResolvedText);
+        Assert.DoesNotContain(field.Segments, s => s.Text.Contains("hunter2") || s.Tooltip.Contains("hunter2"));
+        Assert.Equal("Ok", field.Status);
+    }
+
+    [Fact]
+    public void UserNameField_Should_Resolve_When_TheTokenIsSet()
+    {
+        TreeNodeViewModel.SetToken("Sanity", "_SvcUser", @"DOMAIN\svc", TokenLayer.Global);
+        var node = Mail(new ActionConfig { UserName = "[_SvcUser]" });
+
+        Assert.Equal(@"DOMAIN\svc", node.UserNameField.ResolvedText);
+
+        node.UserName = "[_Other]";
+        Assert.Equal("[_Other] not set", node.UserNameField.ResolvedText);
+    }
+
+    [Fact]
+    public void SourceText_Should_NameTheRun_When_ViewingARunsValues()
+    {
+        var node = Mail(new ActionConfig { Title = "x" });
+        Assert.Equal("Resolved for Sanity's Initialize values", node.TitleField.SourceText);
+
+        TreeNodeViewModel.SetSessionValues("Sanity", "3f2a1c", new Dictionary<string, string>());
+        node.RefreshResolvedTextRecursive();
+
+        Assert.Equal("Values used in run 3f2a1c", node.TitleField.SourceText);
+        Assert.Equal("Values used in run 3f2a1c", node.TitleField.StatusText);
+    }
 }

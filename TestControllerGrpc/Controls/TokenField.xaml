@@ -57,7 +57,7 @@
                                FontFamily="{StaticResource FontMono}" FontSize="{StaticResource FontSize10}"
                                Foreground="{DynamicResource TextS}" Padding="2,1"
                                AutomationProperties.Name="{Binding ResolvedName}"
-                               ToolTip="Resolved for this pipeline's Initialize (or the run being viewed). Hover a value for its source." />
+                               ToolTip="{Binding SourceText}" />
                 </ScrollViewer>
                 <TextBlock Grid.Column="1" Margin="6,0,0,0" VerticalAlignment="Top" FontSize="{StaticResource FontSize12}"
                            ToolTip="{Binding StatusText}" AutomationProperties.Name="{Binding StatusText}">

@@ -2898,8 +2898,7 @@
                                             <ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <Label Content="USERNAME" Style="{StaticResource Lbl}" />
-                                            <TextBox Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Fld}"  AutomationProperties.Name="USERNAME" />
+                                            <controls:TokenField DataContext="{Binding UserNameField}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <Label Content="PASSWORD" Style="{StaticResource Lbl}" />
@@ -2908,6 +2907,7 @@
                                                          BorderBrush="{DynamicResource Bdr}" Margin="0,0,0,4"
                                                          ToolTip="Prefer a [_Token] from the parameter file; a literal password is saved in plain text in WatchList.xml."
                                                          AutomationProperties.Name="PASSWORD" />
+                                            <controls:TokenField DataContext="{Binding PasswordField}" />
                                             <TextBlock Text="{Binding PasswordSourceText}" TextWrapping="Wrap" FontSize="{StaticResource FontSize9}"
                                                        Foreground="{DynamicResource TextS}"
                                                        Visibility="{Binding PasswordSourceText, Converter={StaticResource NonEmptyVis}}" />

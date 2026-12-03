@@ -3,7 +3,7 @@ feature: NodeProperties
 status: Implemented
 owner: Vinodkumar Javvadi
 code: [TestControllerGrpc/Controls/TokenField.xaml, TestControllerGrpc/ViewModels/TokenFieldVM.cs, TestControllerGrpc/Views/Behaviors/TokenSegments.cs, TestControllerGrpc/ViewModels/TreeNodeViewModel.cs, TestControllerGrpc.Core/Services/MailLists.cs, TestControllerGrpc.Core/Services/TokenDisplay.cs, TestControllerGrpc.Core/Preflight/PreflightRunner.Mail.cs]
-tests: [TestControllerGrpc.Tests/ViewModels/TokenFieldTests.cs, TestControllerGrpc.Tests/Services/MailListsTests.cs, TestControllerGrpc.Tests/Services/TokenDisplaySegmentTests.cs, TestControllerGrpc.Tests/Preflight/PreflightMailTests.cs]
+tests: [TestControllerGrpc.Tests/ViewModels/TokenFieldTests.cs, TestControllerGrpc.Tests/Ui/TokenFieldRenderTests.cs, TestControllerGrpc.Tests/Services/MailListsTests.cs, TestControllerGrpc.Tests/Services/TokenDisplaySegmentTests.cs, TestControllerGrpc.Tests/Preflight/PreflightMailTests.cs]
 last-verified: 2026-12-03
 ---
 
@@ -11,10 +11,12 @@ last-verified: 2026-12-03
 
 ## What it does
 - Every token field of an action shows, under the box, what the run will use (grey, monospace) with a status icon
-  (✓ / ⚠ / ✗) at the right: RunCommand / RunRemoteCommand Command, Parameters, Completion check, Agent name, and
-  SendMail From, To, Cc, Title, Body, Attachment, Embed, Large files share. One shared control (`TokenField`).
-- Values come from the pipeline's Initialize layers, or from the run being viewed. Hover a token to see its value
-  and layer (Global, Profile, Pipeline, GlobalVars, Trigger, this run). Secrets show as `••••••`. A token with no
+  (✓ / ⚠ / ✗) at the right: RunCommand / RunRemoteCommand Command, Parameters, Completion check, Agent name,
+  UserName, Password (resolved line always fully masked), and SendMail From, To, Cc, Title, Body, Attachment, Embed,
+  Large files share. One shared control (`TokenField`).
+- Hovering the resolved line says which values it used: "Resolved for <pipeline>'s Initialize values" or
+  "Values used in run <id>" when viewing a run. Hover a token for its value and layer (Global, Profile, Pipeline,
+  GlobalVars, Trigger, this run). Secrets show as `••••••`. A token with no
   value shows in red as `[_Name] not set`. A Library node with no pipeline context shows "Choose…".
 - **SendMail To / Cc**: entries separated by `,` or `;` (also inside a token value). Each address is a chip; an
   invalid one is a red chip with ⚠; a count line reads "To: 3 recipients". The sender uses the same parser and
@@ -34,8 +36,9 @@ last-verified: 2026-12-03
 
 ## How to test
 ```powershell
-dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~TokenFieldTests|FullyQualifiedName~MailListsTests|FullyQualifiedName~TokenDisplaySegmentTests|FullyQualifiedName~PreflightMailTests"
+dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~TokenField|FullyQualifiedName~MailListsTests|FullyQualifiedName~TokenDisplaySegmentTests|FullyQualifiedName~PreflightMailTests"
 ```
+- `TokenFieldRenderTests` draws the real control with the app theme; set `TOKENFIELD_PNG` to a folder to save pictures.
 
 ## Known gaps
 - "Will be created" is a heuristic: a path counts as produced when it is under a folder named in an earlier

@@ -97,7 +97,11 @@ public sealed partial class TreeNodeViewModel : ObservableObject
         : WatchListValidator.IsTokenOnly(Password) ? $"From parameter token {Password.Trim()}"
         : "Stored in plain text in WatchList.xml - use a [_Token] or SecretEnv instead.";
 
-    partial void OnPasswordChanged(string value) => OnPropertyChanged(nameof(PasswordSourceText));
+    partial void OnPasswordChanged(string value)
+    {
+        OnPropertyChanged(nameof(PasswordSourceText));
+        RefreshField(nameof(Password));
+    }
 
     /// <summary>Why this node may not be edited right now (no Pipeline_Edit, Library is admin-only, or the pipeline is running).</summary>
     [ObservableProperty]
@@ -199,10 +203,10 @@ public sealed partial class TreeNodeViewModel : ObservableObject
     private readonly Dictionary<string, TokenFieldVM> _tokenFields = new(StringComparer.Ordinal);
 
     private TokenFieldVM Field(string name, string label, Func<string> get, Action<string> set,
-        TokenFieldKind kind = TokenFieldKind.Text, bool hasEditor = true)
+        TokenFieldKind kind = TokenFieldKind.Text, bool hasEditor = true, bool masked = false)
     {
         if (!_tokenFields.TryGetValue(name, out var field))
-            _tokenFields[name] = field = new TokenFieldVM(this, label, get, set, kind, hasEditor);
+            _tokenFields[name] = field = new TokenFieldVM(this, label, get, set, kind, hasEditor, masked);
         return field;
     }
 
@@ -226,6 +230,11 @@ public sealed partial class TreeNodeViewModel : ObservableObject
     public TokenFieldVM EmbedField => Field(nameof(Embed), "EMBED", () => Embed, v => Embed = v, TokenFieldKind.Files);
     public TokenFieldVM LargeFilesShareField => Field(nameof(LargeFilesShare), "LARGE FILES SHARE",
         () => LargeFilesShare, v => LargeFilesShare = v);
+    public TokenFieldVM UserNameField => Field(nameof(UserName), "USERNAME", () => UserName, v => UserName = v);
+
+    /// <summary>The PasswordBox stays the editor; this adds a resolved line that is always masked, whatever the token is called.</summary>
+    public TokenFieldVM PasswordField => Field(nameof(Password), "PASSWORD", () => Password, v => Password = v,
+        hasEditor: false, masked: true);
 
     partial void OnCompletionCheckCommandChanged(string value) => RefreshField(nameof(CompletionCheckCommand));
     partial void OnFromChanged(string value) => RefreshField(nameof(From));
@@ -236,6 +245,7 @@ public sealed partial class TreeNodeViewModel : ObservableObject
     partial void OnAttachmentChanged(string value) => RefreshField(nameof(Attachment));
     partial void OnEmbedChanged(string value) => RefreshField(nameof(Embed));
     partial void OnLargeFilesShareChanged(string value) => RefreshField(nameof(LargeFilesShare));
+    partial void OnUserNameChanged(string value) => RefreshField(nameof(UserName));
 
     /// <summary>The field split into literal text and tokens, each token with its value and layer for its hover.</summary>
     public IReadOnlyList<DisplaySegment> SegmentsOf(string? raw)

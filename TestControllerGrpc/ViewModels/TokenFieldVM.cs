@@ -27,12 +27,13 @@ public sealed partial class TokenFieldVM : ObservableObject
     private readonly Action<string> _set;
 
     public TokenFieldVM(TreeNodeViewModel node, string label, Func<string> get, Action<string> set,
-        TokenFieldKind kind = TokenFieldKind.Text, bool hasEditor = true)
+        TokenFieldKind kind = TokenFieldKind.Text, bool hasEditor = true, bool masked = false)
     {
         Node = node;
         Label = label;
         Kind = kind;
         HasEditor = hasEditor;
+        IsMasked = masked;
         _get = get;
         _set = set;
         Refresh();
@@ -43,6 +44,9 @@ public sealed partial class TokenFieldVM : ObservableObject
     public string ResolvedName => $"Resolved {Label.ToLowerInvariant()}";
     public TokenFieldKind Kind { get; }
     public bool HasEditor { get; }
+
+    /// <summary>Credential field: every resolved character is masked, not only tokens with secret-looking names.</summary>
+    public bool IsMasked { get; }
     public bool IsMultiline => Kind == TokenFieldKind.Multiline;
     public bool IsRecipients => Kind == TokenFieldKind.Recipients;
     public bool IsFiles => Kind == TokenFieldKind.Files;
@@ -58,6 +62,9 @@ public sealed partial class TokenFieldVM : ObservableObject
     [ObservableProperty] private string _resolvedText = "";
     [ObservableProperty] private bool _hasValue;
     [ObservableProperty] private bool _hasNoContext;
+
+    /// <summary>"Resolved for Sanity's Initialize values" or "Values used in run 3f2a1c".</summary>
+    [ObservableProperty] private string _sourceText = "";
 
     /// <summary>"Ok", "Warn", "Error" or "" (empty field): drives the status icon at the right.</summary>
     [ObservableProperty] private string _status = "";
@@ -78,9 +85,15 @@ public sealed partial class TokenFieldVM : ObservableObject
         HasValue = raw.Trim().Length > 0;
         HasNoContext = Node.HasNoTokenContext && raw.Contains('[');
 
+        SourceText = HasNoContext ? TokenDisplay.NoContextHint
+            : Node.HasSessionValues ? Node.ValuesSourceLabel
+            : Node.TokenScope is { } scope ? $"Resolved for {scope}'s Initialize values"
+            : "";
+
         var described = Node.Describe(raw);
-        ResolvedText = HasNoContext ? TokenDisplay.NoContextHint : PlainText(Node.SegmentsOf(raw));
-        Segments = HasNoContext ? [new DisplaySegment(TokenDisplay.NoContextHint, null)] : Node.SegmentsOf(raw);
+        var segments = IsMasked ? Mask(Node.SegmentsOf(raw)) : Node.SegmentsOf(raw);
+        ResolvedText = HasNoContext ? TokenDisplay.NoContextHint : PlainText(segments);
+        Segments = HasNoContext ? [new DisplaySegment(TokenDisplay.NoContextHint, null)] : segments;
 
         var problems = new List<string>();
         var warnings = new List<string>();
@@ -122,8 +135,16 @@ public sealed partial class TokenFieldVM : ObservableObject
             : HasNoContext ? ("Warn", TokenDisplay.NoContextHint)
             : problems.Count > 0 ? ("Error", string.Join(Environment.NewLine, problems))
             : warnings.Count > 0 ? ("Warn", string.Join(Environment.NewLine, warnings))
-            : ("Ok", "Resolves for this pipeline");
+            : ("Ok", SourceText);
     }
+
+    private static IReadOnlyList<DisplaySegment> Mask(IReadOnlyList<DisplaySegment> segments)
+        => segments.Select(s => s.Token switch
+        {
+            null => new DisplaySegment(TokenDisplay.Mask, null),
+            { IsResolved: true } t => new DisplaySegment(TokenDisplay.Mask, t with { Value = TokenDisplay.Mask, IsSecret = true }),
+            _ => s,
+        }).ToList();
 
     private static string PlainText(IEnumerable<DisplaySegment> segments) => string.Concat(segments.Select(s => s.Text));
 
