@@ -13,6 +13,7 @@ public sealed class NodeUpdateStatusStore : INodeUpdateStatusStore
     private readonly ConcurrentDictionary<(string Node, MaintenanceEventKind Kind), DateTimeOffset> _lastSeen = new();
 
     public event EventHandler<NodeUpdateStatusChanged>? Changed;
+    public event EventHandler<string>? Reported;
 
     public NodeUpdateStatus? Get(string nodeId) => _statuses.TryGetValue(nodeId, out var s) ? s : null;
 
@@ -52,6 +53,7 @@ public sealed class NodeUpdateStatusStore : INodeUpdateStatusStore
 
         if (previous != newState)
             Changed?.Invoke(this, new NodeUpdateStatusChanged(evt.NodeId, previous, newState));
+        Reported?.Invoke(this, evt.NodeId);
     }
 
     public void Suppress(string nodeId, DateTimeOffset until)

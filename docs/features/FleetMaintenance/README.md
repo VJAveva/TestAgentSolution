@@ -4,7 +4,7 @@ status: Implemented
 owner: Vinodkumar Javvadi
 code: [TestControllerGrpc.Core/Maintenance, TestController.Api/Controllers/MaintenanceController.cs, TestControllerGrpc/Views/AgentWorkspace/MaintenanceView.xaml, TestControllerGrpc/ViewModels/AgentWorkspace/FleetVM.cs, deploy/Invoke-FleetDeployment.ps1]
 tests: [TestControllerGrpc.Tests/Maintenance, TestController.WebApi.Tests/Maintenance, deploy/Invoke-NodeCleanup.Tests.ps1]
-last-verified: 2026-11-08
+last-verified: 2026-12-05
 ---
 
 # Fleet maintenance: revert, reboot, updates, golden image
@@ -14,6 +14,9 @@ last-verified: 2026-11-08
 - **Installing Windows updates is disabled by policy** (IT owns patching): `Maintenance:AllowUpdateInstall` defaults to `false`, `FleetMaintenanceService.StartInstallUpdatesAsync` refuses with "Disabled by policy", and the Fleet button only shows "N pending — recheck". The install code is kept; removing it is a separate decision.
 - Each operation is persisted so a controller restart can recover it; agents under maintenance are held out of runs and alerts.
 - Also covers the on-demand agent update button.
+- The Windows updates panel refreshes on every agent report (not only on a state change) and every 60 s, so
+  "Last report" and staleness stay current. The controller log line `[WindowsUpdate] Posture for <agent>` shows
+  `pending`, `rebootRequired`, `scan=<Ok|Stale|Failed|Unknown>` and `scanError`.
 
 ## How to use
 - WPF: Agents workspace, **Maintenance** view and fleet cards.

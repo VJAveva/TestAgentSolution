@@ -159,8 +159,9 @@ public sealed class AgentEventRelayService : BackgroundService
                 {
                     _updateStatus.Apply(posture);
                     _logger.LogDebug(
-                        "Windows Update posture for {Agent}: pending={Pending} rebootRequired={Reboot}",
-                        agentName, posture.Status.PendingCount, posture.Status.RebootRequired);
+                        "Windows Update posture for {Agent}: pending={Pending} rebootRequired={Reboot} scan={Scan} scanError={ScanError}",
+                        agentName, posture.Status.PendingCount, posture.Status.RebootRequired,
+                        posture.Status.ScanStatus, posture.Status.ScanError);
                 }
                 break;
         }

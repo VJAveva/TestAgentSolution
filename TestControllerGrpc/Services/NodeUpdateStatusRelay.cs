@@ -39,7 +39,7 @@ public sealed class NodeUpdateStatusRelay : BackgroundService
         base.Dispose();
     }
 
-    private void OnAgentEvent(ExecutionEventReceivedEvent wrapper)
+    internal void OnAgentEvent(ExecutionEventReceivedEvent wrapper)
     {
         var evt = wrapper.Event;
         if (evt.EventType != ExecutionEventType.EventWindowsUpdate) return;
@@ -49,6 +49,7 @@ public sealed class NodeUpdateStatusRelay : BackgroundService
 
         _updateStatus.Apply(posture);
         _logger.Info("WindowsUpdate",
-            $"Posture for {evt.AgentName}: pending={posture.Status.PendingCount} rebootRequired={posture.Status.RebootRequired}");
+            $"Posture for {evt.AgentName}: pending={posture.Status.PendingCount?.ToString() ?? "-"} rebootRequired={posture.Status.RebootRequired} " +
+            $"scan={posture.Status.ScanStatus}{(string.IsNullOrEmpty(posture.Status.ScanError) ? "" : $" scanError=\"{posture.Status.ScanError}\"")}");
     }
 }

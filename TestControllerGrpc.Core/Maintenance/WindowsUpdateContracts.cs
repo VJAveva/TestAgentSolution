@@ -18,6 +18,9 @@ public interface INodeUpdateStatusStore
     void Suppress(string nodeId, DateTimeOffset until);
 
     event EventHandler<NodeUpdateStatusChanged>? Changed;
+
+    /// <summary>Raised for EVERY applied report (node id), state change or not, so views can refresh "Last report".</summary>
+    event EventHandler<string>? Reported { add { } remove { } }
 }
 
 /// <summary>Maps a node's update posture to a scheduling decision, per the configured <see cref="UpdatePolicy"/>.</summary>

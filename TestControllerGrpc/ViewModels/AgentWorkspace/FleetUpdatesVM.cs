@@ -37,6 +37,10 @@ public partial class FleetUpdatesVM : ObservableObject, IDisposable
     // deliberately NOT debounced: that path is O(notifications), so delaying it would add latency for no gain.
     private readonly DispatcherTimer _rowsDebounce;
 
+    /// <summary>Backstop: re-renders relative "Last report" ages and staleness even when no report arrives.</summary>
+    private readonly DispatcherTimer? _ageTimer;
+    internal static readonly TimeSpan AgeRefreshInterval = TimeSpan.FromSeconds(60);
+
     /// <summary>One banner per severity, never per node (R15).</summary>
     public ObservableCollection<UpdateBannerVM> Banners { get; } = new();
 
@@ -94,7 +98,8 @@ public partial class FleetUpdatesVM : ObservableObject, IDisposable
         UpdatePolicyStore? policy = null,
         INodeUpdateInstaller? installer = null,
         CapabilityChecker? capabilities = null,
-        MaintenanceOptions? maintenanceOptions = null)
+        MaintenanceOptions? maintenanceOptions = null,
+        bool startAgeTimer = true)
     {
         _dispatcher = dispatcher;
         _uiDispatcher = uiDispatcher;
@@ -106,7 +111,11 @@ public partial class FleetUpdatesVM : ObservableObject, IDisposable
         _capabilities = capabilities;
         _maintenanceOptions = maintenanceOptions ?? new MaintenanceOptions();
 
-        if (_store is not null) _store.Changed += OnStatusChanged;
+        if (_store is not null)
+        {
+            _store.Changed += OnStatusChanged;
+            _store.Reported += OnReported;
+        }
         if (_notifications is not null) _notifications.NotificationsChanged += OnNotificationsChanged;
         if (_maintenance is not null) _maintenance.OperationCompleted += OnMaintenanceCompleted;
 
@@ -122,11 +131,25 @@ public partial class FleetUpdatesVM : ObservableObject, IDisposable
             RebuildBanners();
         };
 
+        if (startAgeTimer)
+        {
+            _ageTimer = new DispatcherTimer(AgeRefreshInterval, DispatcherPriority.Background, (_, _) =>
+            {
+                if (!_disposed) RebuildRows();
+            }, uiDispatcher);
+            _ageTimer.Start();
+        }
+
         Refresh();
     }
 
+    // A report that keeps the same state raises no Changed, yet "Last report" and staleness still moved.
+    private void OnReported(object? sender, string nodeId) => ScheduleRebuild();
+
     /// <summary>Coalesces a burst into one rebuild. Restarting the timer means only the last event does work.</summary>
-    private void OnStatusChanged(object? sender, NodeUpdateStatusChanged e) =>
+    private void OnStatusChanged(object? sender, NodeUpdateStatusChanged e) => ScheduleRebuild();
+
+    private void ScheduleRebuild() =>
         _uiDispatcher.InvokeAsync(() =>
         {
             if (_disposed) return;
@@ -492,7 +515,12 @@ public partial class FleetUpdatesVM : ObservableObject, IDisposable
         if (_disposed) return;
         _disposed = true;
         _rowsDebounce.Stop();
-        if (_store is not null) _store.Changed -= OnStatusChanged;
+        _ageTimer?.Stop();
+        if (_store is not null)
+        {
+            _store.Changed -= OnStatusChanged;
+            _store.Reported -= OnReported;
+        }
         if (_notifications is not null) _notifications.NotificationsChanged -= OnNotificationsChanged;
         if (_maintenance is not null) _maintenance.OperationCompleted -= OnMaintenanceCompleted;
     }
