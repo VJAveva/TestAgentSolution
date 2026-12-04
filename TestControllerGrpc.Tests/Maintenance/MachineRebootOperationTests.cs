@@ -26,10 +26,21 @@ public class MachineRebootOperationTests
                 .ReturnsAsync(new ActionResult(true, 0, ""));
             Probe.Setup(p => p.WaitForAgentAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new ReadinessResult(true, TimeSpan.Zero, null));
+            AgentStartedAfterReboot();
         }
 
+        public void AgentStartedAfterReboot(TimeSpan? offset = null) =>
+            Dispatcher.Setup(d => d.TestConnectionAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(() => (new TestAgentGrpc.AgentSnapshot
+                {
+                    AgentStarted = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTime(DateTime.UtcNow.Add(offset ?? TimeSpan.FromSeconds(30))),
+                }, (string?)null));
+
         public MachineRebootOperation Build() => new(
-            Dispatcher.Object, Probe.Object, LockManager, SessionManager, StateStore, OperationStore.Object, new Mock<IAppLogger>().Object);
+            Dispatcher.Object, Probe.Object, LockManager, SessionManager, StateStore, OperationStore.Object, new Mock<IAppLogger>().Object)
+        {
+            RestartPollInterval = TimeSpan.FromMilliseconds(10),
+        };
     }
 
     private static MaintenanceOperation Shell() => new()
@@ -257,5 +268,58 @@ public class MachineRebootOperationTests
         Assert.Equal(MaintenanceOperationState.Failed, second.State);
         Assert.Equal(RevertPhase.Precheck, second.FailurePhase);
         Assert.Equal(MaintenanceState.Quarantined, h.StateStore.Get(Node));
+    }
+
+    // ---- Part 2a item 3: success = back online with a fresh start, within the step's own wait ----
+
+    private sealed class LastMessage : IProgress<MaintenanceProgress>
+    {
+        public string Text { get; private set; } = "";
+        public void Report(MaintenanceProgress value) => Text = value.Message;
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Succeed_When_TheDispatcherWaitExpiresButTheAgentRestartsLater()
+    {
+        // JVHIST 2026-12-05: shutdown exited 0, the dispatcher's 5-minute wait expired, the agent came back later.
+        var h = new Harness();
+        h.Dispatcher
+            .Setup(d => d.ExecuteRemoteCommandAsync(It.IsAny<ActionConfig>(), It.IsAny<PipelineExecutionContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ActionResult(false, 0, "Reboot issued; agent not back within 5 min") { RebootSentUtc = DateTime.UtcNow });
+
+        var result = await h.Build().ExecuteAsync(Shell(), Request(), new Progress<MaintenanceProgress>(), CancellationToken.None);
+
+        Assert.Equal(MaintenanceOperationState.Succeeded, result.State);
+        Assert.Equal(MaintenanceState.None, h.StateStore.Get(Node));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_FailWithNotBack_When_TheAgentAnswersButNeverRestarted()
+    {
+        // With "/t 5" the agent still answers for a few seconds; that must not count as "back after the reboot".
+        var h = new Harness();
+        h.AgentStartedAfterReboot(TimeSpan.FromHours(-3));
+        var progress = new LastMessage();
+
+        var result = await h.Build().ExecuteAsync(Shell(), Request() with { AgentWaitTimeout = TimeSpan.FromMilliseconds(300) }, progress, CancellationToken.None);
+
+        Assert.Equal(MaintenanceOperationState.Failed, result.State);
+        Assert.Equal(RevertPhase.AgentWait, result.FailurePhase);
+        Assert.Contains("agent not back within 1 min", progress.Text);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_SayUnreachable_When_TheRebootWasNeverIssued()
+    {
+        var h = new Harness();
+        h.Dispatcher
+            .Setup(d => d.ExecuteRemoteCommandAsync(It.IsAny<ActionConfig>(), It.IsAny<PipelineExecutionContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ActionResult(false, -1, "Agent JVGR2 unreachable: gRPC service down and out-of-band reboot failed."));
+        var progress = new LastMessage();
+
+        var result = await h.Build().ExecuteAsync(Shell(), Request(), progress, CancellationToken.None);
+
+        Assert.Equal(RevertPhase.PowerOn, result.FailurePhase);
+        Assert.Contains(MaintenanceFailureReasons.AgentUnreachableBeforeReboot, progress.Text);
     }
 }

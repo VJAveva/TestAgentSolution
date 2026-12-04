@@ -105,21 +105,25 @@ public sealed class MachineRebootOperation : IMachineRebootOperation
             {
                 return await QuarantineAsync(op, RevertPhase.PowerOn, $"Reboot command threw: {ex.Message}", stopwatch, progress);
             }
-            if (!result.Success)
-                return await QuarantineAsync(op, RevertPhase.PowerOn, $"Reboot command failed: {result.ErrorMessage}", stopwatch, progress);
 
-            // ── Phase 4: AgentWait (guard confirm — the dispatcher already polled for recovery) ──
+            // The dispatcher's own short wait can expire on a slow VM; the reboot still went out, so this step's
+            // AgentWait decides. Only a reboot that was never issued fails here.
+            if (!result.Success && result.RebootSentUtc is null)
+                return await QuarantineAsync(op, RevertPhase.PowerOn, MaintenanceFailureReasons.ForRebootCommand(result.ErrorMessage), stopwatch, progress);
+            var rebootSentUtc = result.RebootSentUtc is { } sent ? new DateTimeOffset(sent, TimeSpan.Zero) : DateTimeOffset.UtcNow;
+
+            // ── Phase 4: AgentWait: back online AND restarted since the reboot went out ──
             if (cancellationToken.IsCancellationRequested)
                 return await CancelAsync(op, RevertPhase.AgentWait, stopwatch, progress);
             op = op with { Phase = RevertPhase.AgentWait };
             await SaveAsync(op);
             Report(progress, op, 4, "Waiting for the agent to reconnect.", stopwatch);
 
-            var agent = await _readinessProbe.WaitForAgentAsync(request.NodeId, request.AgentWaitTimeout, cancellationToken);
+            var back = await WaitForRestartAsync(request.NodeId, rebootSentUtc, request.AgentWaitTimeout, cancellationToken);
             if (cancellationToken.IsCancellationRequested)
                 return await CancelAsync(op, RevertPhase.AgentWait, stopwatch, progress);
-            if (!agent.Succeeded)
-                return await QuarantineAsync(op, RevertPhase.AgentWait, agent.FailureReason ?? "Agent did not reconnect.", stopwatch, progress);
+            if (!back)
+                return await QuarantineAsync(op, RevertPhase.AgentWait, MaintenanceFailureReasons.NotBack(request.AgentWaitTimeout), stopwatch, progress);
 
             // ── Phase 5: Verify ──
             op = op with { Phase = RevertPhase.Verify };
@@ -145,6 +149,39 @@ public sealed class MachineRebootOperation : IMachineRebootOperation
     // Draining/Updating are the Windows Update posture asking for a reboot, so they must not block one.
     private static bool IsHeldByAnotherOperation(MaintenanceState state)
         => state is MaintenanceState.Reverting or MaintenanceState.Rebooting or MaintenanceState.Quarantined;
+
+    /// <summary>Between restart checks while the agent answers but has not restarted yet (shutdown /t delay).</summary>
+    internal TimeSpan RestartPollInterval { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// An agent that answers is not proof of a reboot: with "/t 5" it answers for a few seconds before going down.
+    /// The agent process start time (a fresh process after the reboot) must be later than the reboot command.
+    /// </summary>
+    private async Task<bool> WaitForRestartAsync(string nodeId, DateTimeOffset rebootSentUtc, TimeSpan timeout, CancellationToken ct)
+    {
+        var deadline = Stopwatch.StartNew();
+        while (deadline.Elapsed < timeout && !ct.IsCancellationRequested)
+        {
+            var remaining = timeout - deadline.Elapsed;
+            var agent = await _readinessProbe.WaitForAgentAsync(nodeId, remaining, ct);
+            if (!agent.Succeeded) return false;
+
+            try
+            {
+                var (snapshot, _) = await _dispatcher.TestConnectionAsync(nodeId, ct);
+                if (snapshot?.AgentStarted is { } started && started.ToDateTimeOffset() > rebootSentUtc)
+                    return true;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+            {
+                // Answered the ping but not the snapshot yet; keep waiting.
+            }
+
+            try { await Task.Delay(RestartPollInterval, ct); }
+            catch (OperationCanceledException) { return false; }
+        }
+        return false;
+    }
 
     private async Task<MaintenanceOperation> FailPrecheckAsync(
         MaintenanceOperation op, string reason, Stopwatch stopwatch, IProgress<MaintenanceProgress> progress)

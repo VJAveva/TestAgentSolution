@@ -21,6 +21,10 @@ last-verified: 2026-12-05
   "WSUS search still running after 6 min ..." (the agent kills the search at 7 min). Errors show a plain meaning for
   0x80244007, 0x80244010, 0x8024402C, 0x80240438, 0x80072EE2, else "HRESULT 0x... (see log)"
   (`WindowsUpdateErrors`); the raw message is in the controller log.
+- Reboot succeeds when the agent is back online AND its process started after the reboot was sent (the agent
+  answers for a few seconds before `shutdown /t 5` takes effect), within the reboot step's own 15-min wait. The
+  dispatcher's 5-min wait no longer fails it ("A task was canceled"); it reports "agent not back within 5 min" and the
+  step keeps waiting. A reboot that was never issued fails with "agent unreachable before reboot (gRPC down)".
 
 ## How to use
 - WPF: Agents workspace, **Maintenance** view and fleet cards.
