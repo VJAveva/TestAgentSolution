@@ -400,6 +400,14 @@
                     <DataGridTextColumn Header="Started" Binding="{Binding StartedText, Mode=OneWay}" Width="120"/>
                     <DataGridTextColumn Header="Duration" Binding="{Binding DurationText, Mode=OneWay}" Width="80"/>
                     <DataGridTextColumn Header="Result" Binding="{Binding ResultText, Mode=OneWay}" Width="90"/>
+                    <DataGridTextColumn Header="Failure reason" Binding="{Binding FailureReasonText, Mode=OneWay}" Width="*" MinWidth="220">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                <Setter Property="ToolTip" Value="{Binding FailureReasonText}"/>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
                 </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>

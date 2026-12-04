@@ -85,8 +85,11 @@ public sealed class MaintenanceOperationStore : IMaintenanceOperationStore
         CompletedUtc = op.CompletedUtc,
         ExitCode = op.ExitCode,
         FailurePhase = op.FailurePhase,
+        FailureReason = Clip(op.FailureReason),
         LogPath = op.LogPath,
     };
+
+    private static string? Clip(string? reason) => reason is { Length: > 512 } ? reason[..509] + "..." : reason;
 
     private static void Apply(MaintenanceOperation op, MaintenanceOperationRecord e)
     {
@@ -104,6 +107,7 @@ public sealed class MaintenanceOperationStore : IMaintenanceOperationStore
         e.CompletedUtc = op.CompletedUtc;
         e.ExitCode = op.ExitCode;
         e.FailurePhase = op.FailurePhase;
+        e.FailureReason = Clip(op.FailureReason);
         e.LogPath = op.LogPath;
     }
 
@@ -124,6 +128,7 @@ public sealed class MaintenanceOperationStore : IMaintenanceOperationStore
         CompletedUtc = e.CompletedUtc,
         ExitCode = e.ExitCode,
         FailurePhase = e.FailurePhase,
+        FailureReason = e.FailureReason,
         LogPath = e.LogPath,
     };
 }

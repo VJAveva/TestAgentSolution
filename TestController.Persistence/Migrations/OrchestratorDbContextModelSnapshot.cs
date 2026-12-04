@@ -15,7 +15,7 @@ namespace TestController.Persistence.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.9");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.13");
 
             modelBuilder.Entity("TestController.Persistence.Maintenance.MaintenanceOperationRecord", b =>
                 {
@@ -31,6 +31,10 @@ namespace TestController.Persistence.Migrations
 
                     b.Property<int?>("FailurePhase")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(512)
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("Kind")
                         .HasColumnType("INTEGER");

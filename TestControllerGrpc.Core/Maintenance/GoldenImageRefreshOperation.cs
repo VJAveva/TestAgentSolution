@@ -236,6 +236,7 @@ public sealed class GoldenImageRefreshOperation : IGoldenImageRefreshOperation
             {
                 State = MaintenanceOperationState.Failed,
                 FailurePhase = op.Phase,
+                FailureReason = MaintenanceFailureReasons.Unexpected(ex),
                 CompletedUtc = DateTimeOffset.UtcNow,
             };
             await SaveAsync(faulted);
@@ -315,6 +316,7 @@ public sealed class GoldenImageRefreshOperation : IGoldenImageRefreshOperation
             State = MaintenanceOperationState.Failed,
             Phase = phase,
             FailurePhase = phase,
+            FailureReason = reason,
             CompletedUtc = DateTimeOffset.UtcNow,
         };
         await SaveAsync(failed);
@@ -334,6 +336,7 @@ public sealed class GoldenImageRefreshOperation : IGoldenImageRefreshOperation
             State = MaintenanceOperationState.Failed,
             Phase = RevertPhase.Precheck,
             FailurePhase = RevertPhase.Precheck,
+            FailureReason = reason,
             CompletedUtc = DateTimeOffset.UtcNow,
         };
         await SaveAsync(failed);

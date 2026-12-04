@@ -210,6 +210,13 @@ internal sealed class DatabaseInitializerService : Microsoft.Extensions.Hosting.
             }
 
             // Always migrate after optional baseline so pending schema changes are actually applied.
+            var toApply = (await db.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
+            if (toApply.Count > 0 && await SchemaAlreadyExistsAsync(db, cancellationToken))
+            {
+                var backup = await BackupBeforeMigrateAsync(db, toApply, DateTime.Now, cancellationToken);
+                _logger.LogWarning("Backed up {Db} to {Backup} before applying {Migrations}",
+                    connStr, backup, string.Join(", ", toApply));
+            }
             await db.Database.MigrateAsync(cancellationToken);
 
             // Repair "phantom migration" drift: a stale build-output database can have an
@@ -285,6 +292,27 @@ internal sealed class DatabaseInitializerService : Microsoft.Extensions.Hosting.
                 "RBAC database drift repaired: recreated table(s) {RepairedTables} for migration {MigrationId}.",
                 string.Join(", ", missing), migrationId);
         }
+    }
+
+    /// <summary>
+    /// Consistent copy (VACUUM INTO, safe under WAL) beside the database, named after the last migration it precedes.
+    /// A failed backup stops the migration: changing the schema of the only copy is the one thing not to do blind.
+    /// </summary>
+    internal static async Task<string> BackupBeforeMigrateAsync(
+        OrchestratorDbContext db, IReadOnlyList<string> pending, DateTime now, CancellationToken ct)
+    {
+        var dataSource = new SqliteConnectionStringBuilder(db.Database.GetConnectionString()).DataSource;
+        var target = $"{dataSource}.bak-{now:yyyyMMdd-HHmmss}-before-{pending[^1]}";
+        try
+        {
+            await db.Database.ExecuteSqlRawAsync("VACUUM INTO {0}", [target], ct);
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException(
+                $"Could not back up '{dataSource}' to '{target}' before applying {string.Join(", ", pending)}: {ex.Message}", ex);
+        }
+        return target;
     }
 
     private static bool OperationTargetsAnyTable(MigrationOperation operation, IReadOnlyCollection<string> tables)

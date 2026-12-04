@@ -179,6 +179,7 @@ public sealed class MachineUpdateOperation : IMachineUpdateOperation
             {
                 State = MaintenanceOperationState.Failed,
                 FailurePhase = op.Phase,
+                FailureReason = MaintenanceFailureReasons.Unexpected(ex),
                 CompletedUtc = DateTimeOffset.UtcNow,
             };
             await SaveAsync(faulted);
@@ -265,6 +266,7 @@ public sealed class MachineUpdateOperation : IMachineUpdateOperation
             State = MaintenanceOperationState.Failed,
             Phase = RevertPhase.Precheck,
             FailurePhase = RevertPhase.Precheck,
+            FailureReason = reason,
             CompletedUtc = DateTimeOffset.UtcNow,
         };
         await SaveAsync(failed);
@@ -282,6 +284,7 @@ public sealed class MachineUpdateOperation : IMachineUpdateOperation
             State = MaintenanceOperationState.Failed,
             Phase = phase,
             FailurePhase = phase,
+            FailureReason = reason,
             CompletedUtc = DateTimeOffset.UtcNow,
         };
         await SaveAsync(failed);

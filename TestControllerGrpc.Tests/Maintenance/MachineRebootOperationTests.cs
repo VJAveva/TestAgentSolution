@@ -306,6 +306,7 @@ public class MachineRebootOperationTests
         Assert.Equal(MaintenanceOperationState.Failed, result.State);
         Assert.Equal(RevertPhase.AgentWait, result.FailurePhase);
         Assert.Contains("agent not back within 1 min", progress.Text);
+        Assert.Equal("agent not back within 1 min", result.FailureReason);
     }
 
     [Fact]
@@ -321,5 +322,17 @@ public class MachineRebootOperationTests
 
         Assert.Equal(RevertPhase.PowerOn, result.FailurePhase);
         Assert.Contains(MaintenanceFailureReasons.AgentUnreachableBeforeReboot, progress.Text);
+        Assert.Equal(MaintenanceFailureReasons.AgentUnreachableBeforeReboot, result.FailureReason);
+    }
+
+    [Fact]
+    public void History_Should_SayTheReasonWasNotRecorded_When_TheRowPredatesTheColumn()
+    {
+        var old = Shell() with { State = MaintenanceOperationState.Failed, FailurePhase = RevertPhase.PowerOn };
+
+        Assert.Equal("stopped at PowerOn (reason not recorded)", TestControllerGrpc.ViewModels.AgentWorkspace.MaintenanceOpVM.FailureReasonFor(old));
+        Assert.Equal("agent not back within 15 min",
+            TestControllerGrpc.ViewModels.AgentWorkspace.MaintenanceOpVM.FailureReasonFor(old with { FailureReason = MaintenanceFailureReasons.NotBack(TimeSpan.FromMinutes(15)) }));
+        Assert.Equal("", TestControllerGrpc.ViewModels.AgentWorkspace.MaintenanceOpVM.FailureReasonFor(old with { State = MaintenanceOperationState.Succeeded }));
     }
 }

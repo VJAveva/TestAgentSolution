@@ -25,6 +25,13 @@ last-verified: 2026-12-05
   answers for a few seconds before `shutdown /t 5` takes effect), within the reboot step's own 15-min wait. The
   dispatcher's 5-min wait no longer fails it ("A task was canceled"); it reports "agent not back within 5 min" and the
   step keeps waiting. A reboot that was never issued fails with "agent unreachable before reboot (gRPC down)".
+- Failed or cancelled operations store a plain reason (`MaintenanceOperation.FailureReason`, column
+  `MaintenanceOperations.FailureReason`, migration `AddMaintenanceFailureReason`), shown in the WPF history
+  "Failure reason" column and returned by `/api/maintenance/*`: "agent unreachable before reboot (gRPC down)",
+  "agent not back within 15 min", "interrupted by controller restart", "revert API error: ...", "cancelled by the
+  operator". Older rows show "stopped at <phase> (reason not recorded)".
+- Before applying any pending migration to an existing `orchestrator.db`, the host copies it to
+  `orchestrator.db.bak-yyyyMMdd-HHmmss-before-<last migration>` (`VACUUM INTO`); if the copy fails, startup stops.
 
 ## How to use
 - WPF: Agents workspace, **Maintenance** view and fleet cards.

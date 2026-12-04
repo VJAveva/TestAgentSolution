@@ -23,6 +23,7 @@ public sealed class MaintenanceOperationConfiguration : IEntityTypeConfiguration
         builder.Property(m => m.LinkedRunId).HasMaxLength(36);
         builder.Property(m => m.StartedUtc).IsRequired();
         builder.Property(m => m.FailurePhase).HasConversion<int?>();
+        builder.Property(m => m.FailureReason).HasMaxLength(512);
         builder.Property(m => m.LogPath).HasMaxLength(512);
 
         builder.HasIndex(m => new { m.NodeId, m.StartedUtc }).IsDescending(false, true);

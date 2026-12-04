@@ -106,6 +106,7 @@ public class MaintenanceRecoveryServiceTests
         Assert.Equal(op.Id, saved.Id);
         Assert.Equal(MaintenanceOperationState.Failed, saved.State);
         Assert.Equal(RevertPhase.SnapshotRevert, saved.FailurePhase);
+        Assert.Equal(MaintenanceFailureReasons.InterruptedByRestart, saved.FailureReason);
         Assert.NotNull(saved.CompletedUtc);
     }
 

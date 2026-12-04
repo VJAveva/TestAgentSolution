@@ -115,6 +115,9 @@ public sealed record MaintenanceOperation
     /// <summary>Phase at which the operation failed, when <see cref="State"/> is <see cref="MaintenanceOperationState.Failed"/>.</summary>
     public RevertPhase? FailurePhase { get; init; }
 
+    /// <summary>One plain line saying why a Failed/Cancelled operation stopped (see <see cref="MaintenanceFailureReasons"/>).</summary>
+    public string? FailureReason { get; init; }
+
     /// <summary>Path to the full operation log file; the row carries the path, not the text.</summary>
     public string? LogPath { get; init; }
 }

@@ -63,6 +63,7 @@ public sealed class MaintenanceRecoveryService : BackgroundService
                 {
                     State = MaintenanceOperationState.Failed,
                     FailurePhase = op.Phase,
+                    FailureReason = MaintenanceFailureReasons.InterruptedByRestart,
                     CompletedUtc = DateTimeOffset.UtcNow,
                 };
 

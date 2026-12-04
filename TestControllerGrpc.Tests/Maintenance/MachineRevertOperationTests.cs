@@ -263,6 +263,25 @@ public class MachineRevertOperationTests
         Assert.Equal(MaintenanceState.Quarantined, h.StateStore.Get(Node));
         // The exit code must survive onto the operation, or the operator cannot tell 2 (no creds) from 1.
         Assert.Equal(exitCode, result.ExitCode);
+        Assert.Equal($"revert API error: revert script exited {exitCode}", result.FailureReason);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_StoreTheScriptsOwnFailLine_When_TheRevertApiFails()
+    {
+        var h = new Harness();
+        h.ScriptRunner
+            .Setup(r => r.RunAsync(It.IsAny<ScriptInvocation>(), It.IsAny<IProgress<ScriptOutputLine>>(), It.IsAny<CancellationToken>()))
+            .Callback<ScriptInvocation, IProgress<ScriptOutputLine>, CancellationToken>((_, log, _) =>
+            {
+                log.Report(new(DateTimeOffset.UtcNow, ScriptStream.Stdout, "[INFO] VM       : JVKPRI"));
+                log.Report(new(DateTimeOffset.UtcNow, ScriptStream.Stdout, "[FAIL] vCloud credentials are not set. Define RCLOUD_USER and RCLOUD_PASSWORD."));
+            })
+            .ReturnsAsync(new ScriptResult(2, TimeSpan.FromSeconds(3), false));
+
+        var result = await h.Build().ExecuteAsync(Shell(), Request(), new Progress<MaintenanceProgress>(), CancellationToken.None);
+
+        Assert.Equal("revert API error: vCloud credentials are not set. Define RCLOUD_USER and RCLOUD_PASSWORD.", result.FailureReason);
     }
 
     [Fact]

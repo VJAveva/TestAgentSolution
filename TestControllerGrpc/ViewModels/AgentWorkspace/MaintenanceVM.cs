@@ -156,6 +156,7 @@ public partial class MaintenanceOpVM : ObservableObject
         StartedText = op.StartedUtc.ToLocalTime().ToString("MMM d HH:mm");
         DurationText = op.CompletedUtc is { } done ? FormatSpan(done - op.StartedUtc) : "";
         ResultText = op.State.ToString();
+        FailureReasonText = FailureReasonFor(op);
         LogPath = op.LogPath ?? "";
         IsActive = isActive;
         StartedUtc = op.StartedUtc;
@@ -176,6 +177,15 @@ public partial class MaintenanceOpVM : ObservableObject
     public string StartedText { get; }
     public string DurationText { get; }
     public string ResultText { get; }
+
+    /// <summary>Why it failed, in plain words; rows written before the reason was stored say so.</summary>
+    public string FailureReasonText { get; }
+
+    internal static string FailureReasonFor(MaintenanceOperation op) =>
+        op.State is not (MaintenanceOperationState.Failed or MaintenanceOperationState.Cancelled) ? ""
+        : !string.IsNullOrWhiteSpace(op.FailureReason) ? op.FailureReason!
+        : op.FailurePhase is { } phase ? $"stopped at {phase} (reason not recorded)"
+        : "reason not recorded";
     public string LogPath { get; }
     public bool IsActive { get; }
     public DateTimeOffset StartedUtc { get; }

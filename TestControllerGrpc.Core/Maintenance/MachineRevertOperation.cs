@@ -129,7 +129,8 @@ public sealed class MachineRevertOperation : IMachineRevertOperation
                 CancellationToken.None);
             op = op with { ExitCode = revert.ExitCode };
             if (revert.ExitCode != 0)
-                return await QuarantineAsync(op, RevertPhase.SnapshotRevert, $"Revert script exited {revert.ExitCode}.", log, stopwatch, progress);
+                return await QuarantineAsync(op, RevertPhase.SnapshotRevert,
+                    MaintenanceFailureReasons.RevertApiError(log.LastFailure ?? $"revert script exited {revert.ExitCode}"), log, stopwatch, progress);
 
             // ── Phase 4: PowerOn — issued, not assumed. A baseline taken while powered off restores a
             // POWERED-OFF VM, and the revert script's power-on is an undocumented side effect we must
@@ -166,7 +167,7 @@ public sealed class MachineRevertOperation : IMachineRevertOperation
             if (cancellationToken.IsCancellationRequested)
                 return await CancelAsync(op, RevertPhase.AgentWait, log, stopwatch, progress);
             if (!agent.Succeeded)
-                return await QuarantineAsync(op, RevertPhase.AgentWait, agent.FailureReason ?? "Agent did not reconnect.", log, stopwatch, progress);
+                return await QuarantineAsync(op, RevertPhase.AgentWait, MaintenanceFailureReasons.NotBack(request.AgentWaitTimeout), log, stopwatch, progress);
 
             // ── Phase 7: PostPrep ──
             if (cancellationToken.IsCancellationRequested)
@@ -210,6 +211,7 @@ public sealed class MachineRevertOperation : IMachineRevertOperation
             {
                 State = MaintenanceOperationState.Failed,
                 FailurePhase = op.Phase,
+                FailureReason = MaintenanceFailureReasons.Unexpected(ex),
                 CompletedUtc = DateTimeOffset.UtcNow,
             };
             await SaveAsync(faulted);
@@ -277,6 +279,7 @@ public sealed class MachineRevertOperation : IMachineRevertOperation
             State = MaintenanceOperationState.Failed,
             Phase = phase,
             FailurePhase = phase,
+            FailureReason = reason,
             CompletedUtc = DateTimeOffset.UtcNow,
         };
         await SaveAsync(failed);
@@ -298,6 +301,7 @@ public sealed class MachineRevertOperation : IMachineRevertOperation
             State = MaintenanceOperationState.Cancelled,
             Phase = phase,
             FailurePhase = phase,
+            FailureReason = MaintenanceFailureReasons.Cancelled,
             CompletedUtc = DateTimeOffset.UtcNow,
         };
         await SaveAsync(cancelled);
@@ -321,6 +325,7 @@ public sealed class MachineRevertOperation : IMachineRevertOperation
             State = MaintenanceOperationState.Failed,
             Phase = RevertPhase.Precheck,
             FailurePhase = RevertPhase.Precheck,
+            FailureReason = reason,
             CompletedUtc = DateTimeOffset.UtcNow,
         };
         await SaveAsync(failed);
@@ -375,8 +380,19 @@ internal sealed class OperationLog : IProgress<ScriptOutputLine>, IDisposable
     public void Report(ScriptOutputLine line)
     {
         lock (_gate)
+        {
             _lines.Add($"{line.TimestampUtc:o} [{line.Stream}] {line.Text}");
+            var text = line.Text.Trim();
+            if (text.StartsWith("[FAIL]", StringComparison.OrdinalIgnoreCase)) _lastFail = text[6..].Trim();
+            else if (line.Stream == ScriptStream.Stderr && text.Length > 0) _lastStderr = text;
+        }
     }
+
+    private string? _lastFail;
+    private string? _lastStderr;
+
+    /// <summary>The script's own "[FAIL] ..." line, else its last stderr line: the closest thing to an API error text.</summary>
+    public string? LastFailure { get { lock (_gate) return _lastFail ?? _lastStderr; } }
 
     public void Note(string note)
     {

@@ -5,6 +5,9 @@ public static class MaintenanceFailureReasons
 {
     public const string AgentUnreachableBeforeReboot = "agent unreachable before reboot (gRPC down)";
     public const string InterruptedByRestart = "interrupted by controller restart";
+    public const string Cancelled = "cancelled by the operator";
+
+    public static string Unexpected(Exception ex) => $"unexpected error: {ex.Message}";
 
     public static string NotBack(TimeSpan wait) => $"agent not back within {Math.Max(1, (int)Math.Round(wait.TotalMinutes))} min";
 

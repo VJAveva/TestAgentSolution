@@ -27,5 +27,6 @@ public sealed class MaintenanceOperationRecord
     public DateTimeOffset? CompletedUtc { get; set; }
     public int? ExitCode { get; set; }
     public RevertPhase? FailurePhase { get; set; }
+    public string? FailureReason { get; set; }
     public string? LogPath { get; set; }
 }
