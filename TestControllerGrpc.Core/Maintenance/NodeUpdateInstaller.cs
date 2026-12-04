@@ -52,7 +52,14 @@ public sealed class NodeUpdateInstaller : INodeUpdateInstaller
 
         return payload.Ok
             ? new UpdateSearchResult(true, payload.Count, payload.Titles ?? [])
-            : UpdateSearchResult.Failed(payload.Error ?? "Update search failed.");
+            : UpdateSearchResult.Failed(DescribeFailure(nodeId, "Search", payload));
+    }
+
+    private string DescribeFailure(string nodeId, string verb, WuPayload payload)
+    {
+        if (!string.IsNullOrEmpty(payload.Hresult))
+            _logger.Warn("WindowsUpdate", $"{nodeId} {verb} failed {payload.Hresult}: {payload.Error}");
+        return WindowsUpdateErrors.Describe(payload.Hresult, payload.Error);
     }
 
     public async Task<UpdateInstallResult> InstallAsync(string nodeId, CancellationToken ct)
@@ -84,6 +91,8 @@ public sealed class NodeUpdateInstaller : INodeUpdateInstaller
             Command = "powershell",
             Parameters = $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {Encode(BuildScript(verb))}",
             AgentName = nodeId,
+            // The agent kills a search left running after the panel has given up (6 min) instead of leaving it behind.
+            Timeout = verb == "Search" ? 420 : 0,
         };
         var ctx = new PipelineExecutionContext { SessionId = $"wu-{Guid.NewGuid():N}" };
 
@@ -147,7 +156,7 @@ public sealed class NodeUpdateInstaller : INodeUpdateInstaller
         # Progress and host-writes travel as PowerShell STREAMS, which a redirected host serialises into a
         # CLIXML blob on stderr - the whole envelope then lands in the execution log tagged [Error].
         $ProgressPreference = 'SilentlyContinue'
-        $out = @{ ok = $false; supported = $false; count = 0; titles = @(); installed = 0; failed = 0; rebootRequired = $false; error = $null }
+        $out = @{ ok = $false; supported = $false; count = 0; titles = @(); installed = 0; failed = 0; rebootRequired = $false; error = $null; hresult = $null }
         try {
             $verb = '{{verb}}'
             $identity  = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -161,10 +170,9 @@ public sealed class NodeUpdateInstaller : INodeUpdateInstaller
                 $out.ok = $true
             }
             else {
-                if (-not $elevated) { throw 'Agent is not running elevated; updates cannot be installed.' }
-                # Elevation is the capability, so record it here too: otherwise every Search/Install result
-                # reports supported=false and reads like a capability failure.
-                $out.supported = $true
+                # Searching needs no elevation; only installing does.
+                if ($verb -eq 'Install' -and -not $elevated) { throw 'Agent is not running elevated; updates cannot be installed.' }
+                $out.supported = $elevated
 
                 $session  = New-Object -ComObject Microsoft.Update.Session
                 $searcher = $session.CreateUpdateSearcher()
@@ -207,20 +215,9 @@ public sealed class NodeUpdateInstaller : INodeUpdateInstaller
         }
         catch {
             $out.ok = $false
-            $code = ''
-            try { $code = ('0x{0:X8}' -f $_.Exception.HResult) } catch { }
-            # "Exception from HRESULT: 0x80244007" on its own tells an operator nothing about where to look.
-            # Both SOAP codes below point at the WSUS catalogue, NOT at this machine - measured on WARMGR
-            # 2026-09-22, where the fault detail was InvalidParameters/parameters.OtherCachedUpdateIDs.
-            $hint = switch ($code) {
-                '0x80244007' { ' (WU_E_PT_SOAPCLIENT_SOAPFAULT - typically WSUS rejecting SyncUpdates because the cached-update-ID list is too large; fix on the WSUS server by declining superseded updates and running a cleanup, not on this node)' }
-                '0x80244010' { ' (WU_E_PT_EXCEEDED_MAX_SERVER_TRIPS - the catalogue needs more round trips than the server allows; same WSUS cleanup applies)' }
-                '0x8024402C' { ' (WU_E_PT_WINHTTP_NAME_NOT_RESOLVED - the update server name did not resolve)' }
-                '0x80240438' { ' (no update server configured or reachable)' }
-                '0x80072EE2' { ' (timed out reaching the update server)' }
-                default      { '' }
-            }
-            $out.error = $_.Exception.Message + $hint
+            try { $out.hresult = ('0x{0:X8}' -f $_.Exception.HResult) } catch { }
+            # The plain meaning is added by WindowsUpdateErrors on the controller.
+            $out.error = $_.Exception.Message
         }
         # Raw stdout, bypassing PowerShell's streams so the result is never CLIXML-wrapped.
         [Console]::Out.WriteLine('{{Sentinel}}' + ($out | ConvertTo-Json -Compress -Depth 4) + '{{Sentinel}}')
@@ -236,5 +233,6 @@ public sealed class NodeUpdateInstaller : INodeUpdateInstaller
         public int Failed { get; set; }
         public bool RebootRequired { get; set; }
         public string? Error { get; set; }
+        public string? Hresult { get; set; }
     }
 }

@@ -111,17 +111,33 @@ public class NodeUpdateActionTests
     }
 
     [Fact]
-    public async Task Check_Should_DisableTheButton_When_AgentCannotInstall()
+    public async Task Check_Should_SearchWithoutTheElevationProbe_When_TheAgentIsNotElevated()
     {
-        // Agents provisioned under an auto-logon user are not elevated; a silent no-op would be worse.
-        var vm = Build(Installer(supported: false));
+        // A search needs no elevation; the old install-capability probe blocked Check on every interactive agent.
+        var installer = Installer(supported: false, search: UpdateSearchResult.None);
+        var vm = Build(installer);
 
         await vm.UpdateActionCommand.ExecuteAsync(Node);
 
+        Assert.Equal(NodeUpdateActionState.Done, vm.ActionFor(Node).State);
+        installer.Verify(i => i.IsInstallSupportedAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Check_Should_ReportTheReason_When_TheSearchOutlivesTheTimeout()
+    {
+        var installer = Installer();
+        installer.Setup(i => i.SearchAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(new TaskCompletionSource<UpdateSearchResult>().Task);
+        var vm = Build(installer);
+        vm.CheckTimeout = TimeSpan.FromMilliseconds(200);
+
+        // A search that never returns (and ignores its token) is exactly the hung-WSUS case.
+        await vm.UpdateActionCommand.ExecuteAsync(Node).WaitAsync(TimeSpan.FromSeconds(10));
+
         var action = vm.ActionFor(Node);
-        Assert.Equal(NodeUpdateActionState.Unsupported, action.State);
-        Assert.False(action.CanAct);
-        Assert.Contains("elevated", action.Detail);
+        Assert.Equal(NodeUpdateActionState.Error, action.State);
+        Assert.Contains("still running after", action.Detail);
     }
 
     [Fact]

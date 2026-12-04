@@ -188,8 +188,24 @@ public class NodeUpdateInstallerTests
         Assert.Contains("$ProgressPreference = 'SilentlyContinue'", script);
     }
 
+    [Theory]
+    [InlineData("0x8024402C", "cannot reach the update server")]
+    [InlineData("0x80244007", "WSUS rejected the sync")]
+    [InlineData("0x80072EE2", "timed out reaching the update server")]
+    [InlineData("0x80240022", "HRESULT 0x80240022 (see log)")]
+    public async Task SearchAsync_Should_GiveThePlainMeaning_When_TheSearchFaults(string hresult, string expected)
+    {
+        var (installer, _, _) = Build(Line($$"""{"ok":false,"hresult":"{{hresult}}","error":"Exception from HRESULT: {{hresult}}"}"""));
+
+        var result = await installer.SearchAsync(Node, CancellationToken.None);
+
+        Assert.False(result.Ok);
+        Assert.Contains(expected, result.Error, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(hresult, result.Error);
+    }
+
     [Fact]
-    public async Task Script_Should_ExplainWindowsUpdateHResults_When_TheSearchFaults()
+    public async Task Script_Should_OnlyRequireElevation_When_Installing()
     {
         var (installer, _, sent) = Build(Line("""{"ok":true,"count":0}"""));
 
@@ -198,8 +214,7 @@ public class NodeUpdateInstallerTests
         var encoded = sent[0].Parameters[(sent[0].Parameters.IndexOf("-EncodedCommand", StringComparison.Ordinal) + 16)..].Trim();
         var script = Encoding.Unicode.GetString(Convert.FromBase64String(encoded));
 
-        // A bare "Exception from HRESULT: 0x80244007" gives an operator nowhere to start.
-        Assert.Contains("0x80244007", script);
-        Assert.Contains("WU_E_PT_SOAPCLIENT_SOAPFAULT", script);
+        Assert.Contains("if ($verb -eq 'Install' -and -not $elevated)", script);
+        Assert.Equal(420, sent[0].Timeout);
     }
 }

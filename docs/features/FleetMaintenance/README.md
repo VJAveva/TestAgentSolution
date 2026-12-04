@@ -17,6 +17,10 @@ last-verified: 2026-12-05
 - The Windows updates panel refreshes on every agent report (not only on a state change) and every 60 s, so
   "Last report" and staleness stay current. The controller log line `[WindowsUpdate] Posture for <agent>` shows
   `pending`, `rebootRequired`, `scan=<Ok|Stale|Failed|Unknown>` and `scanError`.
+- "Check for updates" runs an online search on the agent (no elevation needed) and gives up after 6 min with
+  "WSUS search still running after 6 min ..." (the agent kills the search at 7 min). Errors show a plain meaning for
+  0x80244007, 0x80244010, 0x8024402C, 0x80240438, 0x80072EE2, else "HRESULT 0x... (see log)"
+  (`WindowsUpdateErrors`); the raw message is in the controller log.
 
 ## How to use
 - WPF: Agents workspace, **Maintenance** view and fleet cards.

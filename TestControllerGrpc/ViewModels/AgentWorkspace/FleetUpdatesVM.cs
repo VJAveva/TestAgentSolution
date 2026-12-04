@@ -382,21 +382,17 @@ public partial class FleetUpdatesVM : ObservableObject, IDisposable
             await CheckUpdatesAsync(nodeId, action).ConfigureAwait(true);
     }
 
+    /// <summary>An online WSUS search has taken 287 s (JVGR2); past this the button reports why instead of spinning.</summary>
+    internal TimeSpan CheckTimeout { get; set; } = TimeSpan.FromMinutes(6);
+
     private async Task CheckUpdatesAsync(string nodeId, NodeUpdateActionVM action)
     {
         action.Detail = "";
         action.State = NodeUpdateActionState.Checking;
+        using var cts = new CancellationTokenSource(CheckTimeout);
         try
         {
-            // Asked, never assumed: agents provisioned under an auto-logon user cannot install.
-            if (!await _installer!.IsInstallSupportedAsync(nodeId, CancellationToken.None).ConfigureAwait(true))
-            {
-                action.Detail = "This agent cannot install updates (not running elevated).";
-                action.State = NodeUpdateActionState.Unsupported;
-                return;
-            }
-
-            var result = await _installer.SearchAsync(nodeId, CancellationToken.None).ConfigureAwait(true);
+            var result = await _installer!.SearchAsync(nodeId, cts.Token).WaitAsync(CheckTimeout).ConfigureAwait(true);
             if (!result.Ok)
             {
                 action.Detail = result.Error ?? "Update search failed.";
@@ -410,6 +406,11 @@ public partial class FleetUpdatesVM : ObservableObject, IDisposable
                 : action.InstallAllowed ? titles
                 : FleetMaintenanceService.UpdateInstallDisabledMessage + Environment.NewLine + titles;
             action.State = result.AvailableCount > 0 ? NodeUpdateActionState.Available : NodeUpdateActionState.Done;
+        }
+        catch (Exception ex) when (ex is TimeoutException or OperationCanceledException)
+        {
+            action.Detail = $"WSUS search still running after {CheckTimeout.TotalMinutes:0} min - try again later, or check the node's update server.";
+            action.State = NodeUpdateActionState.Error;
         }
         catch (Exception ex)
         {
