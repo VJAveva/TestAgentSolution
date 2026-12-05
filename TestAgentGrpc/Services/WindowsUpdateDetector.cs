@@ -1,4 +1,5 @@
 using System.Diagnostics.Eventing.Reader;
+using System.Runtime.InteropServices;
 using Microsoft.Extensions.Options;
 using Microsoft.Win32;
 using TestControllerGrpc.Core.Maintenance;
@@ -87,19 +88,26 @@ public sealed class WindowsUpdateDetector : BackgroundService
 
     private async Task PollAsync(bool forceSnapshot, CancellationToken ct)
     {
-        var rebootRequired = IsRebootRequired();
-        // Visible without being actionable: these are almost always an installer replacing a locked file,
-        // which is why they no longer flag the node.
-        if (!_settings.TreatPendingFileRenamesAsRebootRequired)
-        {
-            var pendingRenames = PendingFileRenameCount();
-            if (pendingRenames > 0)
-                _logger.LogDebug(
-                    "{Count} pending file rename(s) queued for next boot; not treated as reboot-required.",
-                    pendingRenames);
-        }
+        var checkErrors = new List<string>();
+        var renames = ReadPendingFileRenames(checkErrors);
+        var reasons = RebootReasons.From(ReadRebootSignals(renames.Count, checkErrors));
+        var rebootRequired = reasons.Count > 0;
 
         ScanOutcome scan = await ScanWithTimeoutAsync(ct).ConfigureAwait(false);
+
+        var details = new UpdateCheckDetails
+        {
+            CheckedUtc = DateTimeOffset.UtcNow,
+            Machine = ReadMachineInfo(checkErrors),
+            RebootReasons = reasons,
+            PendingFileRenames = renames.Count > 0 ? renames : null,
+            UpdateSource = ReadUpdateSource(),
+            LastInstalledUtc = scan.LastInstalledUtc,
+            LastInstalledTitle = scan.LastInstalledTitle,
+            LastInstalledKb = string.IsNullOrEmpty(scan.LastInstalledTitle) ? null : WindowsUpdateEventMapper.ExtractKb(scan.LastInstalledTitle),
+            ScanHresult = scan.Hresult,
+            CheckErrors = checkErrors,
+        };
 
         WindowsUpdateStatusDto status;
         bool? previousReboot;
@@ -115,6 +123,7 @@ public sealed class WindowsUpdateDetector : BackgroundService
                 LastScanUtc = scan.Status == UpdateScanStatus.Failed ? null : DateTimeOffset.UtcNow,
                 WindowsLastSearchUtc = scan.WindowsLastSearchUtc,
                 ScanError = scan.Error,
+                Details = details,
             };
             _current = status;
             previousReboot = _lastRebootRequired;
@@ -142,14 +151,22 @@ public sealed class WindowsUpdateDetector : BackgroundService
         : MaintenanceEventKind.RebootCleared;
 
     // ── Registry path ────────────────────────────────────────────────
-    // Only the two servicing-owned keys are authoritative. PendingFileRenameOperations is reported but does
-    // not gate dispatch unless explicitly enabled - see WindowsUpdateSettings.
-    private bool IsRebootRequired()
-        => KeyExists(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired")
-        || KeyExists(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending")
-        || (_settings.TreatPendingFileRenamesAsRebootRequired && PendingFileRenameCount() > 0);
+    // PendingFileRenameOperations is information only unless WindowsUpdateSettings says otherwise.
+    private RebootSignals ReadRebootSignals(int pendingFileRenames, List<string> errors) => new()
+    {
+        WindowsUpdateRebootRequired = KeyExists(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired", errors),
+        CbsRebootPending = KeyExists(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending", errors),
+        ActiveComputerName = ReadValue(@"SYSTEM\CurrentControlSet\Control\ComputerName\ActiveComputerName", "ComputerName", errors) as string,
+        PendingComputerName = ReadValue(@"SYSTEM\CurrentControlSet\Control\ComputerName\ComputerName", "ComputerName", errors) as string,
+        NetlogonJoinDomain = ReadValue(@"SYSTEM\CurrentControlSet\Services\Netlogon", "JoinDomain", errors) is not null,
+        NetlogonAvoidSpnSet = ReadValue(@"SYSTEM\CurrentControlSet\Services\Netlogon", "AvoidSpnSet", errors) is not null,
+        UpdateExeVolatile = ReadValue(@"SOFTWARE\Microsoft\Updates", "UpdateExeVolatile", errors) is int flag ? flag : null,
+        ConfigMgrRebootPending = ReadConfigMgrRebootPending(errors),
+        PendingFileRenameCount = pendingFileRenames,
+        TreatPendingFileRenamesAsReboot = _settings.TreatPendingFileRenamesAsRebootRequired,
+    };
 
-    private bool KeyExists(string path)
+    private static bool KeyExists(string path, List<string> errors)
     {
         try
         {
@@ -159,26 +176,94 @@ public sealed class WindowsUpdateDetector : BackgroundService
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "Registry probe failed for {Path}.", path);
+            errors.Add($@"HKLM\{path}: {ex.Message}");
             return false;
         }
     }
 
-    /// <summary>Informational: how many file replacements are queued for next boot, whatever scheduled them.</summary>
-    private int PendingFileRenameCount()
+    private static object? ReadValue(string path, string name, List<string> errors)
     {
         try
         {
             using var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-            using var key = root.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager");
-            return key?.GetValue("PendingFileRenameOperations") is string[] entries
-                ? entries.Count(e => !string.IsNullOrWhiteSpace(e))
-                : 0;
+            using var key = root.OpenSubKey(path);
+            return key?.GetValue(name);
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "PendingFileRenameOperations probe failed.");
-            return 0;
+            errors.Add($@"HKLM\{path}\{name}: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>Entries come in pairs (source, target); an empty target means delete. Reports the sources.</summary>
+    private static PendingFileRenames ReadPendingFileRenames(List<string> errors)
+    {
+        var entries = ReadValue(@"SYSTEM\CurrentControlSet\Control\Session Manager", "PendingFileRenameOperations", errors) as string[] ?? [];
+        var sources = entries.Where((_, i) => i % 2 == 0)
+            .Where(e => !string.IsNullOrWhiteSpace(e))
+            .Select(e => e.StartsWith(@"\??\", StringComparison.Ordinal) ? e[4..] : e)
+            .ToList();
+        return new PendingFileRenames(sources.Count, sources.Take(5).ToList());
+    }
+
+    /// <summary>Only asked when the ConfigMgr client service is installed; null when absent or unreadable.</summary>
+    private static bool? ReadConfigMgrRebootPending(List<string> errors)
+    {
+        if (!KeyExists(@"SYSTEM\CurrentControlSet\Services\CcmExec", errors)) return null;
+        try
+        {
+            System.Type? locatorType = System.Type.GetTypeFromProgID("WbemScripting.SWbemLocator");
+            if (locatorType is null) return null;
+            dynamic locator = Activator.CreateInstance(locatorType)!;
+            dynamic service = locator.ConnectServer(".", @"root\ccm\ClientSDK");
+            dynamic utilities = service.Get("CCM_ClientUtilities");
+            dynamic result = utilities.ExecMethod_("DetermineIfRebootPending");
+            return (bool)result.RebootPending || (bool)result.IsHardRebootPending;
+        }
+        catch (Exception ex)
+        {
+            errors.Add($"ConfigMgr: {WindowsUpdateErrors.Describe(ex is COMException ? $"0x{ex.HResult:X8}" : null, ex.Message)}");
+            return null;
+        }
+    }
+
+    private static string ReadUpdateSource()
+    {
+        var none = new List<string>();
+        var useWsus = ReadValue(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "UseWUServer", none) is int use && use == 1;
+        var server = ReadValue(@"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate", "WUServer", none) as string;
+        return useWsus && !string.IsNullOrWhiteSpace(server) ? $"WSUS {server}" : "Microsoft Update";
+    }
+
+    private static AgentMachineInfo? ReadMachineInfo(List<string> errors)
+    {
+        try
+        {
+            var cv = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+            var build = ReadValue(cv, "CurrentBuild", errors) as string ?? "";
+            var ubr = ReadValue(cv, "UBR", errors) is int u ? $".{u}" : "";
+            long? freeC = null;
+            try { freeC = new DriveInfo("C").AvailableFreeSpace; }
+            catch (Exception ex) { errors.Add($"Free disk C: {ex.Message}"); }
+
+            return new AgentMachineInfo
+            {
+                OsCaption = ReadValue(cv, "ProductName", errors) as string ?? "",
+                OsBuild = build + ubr,
+                LastBootUtc = DateTimeOffset.UtcNow - TimeSpan.FromMilliseconds(Environment.TickCount64),
+                FreeDiskCBytes = freeC,
+                AgentAccount = $@"{Environment.UserDomainName}\{Environment.UserName}",
+                SessionId = System.Diagnostics.Process.GetCurrentProcess().SessionId,
+                AgentVersion = typeof(WindowsUpdateDetector).Assembly
+                    .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+                    .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? "",
+            };
+        }
+        catch (Exception ex)
+        {
+            errors.Add($"Machine info: {ex.Message}");
+            return null;
         }
     }
 
@@ -189,7 +274,12 @@ public sealed class WindowsUpdateDetector : BackgroundService
         IReadOnlyList<UpdateItemDto> Items,
         UpdateScanStatus Status,
         DateTimeOffset? WindowsLastSearchUtc,
-        string? Error);
+        string? Error)
+    {
+        public string? Hresult { get; init; }
+        public DateTimeOffset? LastInstalledUtc { get; init; }
+        public string? LastInstalledTitle { get; init; }
+    }
 
     /// <summary>
     /// The WUApi COM search blocks, so it runs off the loop thread under a hard timeout.
@@ -265,7 +355,11 @@ public sealed class WindowsUpdateDetector : BackgroundService
     internal static ScanOutcome ScanFailed(ILogger logger, Exception ex, DateTimeOffset? windowsLastSearchUtc)
     {
         logger.LogWarning(ex, "WUApi pending-update search failed; reporting ScanStatus=Failed.");
-        return new ScanOutcome(null, [], UpdateScanStatus.Failed, windowsLastSearchUtc, ex.Message);
+        var hresult = ex is COMException ? $"0x{ex.HResult:X8}" : null;
+        return new ScanOutcome(null, [], UpdateScanStatus.Failed, windowsLastSearchUtc, WindowsUpdateErrors.Describe(hresult, ex.Message))
+        {
+            Hresult = hresult,
+        };
     }
 
     // Late-bound search of the LOCAL cache (Online=false: no WU-server round-trip) for applicable, not-yet-installed
@@ -292,24 +386,78 @@ public sealed class WindowsUpdateDetector : BackgroundService
             {
                 try
                 {
-                    string title = (string)updates.Item(i).Title;
+                    dynamic update = updates.Item(i);
+                    string title = (string)update.Title;
                     items.Add(new UpdateItemDto
                     {
                         KbId = WindowsUpdateEventMapper.ExtractKb(title),
                         Title = title,
                         Result = "Pending",
+                        Classification = UpdateClassification.From(ClassificationNames((object)update)),
+                        SizeBytes = TryGet(() => (long)(decimal)update.MaxDownloadSize),
+                        RebootBehavior = UpdateClassification.RebootBehavior(TryGet(() => (int)update.InstallationBehavior.RebootBehavior) ?? -1),
                     });
                 }
                 catch { /* skip malformed entry */ }
             }
 
+            var (installedUtc, installedTitle) = ReadLastInstall((object)searcher);
             var status = ClassifyFreshness(windowsLastSearchUtc, DateTimeOffset.UtcNow, _settings.StaleAfterDays);
-            return new ScanOutcome(count, items, status, windowsLastSearchUtc, null);
+            return new ScanOutcome(count, items, status, windowsLastSearchUtc, null)
+            {
+                LastInstalledUtc = installedUtc,
+                LastInstalledTitle = installedTitle,
+            };
         }
         catch (Exception ex)
         {
             return ScanFailed(_logger, ex, windowsLastSearchUtc);
         }
+    }
+
+    private static IEnumerable<string> ClassificationNames(object comUpdate)
+    {
+        var names = new List<string>();
+        try
+        {
+            dynamic update = comUpdate;
+            dynamic categories = update.Categories;
+            for (int j = 0; j < (int)categories.Count; j++)
+            {
+                dynamic category = categories.Item(j);
+                if ((string)category.Type == "UpdateClassification") names.Add((string)category.Name);
+            }
+        }
+        catch { /* unclassified */ }
+        return names;
+    }
+
+    private static T? TryGet<T>(Func<T> read) where T : struct
+    {
+        try { return read(); }
+        catch { return null; }
+    }
+
+    /// <summary>Newest successful install from Windows Update history (operation 1 = install, result 2/3 = succeeded).</summary>
+    private static (DateTimeOffset? Utc, string? Title) ReadLastInstall(object comSearcher)
+    {
+        try
+        {
+            dynamic searcher = comSearcher;
+            int total = (int)searcher.GetTotalHistoryCount();
+            if (total == 0) return (null, null);
+            dynamic history = searcher.QueryHistory(0, Math.Min(total, 50));
+            for (int i = 0; i < (int)history.Count; i++)
+            {
+                dynamic entry = history.Item(i);
+                int operation = (int)entry.Operation;
+                int result = (int)entry.ResultCode;
+                if (operation == 1 && result is 2 or 3)
+                    return (new DateTimeOffset(DateTime.SpecifyKind((DateTime)entry.Date, DateTimeKind.Utc)), (string)entry.Title);
+            }
+        }
+        catch { /* history unavailable */ }
+        return (null, null);
     }
 
     // ── Event-log path ───────────────────────────────────────────────

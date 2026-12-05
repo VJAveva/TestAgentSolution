@@ -44,6 +44,7 @@ public static class WindowsUpdateEventMapper
                 LastScanUtc = payload.LastScanUtc,
                 WindowsLastSearchUtc = payload.WindowsLastSearchUtc,
                 ScanError = payload.ScanError,
+                Details = payload.Details,
             },
             DetectedUtc = payload.DetectedUtc == default ? receivedUtc : payload.DetectedUtc,
         };

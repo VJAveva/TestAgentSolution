@@ -32,6 +32,18 @@ last-verified: 2026-12-05
   operator". Older rows show "stopped at <phase> (reason not recorded)".
 - Before applying any pending migration to an existing `orchestrator.db`, the host copies it to
   `orchestrator.db.bak-yyyyMMdd-HHmmss-before-<last migration>` (`VACUUM INTO`); if the copy fails, startup stops.
+- The agent's update check (same 5-min cached search, hourly full report) now also sends `Details`
+  (`UpdateCheckDetails`): machine (OS + build, last boot, free C:, agent account, session id, agent version),
+  every reboot reason found (Windows Update, CBS, computer rename, domain join, `UpdateExeVolatile`, ConfigMgr when
+  `CcmExec` is installed), pending file renames as information only (count + first 5 files), update source
+  (`WSUS <url>` or Microsoft Update), last successful install from WU history, and the search HRESULT. Each pending
+  update carries classification (Security / Critical / Other), size and restart behaviour. `RebootRequired` is true
+  when any reason is found. Older agents send no `Details`.
+- Fixed: the agent reporter dropped `ScanStatus` / `ScanError` from every report, so every agent showed
+  "scan not proven". `WindowsUpdatePayload.From` now copies every field.
+- `AgentUpdateState.Derive(status, online)` gives one state per agent with a plain reason, in this order:
+  Offline, Not reported, Reboot required (still shown when the search failed), Scan failed, Updates pending, Up to date.
+  The controller log line `Posture for <agent>` adds `reasons=<codes>`.
 
 ## How to use
 - WPF: Agents workspace, **Maintenance** view and fleet cards.

@@ -12,6 +12,11 @@ public sealed record UpdateItemDto
     public string Result { get; init; } = "";
     /// <summary>e.g. "0x80073712"; empty on success.</summary>
     public string ResultCode { get; init; } = "";
+
+    /// <summary>Security | Critical | Other; empty from older agents.</summary>
+    public string Classification { get; init; } = "";
+    public long? SizeBytes { get; init; }
+    public string RebootBehavior { get; init; } = "";
 }
 
 /// <summary>The full level state of a node's Windows Update posture (never a delta).</summary>
@@ -35,6 +40,8 @@ public sealed record WindowsUpdateStatusDto
     public DateTimeOffset? WindowsLastSearchUtc { get; init; }
 
     public string? ScanError { get; init; }
+
+    public UpdateCheckDetails? Details { get; init; }
 }
 
 /// <summary>Controller-side twin of the agent's NodeMaintenanceEvent proto (the gRPC handler maps proto → this).</summary>
@@ -70,6 +77,7 @@ public sealed record NodeUpdateStatus
     public DateTimeOffset? LastScanUtc { get; init; }
     public DateTimeOffset? WindowsLastSearchUtc { get; init; }
     public string? ScanError { get; init; }
+    public UpdateCheckDetails? Details { get; init; }
     public DateTimeOffset? SuppressedUntilUtc { get; init; }
     public DateTimeOffset? SnoozedUntilUtc { get; init; }
     public bool Acknowledged { get; init; }

@@ -46,6 +46,7 @@ public sealed class NodeUpdateStatusStore : INodeUpdateStatusStore
             LastScanUtc = evt.Status.LastScanUtc ?? existing?.LastScanUtc,
             WindowsLastSearchUtc = evt.Status.WindowsLastSearchUtc ?? existing?.WindowsLastSearchUtc,
             ScanError = evt.Status.ScanError,
+            Details = evt.Status.Details,
             SuppressedUntilUtc = existing?.SuppressedUntilUtc,
             SnoozedUntilUtc = existing?.SnoozedUntilUtc,
             Acknowledged = existing?.Acknowledged ?? false,

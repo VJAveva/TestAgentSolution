@@ -50,6 +50,7 @@ public sealed class NodeUpdateStatusRelay : BackgroundService
         _updateStatus.Apply(posture);
         _logger.Info("WindowsUpdate",
             $"Posture for {evt.AgentName}: pending={posture.Status.PendingCount?.ToString() ?? "-"} rebootRequired={posture.Status.RebootRequired} " +
-            $"scan={posture.Status.ScanStatus}{(string.IsNullOrEmpty(posture.Status.ScanError) ? "" : $" scanError=\"{posture.Status.ScanError}\"")}");
+            $"scan={posture.Status.ScanStatus}{(string.IsNullOrEmpty(posture.Status.ScanError) ? "" : $" scanError=\"{posture.Status.ScanError}\"")}" +
+            (posture.Status.Details is { RebootReasons.Count: > 0 } d ? $" reasons={string.Join(",", d.RebootReasons.Select(r => r.Code))}" : ""));
     }
 }

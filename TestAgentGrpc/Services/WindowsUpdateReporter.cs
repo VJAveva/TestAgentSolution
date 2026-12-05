@@ -116,16 +116,8 @@ public sealed class WindowsUpdateReporter : IDisposable
             .Take(Math.Max(0, _settings.MaxReportedItems))
             .ToList();
 
-        var payload = new WindowsUpdatePayload
-        {
-            Kind = _pendingKind,
-            Source = _pendingSource,
-            RebootRequired = _pendingStatus.RebootRequired,
-            PendingCount = _pendingStatus.PendingCount,
-            Items = items.Count > 0 ? items : _pendingStatus.Items,
-            LastInstallUtc = _pendingStatus.LastInstallUtc,
-            DetectedUtc = DateTimeOffset.UtcNow,
-        };
+        var payload = WindowsUpdatePayload.From(
+            _pendingKind, _pendingSource, _pendingStatus, items.Count > 0 ? items : _pendingStatus.Items, DateTimeOffset.UtcNow);
 
         _pendingItems.Clear();
         _pendingKind = MaintenanceEventKind.Unspecified;

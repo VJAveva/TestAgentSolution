@@ -10,6 +10,8 @@ public static class WindowsUpdateErrors
         ["0x8024402C"] = "cannot reach the update server - its name did not resolve (proxy/DNS)",
         ["0x80240438"] = "no update server configured or reachable",
         ["0x80072EE2"] = "timed out reaching the update server",
+        ["0x80244022"] = "the update server is busy (HTTP 503) - try again later",
+        ["0x8024401C"] = "the update server did not answer in time",
     };
 
     /// <summary>"Scan failed: cannot reach the update server ... (0x8024402C)", or "HRESULT 0x... (see log)" for an unknown code.</summary>

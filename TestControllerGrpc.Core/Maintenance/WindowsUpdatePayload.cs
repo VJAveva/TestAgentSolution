@@ -20,7 +20,27 @@ public sealed record WindowsUpdatePayload
     public DateTimeOffset? LastScanUtc { get; init; }
     public DateTimeOffset? WindowsLastSearchUtc { get; init; }
     public string? ScanError { get; init; }
+    public UpdateCheckDetails? Details { get; init; }
 
     /// <summary>Left at default when the agent omits it; the controller then substitutes its receive time.</summary>
     public DateTimeOffset DetectedUtc { get; init; }
+
+    /// <summary>Every status field goes on the wire; leaving one out made every agent read "scan not proven".</summary>
+    public static WindowsUpdatePayload From(
+        MaintenanceEventKind kind, MaintenanceEventSource source, WindowsUpdateStatusDto status,
+        IReadOnlyList<UpdateItemDto> items, DateTimeOffset detectedUtc) => new()
+    {
+        Kind = kind,
+        Source = source,
+        RebootRequired = status.RebootRequired,
+        PendingCount = status.PendingCount,
+        Items = items,
+        LastInstallUtc = status.LastInstallUtc,
+        ScanStatus = status.ScanStatus,
+        LastScanUtc = status.LastScanUtc,
+        WindowsLastSearchUtc = status.WindowsLastSearchUtc,
+        ScanError = status.ScanError,
+        Details = status.Details,
+        DetectedUtc = detectedUtc,
+    };
 }
