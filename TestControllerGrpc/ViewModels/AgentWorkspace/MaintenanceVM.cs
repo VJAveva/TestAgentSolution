@@ -23,6 +23,22 @@ public partial class MaintenanceVM : ObservableObject, IDisposable
 
     [ObservableProperty] private int _activeCount;
     [ObservableProperty] private bool _isLoadingHistory;
+    [ObservableProperty] private bool _failuresFirst;
+
+    private IReadOnlyList<MaintenanceOperation> _historyRows = [];
+
+    partial void OnFailuresFirstChanged(bool value) => ShowHistory();
+
+    /// <summary>Failed and cancelled operations first when asked; newest first within each group as stored.</summary>
+    internal static IEnumerable<MaintenanceOperation> Order(IEnumerable<MaintenanceOperation> rows, bool failuresFirst) =>
+        failuresFirst ? rows.OrderBy(r => r.State is MaintenanceOperationState.Failed or MaintenanceOperationState.Cancelled ? 0 : 1) : rows;
+
+    private void ShowHistory()
+    {
+        History.Clear();
+        foreach (var op in Order(_historyRows, FailuresFirst))
+            History.Add(new MaintenanceOpVM(op, isActive: false));
+    }
 
     public bool HasActive => ActiveCount > 0;
     partial void OnActiveCountChanged(int value) => OnPropertyChanged(nameof(HasActive));
@@ -102,9 +118,8 @@ public partial class MaintenanceVM : ObservableObject, IDisposable
             var rows = await _store.GetHistoryAsync(null, null, null, CancellationToken.None);
             await _uiDispatcher.InvokeAsync(() =>
             {
-                History.Clear();
-                foreach (var op in rows)
-                    History.Add(new MaintenanceOpVM(op, isActive: false));
+                _historyRows = rows.ToList();
+                ShowHistory();
             });
         }
         catch

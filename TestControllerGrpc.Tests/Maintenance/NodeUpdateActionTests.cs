@@ -72,7 +72,7 @@ public class NodeUpdateActionTests
         var action = Build(Installer()).ActionFor(Node);
 
         Assert.Equal(NodeUpdateActionState.Idle, action.State);
-        Assert.Equal("Check for updates", action.Label);
+        Assert.Equal("Check now", action.Label);
         Assert.True(action.CanAct);
     }
 

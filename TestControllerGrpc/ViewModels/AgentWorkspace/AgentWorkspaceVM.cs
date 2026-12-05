@@ -40,7 +40,8 @@ public partial class AgentWorkspaceVM : ObservableObject, IDisposable
         Monitor = new MonitorVM(dispatcher, lockManager, sessionManager, events, uiDispatcher);
         Registry = new RegistryVM(dispatcher, lockManager, events, uiDispatcher);
         Maintenance = new MaintenanceVM(maintenanceService, maintenanceStore, uiDispatcher);
-        Updates = new FleetUpdatesVM(dispatcher, uiDispatcher, updateStatus, notifications, maintenanceService, updatePolicy, updateInstaller, capabilities, maintenanceOptions);
+        Updates = new FleetUpdatesVM(dispatcher, uiDispatcher, updateStatus, notifications, maintenanceService, updatePolicy, updateInstaller, capabilities, maintenanceOptions,
+            pipelineOf: node => lockManager.GetLock(node) is { } l ? (string.IsNullOrEmpty(l.WatchItemTag) ? l.SessionId : l.WatchItemTag) : null);
 
         Fleet.AttachUpdates(Updates);
         Maintenance.AttachUpdates(Updates);

@@ -71,6 +71,21 @@ public static class AgentUpdateState
         return new(AgentUpdateKind.UpToDate, "No updates pending" + stale);
     }
 
+    /// <summary>Null when a reboot may be offered; otherwise why the Reboot button is disabled.</summary>
+    public static string? RebootBlockedReason(AgentUpdateKind kind, bool online, string? pipeline) =>
+        !online ? "Agent is offline"
+        : kind != AgentUpdateKind.RebootRequired ? "No restart is needed"
+        : !string.IsNullOrEmpty(pipeline) ? $"Busy: pipeline {pipeline} holds this agent"
+        : null;
+
+    /// <summary>"3 (1 security)", or an em dash when the scan cannot be believed.</summary>
+    public static string PendingText(NodeUpdateStatus? s)
+    {
+        if (s is not { ScanStatus: UpdateScanStatus.Ok, PendingCount: { } n }) return "\u2014";
+        var security = s.Items.Count(i => i.Classification is UpdateClassification.Security or UpdateClassification.Critical);
+        return security > 0 ? $"{n} ({security} security)" : n.ToString();
+    }
+
     private static bool IsRebootRequired(NodeUpdateStatus s) =>
         s.State == WindowsUpdateState.RebootRequired || s.Details?.RebootReasons.Count > 0;
 }

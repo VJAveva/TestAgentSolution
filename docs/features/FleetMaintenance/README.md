@@ -3,7 +3,7 @@ feature: FleetMaintenance
 status: Implemented
 owner: Vinodkumar Javvadi
 code: [TestControllerGrpc.Core/Maintenance, TestController.Api/Controllers/MaintenanceController.cs, TestControllerGrpc/Views/AgentWorkspace/MaintenanceView.xaml, TestControllerGrpc/ViewModels/AgentWorkspace/FleetVM.cs, deploy/Invoke-FleetDeployment.ps1]
-tests: [TestControllerGrpc.Tests/Maintenance, TestController.WebApi.Tests/Maintenance, deploy/Invoke-NodeCleanup.Tests.ps1]
+tests: [TestControllerGrpc.Tests/Maintenance, TestControllerGrpc.Tests/Ui/UpdatesPanelLayoutTests.cs, TestController.WebApi.Tests/Maintenance, deploy/Invoke-NodeCleanup.Tests.ps1]
 last-verified: 2026-12-05
 ---
 
@@ -17,7 +17,7 @@ last-verified: 2026-12-05
 - The Windows updates panel refreshes on every agent report (not only on a state change) and every 60 s, so
   "Last report" and staleness stay current. The controller log line `[WindowsUpdate] Posture for <agent>` shows
   `pending`, `rebootRequired`, `scan=<Ok|Stale|Failed|Unknown>` and `scanError`.
-- "Check for updates" runs an online search on the agent (no elevation needed) and gives up after 6 min with
+- "Check now" runs an online search on the agent (no elevation needed) and gives up after 6 min with
   "WSUS search still running after 6 min ..." (the agent kills the search at 7 min). Errors show a plain meaning for
   0x80244007, 0x80244010, 0x8024402C, 0x80240438, 0x80072EE2, else "HRESULT 0x... (see log)"
   (`WindowsUpdateErrors`); the raw message is in the controller log.
@@ -50,6 +50,19 @@ last-verified: 2026-12-05
   24 h is stale (amber). The old rule (2 x poll interval = 10 min) marked healthy agents "Not reporting" between
   hourly reports. `/api/maintenance/updates` adds `updateState`, `updateReason`, `probeUtc`, `isStale`, `details`
   and `history`; `updateState` assumes the agent is online (the client applies Offline).
+- WPF Windows updates panel (Agents > Maintenance):
+  - Six tiles that add up to the agent count: Up to date, Updates pending, Reboot required, Scan failed, Not
+    reported, Offline. Click a tile to filter the table; click it again to show all.
+  - Table: Agent, State (coloured pill), Reason (one plain line), Pending ("3 (1 security)"), Last boot, Last report
+    (amber when stale), In pipeline (the pipeline holding the agent lock), Actions. Last boot and In pipeline hide
+    first in a narrow pane.
+  - Select a row to see every restart reason with its registry key, the pending updates (KB, class, title), last
+    install, update source, the agent's check time, OS, agent version, session and free C:, and any signal that
+    could not be read.
+  - Actions: "Check now" always. "Reboot" only when a restart is needed, the agent is online and no pipeline holds
+    it; otherwise disabled with the reason as tooltip. The lock is checked again on click. "Snooze 4h" only on
+    Reboot required. "Reboot all ready" asks first and lists the agents it will reboot (same rule).
+  - History: "Failures first" puts failed and cancelled operations on top; Result and Failure reason columns.
 
 ## How to use
 - WPF: Agents workspace, **Maintenance** view and fleet cards.
@@ -64,10 +77,15 @@ last-verified: 2026-12-05
 
 ## How to test
 ```powershell
-dotnet test TestControllerGrpc.Tests --filter "FullyQualifiedName~Maintenance"
+dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~Maintenance|FullyQualifiedName~UpdatesPanel"
 ```
 
 ## Known gaps
+- The web client has no Windows updates panel yet, and the standalone IIS web tier returns 503 for
+  `/api/maintenance/*` (the engine runs on the WPF host only).
+- `POST /api/maintenance/updates/reboot-ready` still skips only Draining agents; it does not apply the WPF rule
+  (online and not held by a pipeline). A held agent's reboot is still refused by `MachineRebootOperation`.
+- The WPF rows re-read the pipeline lock on each report and once a minute, so "In pipeline" can lag by up to a minute.
 - The UI update install is a full persisted operation now (`MachineUpdateOperation`: precheck, out of rotation, search, install, reboot if needed, verify, quarantine on failure), gated by `Fleet_InstallUpdates`. [FLEET-UPDATE-SNAPSHOT.md](FLEET-UPDATE-SNAPSHOT.md) section 3 carries a dated status note saying so.
 - Golden-image refresh is **not reachable**: `GoldenImageRefreshOperation` exists but `IGoldenImageRefreshOperation` is deliberately not registered (`FleetMaintenanceExtensions`), and the trigger from [NodeUpdateInstaller_Build_Spec.md](NodeUpdateInstaller_Build_Spec.md) Part 4 (`StartRefreshAsync`, `POST /refresh`, `AllowBaselineReplace` flag) is not built.
 - Install stays refused, and tests pin it: `FleetMaintenanceServiceTests.StartInstallUpdatesAsync_Should_HonourTheParkedFlag_When_Called` (service refuses with "Disabled by policy"), and `UpdateInstallRefusedTests` in `TestController.WebApi.Tests` (no REST action or route mentions install; golden-image refresh, which installs without the policy gate, stays unregistered).

@@ -30,8 +30,9 @@ public partial class MaintenanceView : UserControl
         if (!e.WidthChanged) return;
 
         double width = e.NewSize.Width;
-        DetectedByColumn.Visibility = width >= AllColumnsWidth ? Visibility.Visible : Visibility.Collapsed;
-        LastInstallColumn.Visibility = width >= DropDetectedByWidth ? Visibility.Visible : Visibility.Collapsed;
+        // Reason is the star column; these two give way first. The Reboot tooltip still names the pipeline.
+        LastBootColumn.Visibility = width >= AllColumnsWidth ? Visibility.Visible : Visibility.Collapsed;
+        PipelineColumn.Visibility = width >= DropDetectedByWidth ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnUpdatesExpanderToggled(object sender, RoutedEventArgs e) => UpdateSectionRows();

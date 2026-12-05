@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using TestControllerGrpc.Authorization;
 using TestControllerGrpc.Core.Maintenance;
 using TestControllerGrpc.Services;
+using TestControllerGrpc.Views.Dialogs;
 
 namespace TestControllerGrpc.ViewModels.AgentWorkspace;
 
@@ -21,6 +22,7 @@ public partial class FleetUpdatesVM : ObservableObject, IDisposable
     private readonly INodeUpdateInstaller? _installer;
     private readonly CapabilityChecker? _capabilities;
     private readonly MaintenanceOptions _maintenanceOptions;
+    private readonly Func<string, string?> _pipelineOf;
 
     /// <summary>
     /// Keyed by agent, and deliberately NOT on the row: RebuildRows throws every row away on each status
@@ -61,6 +63,25 @@ public partial class FleetUpdatesVM : ObservableObject, IDisposable
 
     partial void OnRowFilterChanged(UpdateRowFilter value) => ApplyRowFilter();
 
+    /// <summary>One tile per state; they add up to the agent count. Clicking a tile filters the table.</summary>
+    public ObservableCollection<UpdateTileVM> Tiles { get; } = new();
+
+    [ObservableProperty] private AgentUpdateKind? _kindFilter;
+
+    partial void OnKindFilterChanged(AgentUpdateKind? value)
+    {
+        RebuildTiles();
+        ApplyRowFilter();
+    }
+
+    [RelayCommand]
+    private void SelectTile(AgentUpdateKind kind) => KindFilter = KindFilter == kind ? null : kind;
+
+    /// <summary>Asks the operator to confirm; replaced in tests.</summary>
+    internal Func<string, bool> Confirm { get; set; } = message =>
+        ThemedMessageBox.Show(message, "Reboot agents", System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Warning) == System.Windows.MessageBoxResult.Yes;
+
     public string FilterSummary => FilteredRows.Count == Rows.Count
         ? $"{Rows.Count} agent(s)"
         : $"{FilteredRows.Count} of {Rows.Count} agent(s)";
@@ -78,11 +99,10 @@ public partial class FleetUpdatesVM : ObservableObject, IDisposable
     public bool HasBanners => Banners.Count > 0;
     public bool HasNotifications => Notifications.Count > 0;
     public bool HasUnread => UnreadCount > 0;
-    public bool CanRebootAllReady => RebootRequiredCount > 0 && _maintenance is not null;
+    public bool CanRebootAllReady => _maintenance is not null && Rows.Any(r => r.CanReboot);
 
     partial void OnUnreadCountChanged(int value) => OnPropertyChanged(nameof(HasUnread));
     partial void OnRebootRequiredCountChanged(int value) => OnPropertyChanged(nameof(CanRebootAllReady));
-
     /// <summary>Raised when a banner's Review action is used, so the shell can switch to the Maintenance tab.</summary>
     public event Action? ReviewRequested;
 
@@ -99,8 +119,10 @@ public partial class FleetUpdatesVM : ObservableObject, IDisposable
         INodeUpdateInstaller? installer = null,
         CapabilityChecker? capabilities = null,
         MaintenanceOptions? maintenanceOptions = null,
-        bool startAgeTimer = true)
+        bool startAgeTimer = true,
+        Func<string, string?>? pipelineOf = null)
     {
+        _pipelineOf = pipelineOf ?? (_ => null);
         _dispatcher = dispatcher;
         _uiDispatcher = uiDispatcher;
         _store = store;
@@ -181,7 +203,7 @@ public partial class FleetUpdatesVM : ObservableObject, IDisposable
             statuses.TryGetValue(node, out var status);
             registered.Add(node);
             var online = _dispatcher.GetAgentHealth(node)?.IsHealthy ?? true;
-            built.Add(new NodeUpdateRowVM(node, status, online, ActionFor(node)));
+            built.Add(new NodeUpdateRowVM(node, status, online, ActionFor(node), _pipelineOf(node)));
         }
 
         // A node that reported but is no longer registered still matters to the operator. Membership is a set
@@ -203,8 +225,23 @@ public partial class FleetUpdatesVM : ObservableObject, IDisposable
         FailedCount = _notifications?.Notifications.Count(n => n.Kind == MaintenanceEventKind.UpdateFailed) ?? 0;
         ScanUnknownCount = Rows.Count(r => r.ScanStatus is UpdateScanStatus.Failed or UpdateScanStatus.Unknown);
 
+        RebuildTiles();
+        OnPropertyChanged(nameof(CanRebootAllReady));
         ApplyRowFilter();
         RowsChanged?.Invoke();
+    }
+
+    private static readonly AgentUpdateKind[] TileOrder =
+    [
+        AgentUpdateKind.UpToDate, AgentUpdateKind.UpdatesPending, AgentUpdateKind.RebootRequired,
+        AgentUpdateKind.ScanFailed, AgentUpdateKind.NotReported, AgentUpdateKind.Offline,
+    ];
+
+    private void RebuildTiles()
+    {
+        Tiles.Clear();
+        foreach (var kind in TileOrder)
+            Tiles.Add(new UpdateTileVM(kind, UpdateDisplay.KindText(kind), Rows.Count(r => r.UpdateKind == kind), KindFilter == kind));
     }
 
     private void ApplyRowFilter()
@@ -215,7 +252,7 @@ public partial class FleetUpdatesVM : ObservableObject, IDisposable
         OnPropertyChanged(nameof(FilterSummary));
     }
 
-    private bool Matches(NodeUpdateRowVM row) => RowFilter switch
+    private bool Matches(NodeUpdateRowVM row) => (KindFilter is null || row.UpdateKind == KindFilter) && RowFilter switch
     {
         UpdateRowFilter.NeedsAttention => row.HasBadge || row.IsStale,
         UpdateRowFilter.RebootRequired => row.State == WindowsUpdateState.RebootRequired,
@@ -321,16 +358,23 @@ public partial class FleetUpdatesVM : ObservableObject, IDisposable
     [RelayCommand]
     private void Snooze(string? nodeId)
     {
-        if (!string.IsNullOrWhiteSpace(nodeId))
-            _notifications?.Snooze(nodeId, TimeSpan.FromHours(4));
+        if (string.IsNullOrWhiteSpace(nodeId) || Rows.FirstOrDefault(r => Same(r, nodeId)) is not { CanSnooze: true }) return;
+        _notifications?.Snooze(nodeId, TimeSpan.FromHours(4));
     }
 
     [RelayCommand]
     private async Task RebootNodeAsync(string? nodeId)
     {
         if (_maintenance is null || string.IsNullOrWhiteSpace(nodeId)) return;
+        if (Rows.FirstOrDefault(r => Same(r, nodeId)) is not { CanReboot: true } || IsHeld(nodeId)) return;
         await StartRebootAsync(nodeId);
     }
+
+    // Rows refresh on reports and once a minute; a pipeline may have taken the agent since.
+    private bool IsHeld(string nodeId) => !string.IsNullOrEmpty(_pipelineOf(nodeId));
+
+    private static bool Same(NodeUpdateRowVM row, string nodeId) =>
+        string.Equals(row.AgentName, nodeId, StringComparison.OrdinalIgnoreCase);
 
     internal NodeUpdateActionVM ActionFor(string agentName)
     {
@@ -481,14 +525,19 @@ public partial class FleetUpdatesVM : ObservableObject, IDisposable
         });
     }
 
-    /// <summary>Patch Tuesday button: queues a reboot for every RebootRequired node that is not already draining (R19).</summary>
+    /// <summary>Reboots only agents that need a restart, are online and hold no pipeline lock, after a confirm listing them.</summary>
     [RelayCommand]
     private async Task RebootAllReadyAsync()
     {
         if (_maintenance is null) return;
 
-        foreach (var row in Rows.Where(r => r.State == WindowsUpdateState.RebootRequired && !r.IsDraining).ToList())
-            await StartRebootAsync(row.AgentName);
+        var ready = Rows.Where(r => r.CanReboot && !IsHeld(r.AgentName)).Select(r => r.AgentName).ToList();
+        if (ready.Count == 0) return;
+        if (!Confirm($"Reboot {ready.Count} agent(s) that need a restart and are idle?\n\n{string.Join(Environment.NewLine, ready)}"))
+            return;
+
+        foreach (var node in ready)
+            await StartRebootAsync(node);
     }
 
     // Concurrency is capped inside FleetMaintenanceService; anything over the cap queues rather than failing.
@@ -532,6 +581,12 @@ public enum UpdateBannerKind
 {
     RebootRequired,
     UpdatesPending,
+}
+
+/// <summary>One summary tile: a state, its agent count, and whether it is the active filter.</summary>
+public sealed record UpdateTileVM(AgentUpdateKind Kind, string Label, int Count, bool IsSelected)
+{
+    public string AutomationName => $"{Label}: {Count} agent(s){(IsSelected ? ", filter on" : "")}";
 }
 
 /// <summary>One severity banner in the fleet banner stack (R15).</summary>
@@ -614,7 +669,7 @@ public sealed partial class NodeUpdateActionVM : ObservableObject
         NodeUpdateActionState.Done => "Up to date",
         NodeUpdateActionState.Error => "Failed \u2014 retry",
         NodeUpdateActionState.Unsupported => "Not supported",
-        _ => "Check for updates",
+        _ => "Check now",
     };
 
     /// <summary>Unsupported is terminal: the node cannot install, so offering a retry would be a lie.</summary>
@@ -635,9 +690,12 @@ public sealed partial class NodeUpdateActionVM : ObservableObject
 
 /// <summary>One row of the Maintenance-tab updates grid, and the backing data for a card's shield badge (R17/R19/R23).</summary>
 public sealed class NodeUpdateRowVM
-{    public NodeUpdateRowVM(string agentName, NodeUpdateStatus? status, bool online = true, NodeUpdateActionVM? action = null)
+{
+    public NodeUpdateRowVM(string agentName, NodeUpdateStatus? status, bool online = true, NodeUpdateActionVM? action = null,
+        string? pipeline = null)
     {
         AgentName = agentName;
+        Pipeline = string.IsNullOrEmpty(pipeline) ? null : pipeline;
         Action = action ?? new NodeUpdateActionVM();
         HasReported = status is not null;
         IsOnline = online;
@@ -653,10 +711,24 @@ public sealed class NodeUpdateRowVM
         Items = status?.Items ?? [];
         IsDraining = status?.State == WindowsUpdateState.RebootRequired;
 
-        // A count is only meaningful when the scan succeeded; otherwise show nothing rather than a zero.
-        PendingText = ScanStatus == UpdateScanStatus.Ok && PendingCount is { } pc
-            ? pc.ToString()
-            : "\u2014";
+        PendingText = AgentUpdateState.PendingText(status);
+        KindText = UpdateDisplay.KindText(UpdateKind);
+        RebootBlockedReason = AgentUpdateState.RebootBlockedReason(UpdateKind, online, Pipeline);
+        var machine = Details?.Machine;
+        LastBoot = machine?.LastBootUtc is { } boot ? boot.LocalDateTime.ToString("MMM d HH:mm") : "\u2014";
+        RebootReasonLines = Details?.RebootReasons.Select(r => $"{r.Label}  ({r.Source})").ToList() ?? [];
+        PendingItems = Items.Where(i => !string.Equals(i.Result, "Installed", StringComparison.OrdinalIgnoreCase)).ToList();
+        LastInstallText = Details?.LastInstalledUtc is { } lastUtc
+            ? $"{lastUtc.LocalDateTime:yyyy-MM-dd HH:mm} {Details.LastInstalledKb} {Details.LastInstalledTitle}".TrimEnd()
+            : "unknown";
+        UpdateSourceText = string.IsNullOrWhiteSpace(Details?.UpdateSource) ? "unknown" : Details!.UpdateSource!;
+        ProbeTimeText = status is null ? "never" : AgentUpdateState.ReportTime(status).LocalDateTime.ToString("yyyy-MM-dd HH:mm:ss");
+        MachineText = machine is null ? "No machine facts (older agent)"
+            : $"{machine.OsCaption} {machine.OsBuild} \u00b7 agent {machine.AgentVersion} \u00b7 "
+              + (machine.Interactive ? $"interactive session {machine.SessionId}" : "service session 0")
+              + (string.IsNullOrEmpty(machine.AgentAccount) ? "" : $" as {machine.AgentAccount}")
+              + (machine.FreeDiskCBytes is { } free ? $" \u00b7 C: {free / 1_073_741_824.0:0.0} GB free" : "");
+        CheckErrors = Details?.CheckErrors ?? [];
 
         WindowsLastSearch = status?.WindowsLastSearchUtc is { } ws
             ? UpdateDisplay.Relative(ws)
@@ -689,6 +761,26 @@ public sealed class NodeUpdateRowVM
     }
 
     public string AgentName { get; }
+
+    /// <summary>The pipeline holding this agent's lock, or null when idle.</summary>
+    public string? Pipeline { get; }
+    public string PipelineText => Pipeline ?? "\u2014";
+    public string KindText { get; }
+    public string LastBoot { get; }
+
+    /// <summary>Null when Reboot may be offered; shown as the disabled button's tooltip otherwise.</summary>
+    public string? RebootBlockedReason { get; }
+    public bool CanReboot => RebootBlockedReason is null;
+    public string RebootToolTip => RebootBlockedReason ?? "Restart this agent now";
+    public bool CanSnooze => UpdateKind == AgentUpdateKind.RebootRequired;
+
+    public IReadOnlyList<string> RebootReasonLines { get; }
+    public IReadOnlyList<UpdateItemDto> PendingItems { get; }
+    public string LastInstallText { get; }
+    public string UpdateSourceText { get; }
+    public string ProbeTimeText { get; }
+    public string MachineText { get; }
+    public IReadOnlyList<string> CheckErrors { get; }
 
     /// <summary>Shared with the parent VM, so it outlives this row.</summary>
     public NodeUpdateActionVM Action { get; }
@@ -738,6 +830,16 @@ public sealed class NodeUpdateRowVM
 }
 internal static class UpdateDisplay
 {
+    public static string KindText(AgentUpdateKind kind) => kind switch
+    {
+        AgentUpdateKind.UpToDate => "Up to date",
+        AgentUpdateKind.UpdatesPending => "Updates pending",
+        AgentUpdateKind.RebootRequired => "Reboot required",
+        AgentUpdateKind.ScanFailed => "Scan failed",
+        AgentUpdateKind.NotReported => "Not reported",
+        _ => "Offline",
+    };
+
     public static string StateText(WindowsUpdateState state, bool hasReported) => state switch
     {
         WindowsUpdateState.UpToDate => "Up to date",

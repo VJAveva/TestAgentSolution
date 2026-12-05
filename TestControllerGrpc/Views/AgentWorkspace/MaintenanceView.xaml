@@ -74,6 +74,40 @@
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
         </Style>
 
+        <!-- Colours one AgentUpdateKind (held in Tag) for both the tiles and the State pill. -->
+        <Style x:Key="UpdateKindColours" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource StatusIdleBg}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusIdleFg}"/>
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusIdleFg}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="UpToDate">
+                    <Setter Property="Background" Value="{DynamicResource StatusSuccessBg}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource StatusSuccessFg}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusSuccessFg}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="UpdatesPending">
+                    <Setter Property="Background" Value="{DynamicResource StatusRunningBg}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource StatusRunningFg}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusRunningFg}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="RebootRequired">
+                    <Setter Property="Background" Value="{DynamicResource StatusRebootBg}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource StatusRebootFg}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusRebootFg}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="ScanFailed">
+                    <Setter Property="Background" Value="{DynamicResource StatusFailedBg}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource StatusFailedFg}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusFailedFg}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="NotReported">
+                    <Setter Property="Background" Value="{DynamicResource StatusWarningBg}"/>
+                    <Setter Property="BorderBrush" Value="{DynamicResource StatusWarningFg}"/>
+                    <Setter Property="TextElement.Foreground" Value="{DynamicResource StatusWarningFg}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="SectionTitle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{StaticResource FontSize9}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
@@ -239,49 +273,42 @@
                          This was a DockPanel, which gives docked children their width FIRST and leaves the
                          cards the remainder - in a narrow pane that collapsed them into a single column. -->
                     <WrapPanel Grid.Row="0">
-                        <!-- ItemWidth keeps every card the same width so wrapped rows line up as columns. -->
-                        <WrapPanel ItemWidth="112" VerticalAlignment="Top">
-                            <Border Style="{StaticResource UpdateKpiCard}"
-                                    Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource Bdr}">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Updates.ReportingCount}" Style="{StaticResource UpdateKpiValue}"
-                                               Foreground="{DynamicResource TextP}"/>
-                                    <TextBlock Text="agents reporting" Style="{StaticResource UpdateKpiLabel}"/>
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource UpdateKpiCard}"
-                                    Background="{DynamicResource StatusRebootBg}" BorderBrush="{DynamicResource StatusRebootFg}">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Updates.RebootRequiredCount}" Style="{StaticResource UpdateKpiValue}"
-                                               Foreground="{DynamicResource StatusRebootFg}"/>
-                                    <TextBlock Text="reboot required" Style="{StaticResource UpdateKpiLabel}"/>
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource UpdateKpiCard}"
-                                    Background="{DynamicResource StatusRunningBg}" BorderBrush="{DynamicResource StatusRunningFg}">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Updates.PendingCount}" Style="{StaticResource UpdateKpiValue}"
-                                               Foreground="{DynamicResource Accent}"/>
-                                    <TextBlock Text="updates pending" Style="{StaticResource UpdateKpiLabel}"/>
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource UpdateKpiCard}"
-                                    Background="{DynamicResource StatusWarningBg}" BorderBrush="{DynamicResource StatusWarningFg}">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Updates.ScanUnknownCount}" Style="{StaticResource UpdateKpiValue}"
-                                               Foreground="{DynamicResource StatusWarningFg}"/>
-                                    <TextBlock Text="scan not proven" Style="{StaticResource UpdateKpiLabel}"/>
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource UpdateKpiCard}"
-                                    Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource Bdr}">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Updates.FailedCount}" Style="{StaticResource UpdateKpiValue}"
-                                               Foreground="{DynamicResource AccRed}"/>
-                                    <TextBlock Text="install failed" Style="{StaticResource UpdateKpiLabel}"/>
-                                </StackPanel>
-                            </Border>
-                        </WrapPanel>
+                        <!-- Six tiles that add up to the agent count; click one to filter, click again to clear. -->
+                        <ItemsControl ItemsSource="{Binding Updates.Tiles}" VerticalAlignment="Top" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemWidth="112"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Command="{Binding DataContext.Updates.SelectTileCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding Kind}" Cursor="Hand"
+                                            AutomationProperties.Name="{Binding AutomationName}"
+                                            ToolTip="Show only these agents; click again to show all">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="Card" Style="{StaticResource UpdateKindColours}" Tag="{Binding Kind}"
+                                                        Margin="0,0,6,6" Padding="8,5" CornerRadius="4" BorderThickness="1">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Count}" Style="{StaticResource UpdateKpiValue}"/>
+                                                        <TextBlock Text="{Binding Label}" Style="{StaticResource UpdateKpiLabel}"/>
+                                                    </StackPanel>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                        <Setter TargetName="Card" Property="BorderThickness" Value="3"/>
+                                                    </DataTrigger>
+                                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                                        <Setter TargetName="Card" Property="BorderThickness" Value="2"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
 
                         <!-- At 50+ nodes the grid is unreadable unbounded: filter first. Filter and action
                              travel together so they wrap onto their own line as a unit. Top-aligned with a
@@ -302,7 +329,7 @@
                                     Cursor="Hand" VerticalAlignment="Center"
                                     Command="{Binding Updates.RebootAllReadyCommand}"
                                     IsEnabled="{Binding Updates.CanRebootAllReady}"
-                                    ToolTip="Queues a reboot for every node reporting Reboot required that is not draining."
+                                    ToolTip="Reboots every agent that needs a restart, is online and is not held by a pipeline; asks first and lists them."
                                     Background="{DynamicResource StatusRebootBg}" Foreground="{DynamicResource StatusRebootFg}"
                                     BorderBrush="{DynamicResource StatusRebootFg}" BorderThickness="1"/>
                         </StackPanel>
@@ -314,13 +341,72 @@
                               HeadersVisibility="Column"
                               Background="Transparent" BorderThickness="0" FontSize="{StaticResource FontSize9}"
                               FrozenColumnCount="1"
+                              RowDetailsVisibilityMode="VisibleWhenSelected"
+                              AutomationProperties.Name="Windows updates per agent"
                               ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                        <!-- Select a row (click or arrow keys) to see everything the agent sent. -->
+                        <DataGrid.RowDetailsTemplate>
+                            <DataTemplate>
+                                <Border Style="{DynamicResource CardBorderStyle}" Margin="24,2,8,8" Padding="8,6">
+                                    <StackPanel TextElement.Foreground="{DynamicResource TextP}">
+                                        <TextBlock Text="Restart reasons" FontWeight="SemiBold" Foreground="{DynamicResource TextS}"/>
+                                        <ItemsControl ItemsSource="{Binding RebootReasonLines}" Margin="0,0,0,6" Focusable="False"/>
+                                        <TextBlock Text="none" Margin="0,0,0,6" Foreground="{DynamicResource TextS}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding RebootReasonLines.Count}" Value="0">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Text="Pending updates" FontWeight="SemiBold" Foreground="{DynamicResource TextS}"/>
+                                        <ItemsControl ItemsSource="{Binding PendingItems}" Margin="0,0,0,6" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock>
+                                                        <Run Text="{Binding KbId, Mode=OneWay}" FontWeight="SemiBold"/>
+                                                        <Run Text="{Binding Classification, Mode=OneWay}" Foreground="{DynamicResource TextS}"/>
+                                                        <Run Text="{Binding Title, Mode=OneWay}"/>
+                                                    </TextBlock>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock><Run Text="Last install: " Foreground="{DynamicResource TextS}"/><Run Text="{Binding LastInstallText, Mode=OneWay}"/></TextBlock>
+                                        <TextBlock><Run Text="Update source: " Foreground="{DynamicResource TextS}"/><Run Text="{Binding UpdateSourceText, Mode=OneWay}"/></TextBlock>
+                                        <TextBlock><Run Text="Checked on the agent: " Foreground="{DynamicResource TextS}"/><Run Text="{Binding ProbeTimeText, Mode=OneWay}"/></TextBlock>
+                                        <TextBlock><Run Text="Machine: " Foreground="{DynamicResource TextS}"/><Run Text="{Binding MachineText, Mode=OneWay}"/></TextBlock>
+                                        <ItemsControl ItemsSource="{Binding CheckErrors}" Foreground="{DynamicResource StatusWarningFg}" Focusable="False"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </DataGrid.RowDetailsTemplate>
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Agent" Binding="{Binding AgentName}" Width="130" MinWidth="120"/>
-                            <DataGridTextColumn Header="Update state" Binding="{Binding StateText}" Width="110" MinWidth="110"/>
-                            <DataGridTextColumn x:Name="LastInstallColumn" Header="Last install" Binding="{Binding LastInstall}" Width="120" MinWidth="110"/>
-                                <DataGridTextColumn Header="Pending" Binding="{Binding PendingText}" Width="60" MinWidth="70"/>
-                            <DataGridTextColumn x:Name="DetectedByColumn" Header="Detected by" Binding="{Binding DetectedBy}" Width="100" MinWidth="130"/>
+                            <DataGridTextColumn Header="Agent" Binding="{Binding AgentName}" Width="120" MinWidth="110"/>
+                            <DataGridTemplateColumn Header="State" Width="Auto" MinWidth="110" SortMemberPath="KindText">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource UpdateKindColours}" Tag="{Binding UpdateKind}"
+                                                CornerRadius="8" BorderThickness="1" Padding="8,1" HorizontalAlignment="Left"
+                                                AutomationProperties.Name="{Binding KindText}">
+                                            <TextBlock Text="{Binding KindText}" FontWeight="SemiBold"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Reason" Binding="{Binding UpdateReason}" Width="*" MinWidth="220">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                        <Setter Property="ToolTip" Value="{Binding UpdateReason}"/>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="Pending" Binding="{Binding PendingText}" Width="Auto" MinWidth="70"/>
+                            <DataGridTextColumn x:Name="LastBootColumn" Header="Last boot" Binding="{Binding LastBoot}" Width="Auto" MinWidth="90"/>
                             <DataGridTextColumn Header="Last report" Binding="{Binding LastReport}" Width="90" MinWidth="100">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
@@ -332,28 +418,34 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="Dispatch" Binding="{Binding DispatchText}" Width="80" MinWidth="90"/>
+                            <DataGridTextColumn x:Name="PipelineColumn" Header="In pipeline" Binding="{Binding PipelineText}" Width="Auto" MinWidth="90"/>
                             <!-- Auto, never *: a star column absorbs the deficit and collapses, which is what made these buttons unreachable. -->
                             <DataGridTemplateColumn Header="Actions" Width="Auto" MinWidth="160">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal">
-                                            <!-- Patches the LIVE node only; a later revert discards the updates. -->
+                                            <!-- Search only; the controller never installs updates. -->
                                             <Button Content="{Binding Action.Label}" Padding="6,2" FontSize="{StaticResource FontSize9}" Margin="0,0,4,0"
-                                                    Cursor="Hand" MinWidth="104"
+                                                    Cursor="Hand" MinWidth="90"
                                                     IsEnabled="{Binding Action.CanAct}"
                                                     ToolTip="{Binding Action.Detail}"
+                                                    AutomationProperties.Name="{Binding AgentName, StringFormat='Check {0} for updates'}"
                                                     Command="{Binding DataContext.Updates.UpdateActionCommand,
                                                               RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding AgentName}"/>
-                                            <Button Content="Reboot now" Padding="6,2" FontSize="{StaticResource FontSize9}" Margin="0,0,4,0"
-                                                    Cursor="Hand" IsEnabled="{Binding IsRebootRequired}"
-                                                    ToolTip="{Binding Provenance}"
+                                            <!-- Disabled buttons show no tooltip unless asked to; the reason is the point. -->
+                                            <Button Content="Reboot" Padding="6,2" FontSize="{StaticResource FontSize9}" Margin="0,0,4,0"
+                                                    Cursor="Hand" IsEnabled="{Binding CanReboot}"
+                                                    ToolTip="{Binding RebootToolTip}" ToolTipService.ShowOnDisabled="True"
+                                                    AutomationProperties.Name="{Binding AgentName, StringFormat='Reboot {0}'}"
+                                                    AutomationProperties.HelpText="{Binding RebootToolTip}"
                                                     Command="{Binding DataContext.Updates.RebootNodeCommand,
                                                               RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding AgentName}"/>
                                             <Button Content="Snooze 4h" Padding="6,2" FontSize="{StaticResource FontSize9}"
-                                                    Cursor="Hand" IsEnabled="{Binding HasBadge}"
+                                                    Cursor="Hand" Visibility="{Binding CanSnooze, Converter={StaticResource BoolVis}}"
+                                                    ToolTip="Hide this agent's restart alert for 4 hours"
+                                                    AutomationProperties.Name="{Binding AgentName, StringFormat='Snooze {0} for 4 hours'}"
                                                     Command="{Binding DataContext.Updates.SnoozeCommand,
                                                               RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding AgentName}"/>
@@ -382,8 +474,13 @@
             <!-- 3. R11: completed-operation history -->
             <DockPanel Grid.Row="3" Margin="0,4,0,0">
                 <!-- Labelled: without it the second grid's header reads as another header row of the one above. -->
-                <TextBlock DockPanel.Dock="Top" Text="HISTORY" FontSize="{StaticResource FontSize9}"
-                           FontWeight="SemiBold" Foreground="{DynamicResource TextS}" Margin="0,0,0,4"/>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                    <CheckBox DockPanel.Dock="Right" Content="Failures first" FontSize="{StaticResource FontSize9}"
+                              Foreground="{DynamicResource TextS}" IsChecked="{Binding FailuresFirst}"
+                              AutomationProperties.Name="Show failed operations first"/>
+                    <TextBlock Text="HISTORY" FontSize="{StaticResource FontSize9}"
+                               FontWeight="SemiBold" Foreground="{DynamicResource TextS}"/>
+                </DockPanel>
                 <DataGrid ItemsSource="{Binding History}" AutoGenerateColumns="False"
                           IsReadOnly="True" CanUserAddRows="False"
                           HeadersVisibility="Column" Background="Transparent" BorderThickness="0"
