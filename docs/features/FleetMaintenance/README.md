@@ -2,7 +2,7 @@
 feature: FleetMaintenance
 status: Implemented
 owner: Vinodkumar Javvadi
-code: [TestControllerGrpc.Core/Maintenance, TestController.Api/Controllers/MaintenanceController.cs, TestControllerGrpc/Views/AgentWorkspace/MaintenanceView.xaml, TestControllerGrpc/ViewModels/AgentWorkspace/FleetVM.cs, deploy/Invoke-FleetDeployment.ps1]
+code: [TestControllerGrpc.Core/Maintenance, TestController.Api/Controllers/MaintenanceController.cs, TestController.WebApi/Services/MaintenanceForwardingMiddleware.cs, TestControllerGrpc/Views/AgentWorkspace/MaintenanceView.xaml, TestControllerGrpc/ViewModels/AgentWorkspace/FleetVM.cs, deploy/Invoke-FleetDeployment.ps1]
 tests: [TestControllerGrpc.Tests/Maintenance, TestControllerGrpc.Tests/Ui/UpdatesPanelLayoutTests.cs, TestController.WebApi.Tests/Maintenance, deploy/Invoke-NodeCleanup.Tests.ps1]
 last-verified: 2026-12-05
 ---
@@ -67,6 +67,13 @@ last-verified: 2026-12-05
 ## How to use
 - WPF: Agents workspace, **Maintenance** view and fleet cards.
 - REST: `/api/maintenance/*`.
+  - `POST /api/maintenance/reboot` and `POST /api/maintenance/updates/reboot-ready` apply the WPF rule, read at
+    the moment of the call: restart needed, agent online, no pipeline holding it. A refused single reboot returns
+    409 `{ error: "reboot-not-allowed", nodeId, reason }`; `ForceIfBusy` overrides only the pipeline hold.
+    `reboot-ready` returns `{ queued: [node], skipped: [{ nodeId, reason }] }`.
+  - The IIS web tier (`ControllerProxyUrl` set) forwards every `/api/maintenance/*` call to the controller
+    (`MaintenanceForwardingMiddleware`) with the caller's token. Controller down: 502
+    `{ error: "controller-unreachable", detail: "Fleet maintenance runs on the controller, which is not reachable. ..." }`.
 - Agent binaries are rolled out with `deploy/Invoke-FleetDeployment.ps1`; see the `patch-agent-fleet` and `vm-revert-snapshot` skills.
 
 ## Config / files
@@ -81,10 +88,7 @@ dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~Mai
 ```
 
 ## Known gaps
-- The web client has no Windows updates panel yet, and the standalone IIS web tier returns 503 for
-  `/api/maintenance/*` (the engine runs on the WPF host only).
-- `POST /api/maintenance/updates/reboot-ready` still skips only Draining agents; it does not apply the WPF rule
-  (online and not held by a pipeline). A held agent's reboot is still refused by `MachineRebootOperation`.
+- Web panel: not built yet (planned when other teams use the web client).
 - The WPF rows re-read the pipeline lock on each report and once a minute, so "In pipeline" can lag by up to a minute.
 - The UI update install is a full persisted operation now (`MachineUpdateOperation`: precheck, out of rotation, search, install, reboot if needed, verify, quarantine on failure), gated by `Fleet_InstallUpdates`. [FLEET-UPDATE-SNAPSHOT.md](FLEET-UPDATE-SNAPSHOT.md) section 3 carries a dated status note saying so.
 - Golden-image refresh is **not reachable**: `GoldenImageRefreshOperation` exists but `IGoldenImageRefreshOperation` is deliberately not registered (`FleetMaintenanceExtensions`), and the trigger from [NodeUpdateInstaller_Build_Spec.md](NodeUpdateInstaller_Build_Spec.md) Part 4 (`StartRefreshAsync`, `POST /refresh`, `AllowBaselineReplace` flag) is not built.

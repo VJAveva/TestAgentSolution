@@ -413,6 +413,7 @@ if (app.Services.GetRequiredService<ControllerProxyService>().IsConfigured)
 {
     app.UseMiddleware<ControllerExecutionForwardingMiddleware>();
     app.UseMiddleware<PipelineBuilderForwardingMiddleware>();
+    app.UseMiddleware<MaintenanceForwardingMiddleware>();
 }
 
 // Code Churn reads run on the controller when this host has no usable ADO credential (Ado:ForwardImpactToController).

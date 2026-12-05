@@ -30,6 +30,13 @@ public sealed class ControllerProxyService : IDisposable
         _http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
     }
 
+    internal ControllerProxyService(string baseUrl, HttpMessageHandler handler, ILogger<ControllerProxyService> logger)
+    {
+        _logger = logger;
+        _baseUrl = baseUrl;
+        _http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(5) };
+    }
+
     /// <summary>Whether a WPF controller proxy URL is configured.</summary>
     public bool IsConfigured => !string.IsNullOrEmpty(_baseUrl);
 

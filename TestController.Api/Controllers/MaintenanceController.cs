@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using TestController.Api.Security;
 using TestController.Api.Services;
 using TestControllerGrpc.Core.Maintenance;
+using TestControllerGrpc.Services;
 
 namespace TestController.Api.Controllers;
 
@@ -21,7 +22,8 @@ public class MaintenanceController : ControllerBase
     private readonly INodeUpdateStatusStore? _updates;
     private readonly IFleetNotificationService? _notifications;
     private readonly IUpdatePolicyStore? _policy;
-    private readonly IMaintenanceStateStore? _stateStore;
+    private readonly IAgentGrpcDispatcher? _agents;
+    private readonly AgentLockManager? _locks;
 
     public MaintenanceController(
         IFleetMaintenanceService? service = null,
@@ -29,14 +31,25 @@ public class MaintenanceController : ControllerBase
         INodeUpdateStatusStore? updates = null,
         IFleetNotificationService? notifications = null,
         IUpdatePolicyStore? policy = null,
-        IMaintenanceStateStore? stateStore = null)
+        IAgentGrpcDispatcher? agents = null,
+        AgentLockManager? locks = null)
     {
         _service = service;
         _store = store;
         _updates = updates;
         _notifications = notifications;
         _policy = policy;
-        _stateStore = stateStore;
+        _agents = agents;
+        _locks = locks;
+    }
+
+    /// <summary>The WPF rule: restart needed, agent online, no pipeline holding it. Read at call time.</summary>
+    private string? RebootBlockedReason(string nodeId, bool ignorePipeline = false)
+    {
+        var online = _agents?.GetAgentHealth(nodeId)?.IsHealthy ?? true;
+        var kind = AgentUpdateState.Derive(_updates?.Get(nodeId), online).Kind;
+        var pipeline = ignorePipeline || _locks is null ? null : AgentUpdateState.PipelineOf(_locks, nodeId);
+        return AgentUpdateState.RebootBlockedReason(kind, online, pipeline);
     }
 
     public sealed record RevertApiRequest(
@@ -93,6 +106,10 @@ public class MaintenanceController : ControllerBase
     public async Task<IActionResult> Reboot([FromBody] RebootApiRequest req, CancellationToken ct)
     {
         if (_service is null) return MaintenanceUnavailable();
+
+        // ForceIfBusy keeps its meaning: it overrides only the pipeline hold, never offline or no-restart-needed.
+        if (RebootBlockedReason(req.NodeId, ignorePipeline: req.ForceIfBusy == true) is { } blocked)
+            return Conflict(new { error = "reboot-not-allowed", nodeId = req.NodeId, reason = blocked });
 
         var request = new RebootRequest
         {
@@ -195,20 +212,21 @@ public class MaintenanceController : ControllerBase
         return Ok(new { nodeId, acknowledged = open.Count });
     }
 
-    /// <summary>Queues a reboot for every node holding a pending reboot that is not still draining a run (R19).</summary>
+    /// <summary>Reboots every agent that needs a restart, is online and is free; the rest come back with a reason.</summary>
     [HttpPost("updates/reboot-ready")]
     public async Task<IActionResult> RebootReady(CancellationToken ct)
     {
         if (_service is null || _updates is null) return MaintenanceUnavailable();
 
         var queued = new List<string>();
-        var skipped = new List<string>();
+        var skipped = new List<object>();
 
-        foreach (var status in _updates.GetAll().Where(s => s.State == WindowsUpdateState.RebootRequired))
+        // Online is unknown here, so this only picks candidates; the rule below decides.
+        foreach (var status in _updates.GetAll().Where(s => AgentUpdateState.Derive(s, online: true).Kind == AgentUpdateKind.RebootRequired))
         {
-            if (_stateStore?.Get(status.NodeId) == MaintenanceState.Draining)
+            if (RebootBlockedReason(status.NodeId) is { } blocked)
             {
-                skipped.Add(status.NodeId);
+                skipped.Add(new { nodeId = status.NodeId, reason = blocked });
                 continue;
             }
 
@@ -226,7 +244,7 @@ public class MaintenanceController : ControllerBase
             }
             catch (MaintenanceInProgressException)
             {
-                skipped.Add(status.NodeId);
+                skipped.Add(new { nodeId = status.NodeId, reason = "Another maintenance operation is already running on this agent" });
             }
         }
 

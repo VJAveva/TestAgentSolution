@@ -78,6 +78,10 @@ public static class AgentUpdateState
         : !string.IsNullOrEmpty(pipeline) ? $"Busy: pipeline {pipeline} holds this agent"
         : null;
 
+    /// <summary>The pipeline holding the agent lock (its session id when the tag is empty), or null when free.</summary>
+    public static string? PipelineOf(TestControllerGrpc.Services.AgentLockManager locks, string node) =>
+        locks.GetLock(node) is { } l ? (string.IsNullOrEmpty(l.WatchItemTag) ? l.SessionId : l.WatchItemTag) : null;
+
     /// <summary>"3 (1 security)", or an em dash when the scan cannot be believed.</summary>
     public static string PendingText(NodeUpdateStatus? s)
     {
