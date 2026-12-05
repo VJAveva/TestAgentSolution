@@ -1,0 +1,24 @@
+# Known install / patch messages that are NOT failures.
+#
+# Used by Monitor-SilentInstall.ps1 and Monitor-PatchInstall.ps1 (keep this
+# file in the same folder as the monitor scripts). A line in the logs that
+# matches one of these is shown as [WARN] with the note, listed under
+# "Safe to ignore" in the report, and never makes the install fail.
+#
+# Format, one per line:   regular expression | note
+#   - matching ignores upper/lower case
+#   - lines starting with # are comments
+#   - add new messages here; no script change needed
+#
+# Only add a message after it has also appeared on machines that installed
+# successfully.
+
+# ---- Product install (seen on jvhist, jvkpri, jvkbak, jvgr1, jvgr2) ----
+SMS is not configured                                  | SMS / HTTPS is not set up on test machines - safe to ignore
+Cannot start service.*License Server Agent             | License Server Agent Service starts after the restart - safe to ignore
+Translator port number is empty                        | Translator port is not used in this setup - safe to ignore
+\b1618\b|another installation is already in progress   | Another install was running for a moment; Setup waits and retries - safe to ignore when Setup.exe succeeds
+
+# ---- Patch install ----
+CopyandUpdatePatchInstallLocation                      | Known Patch Manager message (index out of range) - no effect on the patch result
+Could not locate the programfile using component guid  | Patch Manager lookup for a component that is not installed here - no effect on the patch result
