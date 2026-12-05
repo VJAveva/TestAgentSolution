@@ -68,6 +68,11 @@ public sealed partial class RootCauseVM : ObservableObject
     public required string Label { get; init; }
     public string OpenLogName => $"Open the log of {Label}";
     public string Facts { get; init; } = "";
+    public string Reason { get; init; } = "";
+    public string NextAction { get; init; } = "";
+    public bool HasNextAction => NextAction.Length > 0;
+    public string SummaryPath { get; init; } = "";
+    public bool HasSummary => SummaryPath.Length > 0;
     public string ErrorText { get; init; } = "";
     public bool HasErrorText => ErrorText.Length > 0;
     public string ConsequenceSummary { get; init; } = "";
@@ -94,6 +99,9 @@ public sealed partial class RootCauseVM : ObservableObject
             Agent = s.Agent,
             Label = s.Label,
             Facts = string.Join(" \u00b7 ", facts),
+            Reason = s.Reason,
+            NextAction = s.NextAction.Length > 0 ? "Next: " + s.NextAction : "",
+            SummaryPath = s.SummaryPath ?? "",
             ErrorText = string.Join(Environment.NewLine, s.ErrorLines),
             ConsequenceSummary = Summary(r),
             Consequences = r.Consequences

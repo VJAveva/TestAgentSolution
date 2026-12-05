@@ -33,7 +33,7 @@ powershell -NoProfile -Command "Import-Module Pester -RequiredVersion 3.4.0; Inv
 
 ## Known gaps
 - When the 15-minute no-progress limit fires, Setup.exe is left running (exit 2 "may still be running"); a later install on that node can then hit 1618.
-- The controller does not read the RESULT line yet, and the failure mail does not link the summary pages (install-scripts Part 3).
+- The controller reads the RESULT line and links the summary page (see [RunFailureAnalysis](../RunFailureAnalysis/README.md)); it does not check that the page was copied.
 - TODO verify: the SP2026 `_PatchInstaller` points at `C:\TestSetup\install\SP2026\Patch\`, while the prepare stage copies to `C:\TestSetup\SP2026\`.
 
 ## Links

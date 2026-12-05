@@ -18,7 +18,21 @@ public sealed record FailedStep(
     IReadOnlyList<string> ErrorLines)
 {
     public string Label => $"{Step} on {Agent}";
+
+    /// <summary>One plain line: why it failed. Never the raw command line.</summary>
+    public string Reason { get; init; } = "";
+    public string NextAction { get; init; } = "";
+    public ReasonKind ReasonKind { get; init; } = ReasonKind.Unknown;
+
+    /// <summary>The install summary page on the controller, when the step wrote one.</summary>
+    public string? SummaryPath { get; init; }
+
+    /// <summary>The work succeeded; only the watcher or the exit code disagreed.</summary>
+    public bool IsWarning { get; init; }
 }
+
+/// <summary>One row of the mail's node table: how far a node got and why it stopped.</summary>
+public sealed record NodeOutcome(string Node, string StageReached, string Result, string Reason, string NextAction, string? SummaryPath);
 
 [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<ConsequenceLink>))]
 public enum ConsequenceLink
@@ -51,7 +65,17 @@ public sealed record RunFailureAnalysis(
     double? TimeLostSeconds,
     int LaterFailures,
     int NotRun,
-    DateTime GeneratedUtc);
+    DateTime GeneratedUtc)
+{
+    /// <summary>Every node, passes included, in the order they first ran.</summary>
+    public IReadOnlyList<NodeOutcome> Nodes { get; init; } = [];
+
+    /// <summary>"Run tests on jvgr1" for every step that never started.</summary>
+    public IReadOnlyList<string> NotRunSteps { get; init; } = [];
+
+    /// <summary>True when every root cause is a warning: the work succeeded, a watcher or exit code disagreed.</summary>
+    public bool OnlyWarnings => RootCauses.Count > 0 && RootCauses.All(r => r.Step.IsWarning) && LaterFailures == 0;
+}
 
 /// <summary>
 /// Finds the root causes of a run's failures. The earliest failure is a root cause; a later failure (or a step that
@@ -66,8 +90,8 @@ public static class RunFailureAnalyzer
     private static readonly Regex ErrorLine = new(
         @"\[FAIL\]|\berror\b|\bexception\b|\bfailed\b|\bfatal\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    /// <summary>Null when nothing failed.</summary>
-    public static RunFailureAnalysis? Analyze(ExecutionSession session, DurationEstimator estimator, DateTime nowUtc)
+    /// <summary>Null when nothing failed. <paramref name="controller"/> names the share the install summaries are copied to.</summary>
+    public static RunFailureAnalysis? Analyze(ExecutionSession session, DurationEstimator estimator, DateTime nowUtc, string? controller = null)
     {
         var (model, steps) = RunTimelineBuilder.BuildWithSteps(session, estimator, nowUtc);
         var bars = model.Bars;
@@ -120,7 +144,8 @@ public static class RunFailureAnalyzer
         }
 
         var logs = session.GetRecentLogs(0);
-        var rootCauses = roots.Select(r => new RootCause(Failed(bars[r], logs), consequences[r])).ToList();
+        var host = string.IsNullOrWhiteSpace(controller) ? Environment.MachineName : controller;
+        var rootCauses = roots.Select(r => new RootCause(Failed(bars[r], logs, host), consequences[r])).ToList();
 
         double? lost = null;
         if (session.State != SessionState.Running && bars[roots[0]].EndUtc is { } firstEnd)
@@ -131,17 +156,72 @@ public static class RunFailureAnalyzer
         return new RunFailureAnalysis(
             session.SessionId, session.WatchItemTag, RunStatus.Display(session.State),
             Verdict(rootCauses.Select(r => r.Step).ToList(), laterFailures, notRun),
-            rootCauses, lost, laterFailures, notRun, nowUtc);
+            rootCauses, lost, laterFailures, notRun, nowUtc)
+        {
+            Nodes = NodesOf(bars, rootCauses),
+            NotRunSteps = bars.Where(b => b.Kind == StepState.NotRun).Select(b => $"{b.Step} on {b.Agent}").ToList(),
+        };
     }
+
+    private static IReadOnlyList<NodeOutcome> NodesOf(IReadOnlyList<TimelineBar> bars, IReadOnlyList<RootCause> roots)
+    {
+        var first = roots[0].Step;
+        return bars
+            .Where(b => !string.Equals(b.Agent, ActionDurationSampler.ControllerAgent, StringComparison.OrdinalIgnoreCase))
+            .GroupBy(b => b.Agent, StringComparer.OrdinalIgnoreCase)
+            .Select(g =>
+            {
+                var started = g.Where(b => b.Kind is StepState.Done or StepState.Failed or StepState.Running).ToList();
+                var last = started.OrderBy(b => b.StartUtc ?? DateTime.MinValue).LastOrDefault();
+                var stage = last is null ? "not started" : TopGroup(last);
+                var root = roots.Select(r => r.Step).FirstOrDefault(s => string.Equals(s.Agent, g.Key, StringComparison.OrdinalIgnoreCase));
+                if (root is not null)
+                    return new NodeOutcome(g.Key, stage, root.IsWarning ? "Passed with warnings" : "Failed", root.Reason, root.NextAction, root.SummaryPath);
+                if (g.Any(b => b.Kind == StepState.Failed))
+                    return new NodeOutcome(g.Key, stage, "Failed", $"Failed after {first.Label}.", "Fix the root cause first.", null);
+                if (started.Count == 0)
+                    return new NodeOutcome(g.Key, stage, "Did not run", $"Stopped by {first.Label}.", "", null);
+                if (g.Any(b => b.Kind == StepState.NotRun))
+                    return new NodeOutcome(g.Key, stage, "Stopped", $"Later steps did not run because of {first.Label}.", "", null);
+                if (g.Any(b => b.Kind == StepState.Running))
+                    return new NodeOutcome(g.Key, stage, "Running", "", "", null);
+                return new NodeOutcome(g.Key, stage, "Passed", "", "", null);
+            })
+            .ToList();
+    }
+
+    private static string TopGroup(TimelineBar bar)
+        => bar.GroupPath.Split(" / ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? bar.Step;
 
     private static Consequence ConsequenceOf(TimelineBar bar, ConsequenceLink link)
         => new(bar.Id, bar.Step, bar.Agent, bar.Kind, link);
 
-    private static FailedStep Failed(TimelineBar bar, IReadOnlyList<PipelineLogEntry> logs)
+    private static FailedStep Failed(TimelineBar bar, IReadOnlyList<PipelineLogEntry> logs, string controller)
     {
         double? took = bar.StartUtc is { } s && bar.EndUtc is { } e ? (e - s).TotalSeconds : null;
+        var reason = StepFailureReasons.Explain(bar, OutputOf(bar, logs), controller);
         return new FailedStep(bar.Id, bar.Step, bar.Agent, bar.GroupPath, bar.StartUtc, took, bar.ExpectedSeconds,
-            bar.ExitCode, ErrorLinesOf(bar, logs));
+            bar.ExitCode, ErrorLinesOf(bar, logs))
+        {
+            Reason = reason.Text,
+            NextAction = reason.NextAction,
+            ReasonKind = reason.Kind,
+            SummaryPath = reason.SummaryPath,
+            IsWarning = reason.IsWarning,
+        };
+    }
+
+    /// <summary>Everything the step's agent logged while the step ran (live runs only).</summary>
+    internal static IReadOnlyList<string> OutputOf(TimelineBar bar, IReadOnlyList<PipelineLogEntry> logs)
+    {
+        if (bar.StartUtc is not { } start) return [];
+        var from = start.AddSeconds(-1);
+        var to = (bar.EndUtc ?? DateTime.MaxValue.AddDays(-1)).AddSeconds(2);
+        return logs
+            .Where(l => string.Equals(l.AgentName ?? ActionDurationSampler.ControllerAgent, bar.Agent, StringComparison.OrdinalIgnoreCase))
+            .Where(l => Utc(l.Timestamp) is var t && t >= from && t <= to)
+            .Select(l => l.Message ?? "")
+            .ToList();
     }
 
     /// <summary>The step's own error output if the log still has it (live runs), else its recorded error message.</summary>
@@ -177,13 +257,24 @@ public static class RunFailureAnalyzer
     public static string Verdict(IReadOnlyList<FailedStep> roots, int laterFailures, int notRun)
     {
         var parts = roots
-            .GroupBy(r => r.Step, StringComparer.OrdinalIgnoreCase)
+            .GroupBy(r => (Generic(r).ToLowerInvariant(), r.ReasonKind))
             .Select(g =>
             {
+                var step = Generic(g.First());
                 var agents = g.Select(r => r.Agent).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                var they = agents.Count switch { 1 => "it", 2 => "both", _ => $"all {agents.Count}" };
+                switch (g.Key.ReasonKind)
+                {
+                    case ReasonKind.InstalledOk:
+                        return $"{step} reported a failure on {JoinAnd(agents)}; {they} had actually installed";
+                    case ReasonKind.StepTimeout:
+                        return $"{step} took longer than its Timeout on {JoinAnd(agents)}";
+                    case ReasonKind.AgentUnreachable:
+                        return $"{JoinAnd(agents)} could not be reached during {step}";
+                }
                 var exits = g.Where(r => r.ExitCode is not null).Select(r => r.ExitCode!.Value).Distinct().ToList();
                 var exit = exits.Count == 0 ? "" : $" (exit {string.Join(", ", exits)})";
-                return $"{g.Key} failed on {JoinAnd(agents)}{exit}";
+                return $"{step} failed on {JoinAnd(agents)}{exit}";
             })
             .ToList();
 
@@ -193,6 +284,13 @@ public static class RunFailureAnalyzer
         else if (laterFailures > 0) verdict += $" {Steps(laterFailures)} failed as a result.";
         else if (notRun > 0) verdict += $" {(notRun == 1 ? "1 step" : $"{notRun} steps")} did not run as a result.";
         return verdict;
+    }
+
+    /// <summary>"Install build on jvhist" -> "Install build", so the same step on several nodes reads as one.</summary>
+    private static string Generic(FailedStep s)
+    {
+        var suffix = " on " + s.Agent;
+        return s.Step.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) ? s.Step[..^suffix.Length] : s.Step;
     }
 
     private static string JoinAnd(IReadOnlyList<string> items) => items.Count switch

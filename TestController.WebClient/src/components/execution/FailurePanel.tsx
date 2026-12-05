@@ -47,6 +47,11 @@ function RootCauseItem({ sessionId, root }: { sessionId: string; root: RootCause
           Open log
         </button>
       </div>
+      {root.step.reason && <div className="ml-4 mt-0.5 text-xs text-text-primary">{root.step.reason}</div>}
+      {root.step.nextAction && <div className="ml-4 text-[11px] text-text-secondary">Next: {root.step.nextAction}</div>}
+      {root.step.summaryPath && (
+        <div className="ml-4 text-[11px] font-mono text-text-secondary break-all" title="Install summary">{root.step.summaryPath}</div>
+      )}
       {root.step.errorLines.length > 0 && (
         <pre className="ml-4 mt-0.5 text-[11px] font-mono text-acc-red whitespace-pre-wrap">{root.step.errorLines.join('\n')}</pre>
       )}

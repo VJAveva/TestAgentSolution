@@ -13,6 +13,11 @@ export interface FailedStep {
   exitCode: number | null;
   errorLines: string[];
   label: string;
+  /** Plain one-line reason; absent on runs analysed before it existed. */
+  reason?: string;
+  nextAction?: string;
+  summaryPath?: string | null;
+  isWarning?: boolean;
 }
 
 export interface Consequence {

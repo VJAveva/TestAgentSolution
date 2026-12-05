@@ -364,8 +364,10 @@ public sealed class ActionPipelineExecutor : PipelineExecutorBase
             }
 
             // The reader's first question about a failed run, answered before the report itself.
-            var withSummary = Core.Timeline.RunFailureMail.Prepend(
-                body, isHtml, string.IsNullOrEmpty(ctx.SessionId) ? null : _sessionManager.GetSession(ctx.SessionId), DateTime.UtcNow);
+            var runSession = string.IsNullOrEmpty(ctx.SessionId) ? null : _sessionManager.GetSession(ctx.SessionId);
+            message.Subject = Core.Timeline.RunFailureMail.PrefixSubject(
+                message.Subject, Core.Timeline.RunFailureMail.SubjectPrefix(runSession, DateTime.UtcNow));
+            var withSummary = Core.Timeline.RunFailureMail.Prepend(body, isHtml, runSession, DateTime.UtcNow);
             if (!ReferenceEquals(withSummary, body))
             {
                 body = withSummary;

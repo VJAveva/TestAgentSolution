@@ -599,7 +599,9 @@ public sealed class ExecutionSession
         SessionState.Running => $"Running… ({SucceededCount}/{TotalActions} done)",
         SessionState.Completed => $"All {TotalActions} actions succeeded",
         SessionState.PartialFailure => $"{FailedCount} of {TotalActions} actions failed",
-        SessionState.Failed => $"All {TotalActions} actions failed",
+        SessionState.Failed => TotalActions == 0 ? "The run failed before any action ran"
+            : FailedCount >= TotalActions ? $"All {TotalActions} actions failed"
+            : $"{FailedCount} of {TotalActions} actions failed; the run stopped",
         _ => ""
     };
 

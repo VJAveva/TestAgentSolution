@@ -508,6 +508,15 @@
                                                                                 Click="RootCauseLog_Click"
                                                                                 AutomationProperties.Name="{Binding OpenLogName}"/>
                                                                     </WrapPanel>
+                                                                    <TextBlock Text="{Binding Reason}" FontSize="{StaticResource FontSize11}" TextWrapping="Wrap" Margin="14,2,0,0"
+                                                                               Foreground="{DynamicResource TextPrimary}"/>
+                                                                    <TextBlock Text="{Binding NextAction}" FontSize="{StaticResource FontSize10}" TextWrapping="Wrap" Margin="14,1,0,0"
+                                                                               Foreground="{DynamicResource TextSecondary}"
+                                                                               Visibility="{Binding HasNextAction, Converter={StaticResource BoolToVis}}"/>
+                                                                    <TextBox Text="{Binding SummaryPath, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                                                                             FontFamily="{StaticResource FontMono}" FontSize="{StaticResource FontSize10}" Margin="11,1,0,0"
+                                                                             Foreground="{DynamicResource TextSecondary}" AutomationProperties.Name="Install summary path"
+                                                                             Visibility="{Binding HasSummary, Converter={StaticResource BoolToVis}}"/>
                                                                     <TextBlock Text="{Binding ErrorText}" FontFamily="{StaticResource FontMono}" FontSize="{StaticResource FontSize10}"
                                                                                TextWrapping="Wrap" Margin="14,2,0,0" Foreground="{DynamicResource StatusFailedFg}"
                                                                                Visibility="{Binding HasErrorText, Converter={StaticResource BoolToVis}}"/>
