@@ -66,6 +66,12 @@ public sealed record NodeUpdateStatus
     /// <summary>Wall-clock of the last report from this node — drives staleness display.</summary>
     public DateTimeOffset LastReportUtc { get; init; }
 
+    /// <summary>When the agent ran the check that produced the last report; null from older agents.</summary>
+    public DateTimeOffset? ProbeUtc { get; init; }
+
+    /// <summary>Every change of the derived state, oldest first, capped.</summary>
+    public IReadOnlyList<UpdateStateChange> History { get; init; } = [];
+
     public DateTimeOffset? LastInstallUtc { get; init; }
 
     /// <summary>Null when the scan did not succeed — never coerce this to zero for display.</summary>
@@ -85,6 +91,8 @@ public sealed record NodeUpdateStatus
 
 /// <summary>Raised when a node's <see cref="WindowsUpdateState"/> transitions.</summary>
 public sealed record NodeUpdateStatusChanged(string NodeId, WindowsUpdateState Previous, WindowsUpdateState Current);
+
+public sealed record UpdateStateChange(DateTimeOffset AtUtc, AgentUpdateKind Kind, string Reason);
 
 /// <summary>Configurable mapping from update posture to scheduling decision, plus timing knobs (spec §14/§24).</summary>
 public sealed record UpdatePolicy

@@ -15,6 +15,14 @@ public sealed record AgentUpdateVerdict(AgentUpdateKind Kind, string Reason);
 
 public static class AgentUpdateState
 {
+    /// <summary>Agents report hourly at least, so a day without a report is worth flagging.</summary>
+    public static readonly TimeSpan StaleAfter = TimeSpan.FromHours(24);
+
+    /// <summary>The agent's own check time when it sent one, else when the controller received the report.</summary>
+    public static DateTimeOffset ReportTime(NodeUpdateStatus s) => s.ProbeUtc ?? s.LastReportUtc;
+
+    public static bool IsStale(NodeUpdateStatus? s, DateTimeOffset now) => s is null || now - ReportTime(s) > StaleAfter;
+
     /// <summary>
     /// Offline, then Not reported, then Reboot required (registry signals stay valid when the search fails),
     /// then Scan failed, Updates pending, Up to date. The reason is one plain line.

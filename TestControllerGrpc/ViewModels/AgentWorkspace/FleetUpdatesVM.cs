@@ -173,7 +173,6 @@ public partial class FleetUpdatesVM : ObservableObject, IDisposable
         if (_store is null) return;
 
         var statuses = _store.GetAll().ToDictionary(s => s.NodeId, StringComparer.OrdinalIgnoreCase);
-        var staleAfter = TimeSpan.FromTicks((_policy?.Current.RegistryPollInterval ?? TimeSpan.FromMinutes(5)).Ticks * 2);
         var registered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var built = new List<NodeUpdateRowVM>();
 
@@ -181,13 +180,14 @@ public partial class FleetUpdatesVM : ObservableObject, IDisposable
         {
             statuses.TryGetValue(node, out var status);
             registered.Add(node);
-            built.Add(new NodeUpdateRowVM(node, status, staleAfter, ActionFor(node)));
+            var online = _dispatcher.GetAgentHealth(node)?.IsHealthy ?? true;
+            built.Add(new NodeUpdateRowVM(node, status, online, ActionFor(node)));
         }
 
         // A node that reported but is no longer registered still matters to the operator. Membership is a set
         // lookup, not a scan of Rows per orphan.
         foreach (var orphan in statuses.Values.Where(s => !registered.Contains(s.NodeId)))
-            built.Add(new NodeUpdateRowVM(orphan.NodeId, orphan, staleAfter, ActionFor(orphan.NodeId)));
+            built.Add(new NodeUpdateRowVM(orphan.NodeId, orphan, online: false, ActionFor(orphan.NodeId)));
 
         // Actionable first: at 50 rows the operator should not have to hunt for the node needing a reboot.
         foreach (var row in built
@@ -635,11 +635,17 @@ public sealed partial class NodeUpdateActionVM : ObservableObject
 
 /// <summary>One row of the Maintenance-tab updates grid, and the backing data for a card's shield badge (R17/R19/R23).</summary>
 public sealed class NodeUpdateRowVM
-{    public NodeUpdateRowVM(string agentName, NodeUpdateStatus? status, TimeSpan staleAfter, NodeUpdateActionVM? action = null)
+{    public NodeUpdateRowVM(string agentName, NodeUpdateStatus? status, bool online = true, NodeUpdateActionVM? action = null)
     {
         AgentName = agentName;
         Action = action ?? new NodeUpdateActionVM();
         HasReported = status is not null;
+        IsOnline = online;
+        var verdict = AgentUpdateState.Derive(status, online);
+        UpdateKind = verdict.Kind;
+        UpdateReason = verdict.Reason;
+        Details = status?.Details;
+        History = status?.History ?? [];
         State = status?.State ?? WindowsUpdateState.Unknown;
         ScanStatus = status?.ScanStatus ?? UpdateScanStatus.Unknown;
         PendingCount = status?.PendingCount;
@@ -664,10 +670,10 @@ public sealed class NodeUpdateRowVM
         };
         DetectedBy = status is null ? "—" : UpdateDisplay.SourceText(status.LastSource);
         LastInstall = status?.LastInstallUtc is { } li ? li.LocalDateTime.ToString("yyyy-MM-dd HH:mm") : "—";
-        LastReport = status is null ? "never" : UpdateDisplay.Relative(status.LastReportUtc);
+        LastReport = status is null ? "never" : UpdateDisplay.Relative(AgentUpdateState.ReportTime(status));
 
-        // "No alert" and "agent has not reported in six hours" must not look the same.
-        IsStale = status is null || DateTimeOffset.UtcNow - status.LastReportUtc > staleAfter;
+        // "No alert" and "agent has not reported for a day" must not look the same.
+        IsStale = AgentUpdateState.IsStale(status, DateTimeOffset.UtcNow);
 
         DispatchText = State switch
         {
@@ -688,6 +694,13 @@ public sealed class NodeUpdateRowVM
     public NodeUpdateActionVM Action { get; }
 
     public bool HasReported { get; }
+    public bool IsOnline { get; }
+
+    /// <summary>The one state the panel shows, with a plain one-line reason.</summary>
+    public AgentUpdateKind UpdateKind { get; }
+    public string UpdateReason { get; }
+    public UpdateCheckDetails? Details { get; }
+    public IReadOnlyList<UpdateStateChange> History { get; }
     public WindowsUpdateState State { get; }
     public string StateText { get; }
     public int? PendingCount { get; }

@@ -243,7 +243,7 @@ public class FleetUpdatesVMTests
             ScanStatus = scan,
             PendingCount = pending,
             LastReportUtc = DateTimeOffset.UtcNow,
-        }, TimeSpan.FromHours(6));
+        });
 
     [Theory]
     [InlineData(UpdateScanStatus.Failed)]

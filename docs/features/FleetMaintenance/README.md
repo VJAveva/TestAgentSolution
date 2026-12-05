@@ -44,6 +44,12 @@ last-verified: 2026-12-05
 - `AgentUpdateState.Derive(status, online)` gives one state per agent with a plain reason, in this order:
   Offline, Not reported, Reboot required (still shown when the search failed), Scan failed, Updates pending, Up to date.
   The controller log line `Posture for <agent>` adds `reasons=<codes>`.
+- The WPF controller saves the last report per agent, with a history of state changes (last 50), to
+  `C:\TestControllerService\Data\update-reports.json` (`Maintenance:UpdateReportsFile`), so a restart no longer
+  shows "never" until the next hourly report. "Last report" is the agent's own check time; a report older than
+  24 h is stale (amber). The old rule (2 x poll interval = 10 min) marked healthy agents "Not reporting" between
+  hourly reports. `/api/maintenance/updates` adds `updateState`, `updateReason`, `probeUtc`, `isStale`, `details`
+  and `history`; `updateState` assumes the agent is online (the client applies Offline).
 
 ## How to use
 - WPF: Agents workspace, **Maintenance** view and fleet cards.

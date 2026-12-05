@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json;
 
 namespace TestControllerGrpc.Core.Maintenance;
 
@@ -9,8 +10,21 @@ namespace TestControllerGrpc.Core.Maintenance;
 /// </summary>
 public sealed class NodeUpdateStatusStore : INodeUpdateStatusStore
 {
+    internal const int HistoryLimit = 50;
+
     private readonly ConcurrentDictionary<string, NodeUpdateStatus> _statuses = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<(string Node, MaintenanceEventKind Kind), DateTimeOffset> _lastSeen = new();
+    private readonly string? _persistPath;
+    private readonly Action<string>? _warn;
+    private readonly object _saveGate = new();
+
+    /// <param name="persistPath">When set, the last report per agent survives a controller restart.</param>
+    public NodeUpdateStatusStore(string? persistPath = null, Action<string>? warn = null)
+    {
+        _persistPath = persistPath;
+        _warn = warn;
+        Load();
+    }
 
     public event EventHandler<NodeUpdateStatusChanged>? Changed;
     public event EventHandler<string>? Reported;
@@ -32,13 +46,14 @@ public sealed class NodeUpdateStatusStore : INodeUpdateStatusStore
         var suppressed = existing?.SuppressedUntilUtc is { } until && until > evt.DetectedUtc;
         var newState = suppressed ? WindowsUpdateState.Suppressed : DeriveState(evt.Status, evt.Kind);
 
-        _statuses[evt.NodeId] = new NodeUpdateStatus
+        var updated = new NodeUpdateStatus
         {
             NodeId = evt.NodeId,
             State = newState,
             LastSource = evt.Source,
             LastEventUtc = evt.DetectedUtc,
             LastReportUtc = DateTimeOffset.UtcNow,
+            ProbeUtc = evt.Status.Details?.CheckedUtc is { } checkedUtc && checkedUtc != default ? checkedUtc : evt.DetectedUtc,
             LastInstallUtc = evt.Status.LastInstallUtc ?? existing?.LastInstallUtc,
             PendingCount = evt.Status.PendingCount,
             Items = evt.Status.Items,
@@ -51,6 +66,8 @@ public sealed class NodeUpdateStatusStore : INodeUpdateStatusStore
             SnoozedUntilUtc = existing?.SnoozedUntilUtc,
             Acknowledged = existing?.Acknowledged ?? false,
         };
+        _statuses[evt.NodeId] = updated with { History = WithChange(existing?.History ?? [], updated) };
+        Save();
 
         if (previous != newState)
             Changed?.Invoke(this, new NodeUpdateStatusChanged(evt.NodeId, previous, newState));
@@ -70,8 +87,53 @@ public sealed class NodeUpdateStatusStore : INodeUpdateStatusStore
 
         var previous = existing.State;
         _statuses[nodeId] = existing with { SuppressedUntilUtc = until, State = WindowsUpdateState.Suppressed };
+        Save();
         if (previous != WindowsUpdateState.Suppressed)
             Changed?.Invoke(this, new NodeUpdateStatusChanged(nodeId, previous, WindowsUpdateState.Suppressed));
+    }
+
+    /// <summary>Appends only when the plain state or reason moved; 280 identical hourly reports are not history.</summary>
+    private static IReadOnlyList<UpdateStateChange> WithChange(IReadOnlyList<UpdateStateChange> history, NodeUpdateStatus status)
+    {
+        var verdict = AgentUpdateState.Derive(status, online: true);
+        if (history.Count > 0 && history[^1].Kind == verdict.Kind && history[^1].Reason == verdict.Reason)
+            return history;
+        return history.Append(new UpdateStateChange(AgentUpdateState.ReportTime(status), verdict.Kind, verdict.Reason))
+            .TakeLast(HistoryLimit).ToList();
+    }
+
+    private void Load()
+    {
+        if (string.IsNullOrEmpty(_persistPath) || !File.Exists(_persistPath)) return;
+        try
+        {
+            var saved = JsonSerializer.Deserialize<List<NodeUpdateStatus>>(File.ReadAllText(_persistPath), WindowsUpdateEventMapper.JsonOptions) ?? [];
+            foreach (var status in saved.Where(s => !string.IsNullOrWhiteSpace(s.NodeId)))
+                _statuses[status.NodeId] = status;
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            _warn?.Invoke($"Could not read {_persistPath}; starting with no saved update reports: {ex.Message}");
+        }
+    }
+
+    private void Save()
+    {
+        if (string.IsNullOrEmpty(_persistPath)) return;
+        lock (_saveGate)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(_persistPath)!);
+                var temp = _persistPath + ".tmp";
+                File.WriteAllText(temp, JsonSerializer.Serialize(_statuses.Values.OrderBy(s => s.NodeId).ToList(), WindowsUpdateEventMapper.JsonOptions));
+                File.Move(temp, _persistPath, overwrite: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _warn?.Invoke($"Could not save update reports to {_persistPath}: {ex.Message}");
+            }
+        }
     }
 
     // Installing is transient (comes from the event); otherwise the registry level is the source of truth.

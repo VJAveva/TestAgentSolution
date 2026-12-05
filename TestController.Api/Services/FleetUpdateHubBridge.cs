@@ -67,26 +67,41 @@ public sealed class FleetUpdateHubBridge : IHostedService
 /// <summary>Wire shapes for update posture — enums as strings so the React client never maps ordinals.</summary>
 public static class FleetUpdateDto
 {
-    public static object From(NodeUpdateStatus s) => new
+    public static object From(NodeUpdateStatus s)
     {
-        nodeId = s.NodeId,
-        state = s.State.ToString(),
-        lastSource = s.LastSource.ToString(),
-        lastEventUtc = s.LastEventUtc,
-        lastReportUtc = s.LastReportUtc,
-        lastInstallUtc = s.LastInstallUtc,
-        pendingCount = s.PendingCount,
-        // Ship the provenance with the number: a consumer that renders pendingCount without checking
-        // scanStatus would resurrect the fake "0 updates" this change exists to remove.
-        scanStatus = s.ScanStatus.ToString(),
-        lastScanUtc = s.LastScanUtc,
-        windowsLastSearchUtc = s.WindowsLastSearchUtc,
-        scanError = s.ScanError,
-        suppressedUntilUtc = s.SuppressedUntilUtc,
-        snoozedUntilUtc = s.SnoozedUntilUtc,
-        acknowledged = s.Acknowledged,
-        items = s.Items.Select(i => new { kbId = i.KbId, title = i.Title, result = i.Result, resultCode = i.ResultCode }),
-    };
+        // Online is not known here; the client combines this with the agent list.
+        var verdict = AgentUpdateState.Derive(s, online: true);
+        return new
+        {
+            nodeId = s.NodeId,
+            state = s.State.ToString(),
+            updateState = verdict.Kind.ToString(),
+            updateReason = verdict.Reason,
+            lastSource = s.LastSource.ToString(),
+            lastEventUtc = s.LastEventUtc,
+            lastReportUtc = s.LastReportUtc,
+            probeUtc = AgentUpdateState.ReportTime(s),
+            isStale = AgentUpdateState.IsStale(s, DateTimeOffset.UtcNow),
+            lastInstallUtc = s.LastInstallUtc,
+            pendingCount = s.PendingCount,
+            // Ship the provenance with the number: a consumer that renders pendingCount without checking
+            // scanStatus would resurrect the fake "0 updates" this change exists to remove.
+            scanStatus = s.ScanStatus.ToString(),
+            lastScanUtc = s.LastScanUtc,
+            windowsLastSearchUtc = s.WindowsLastSearchUtc,
+            scanError = s.ScanError,
+            suppressedUntilUtc = s.SuppressedUntilUtc,
+            snoozedUntilUtc = s.SnoozedUntilUtc,
+            acknowledged = s.Acknowledged,
+            items = s.Items.Select(i => new
+            {
+                kbId = i.KbId, title = i.Title, result = i.Result, resultCode = i.ResultCode,
+                classification = i.Classification, sizeBytes = i.SizeBytes, rebootBehavior = i.RebootBehavior,
+            }),
+            details = s.Details,
+            history = s.History.Select(h => new { atUtc = h.AtUtc, kind = h.Kind.ToString(), reason = h.Reason }),
+        };
+    }
 
     public static object From(FleetNotification n) => new
     {

@@ -196,6 +196,15 @@ public partial class App : Application
                 services.AddHostedService<ControllerWebApiHost>();
 
                 // Windows Update posture: store fed by the agent push firehose (mirrors WebApi's AgentEventRelayService).
+                // Saved in the Data folder so a restart shows the last report instead of "never" for up to an hour.
+                services.AddSingleton<INodeUpdateStatusStore>(sp =>
+                {
+                    var cfg = sp.GetRequiredService<IConfiguration>();
+                    var path = cfg.GetValue<string>("Maintenance:UpdateReportsFile")
+                        ?? Path.Combine(TestController.Persistence.RunHistory.RunHistoryLocation.DefaultDataFolder, "update-reports.json");
+                    var logger = sp.GetService<IAppLogger>();
+                    return new NodeUpdateStatusStore(path, msg => logger?.Warn("WindowsUpdate", msg));
+                });
                 services.AddWindowsUpdatePosture();
                 services.AddHostedService<NodeUpdateStatusRelay>();
 
