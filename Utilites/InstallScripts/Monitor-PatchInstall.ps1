@@ -118,6 +118,7 @@ $codeText = @{
 function Explain([string]$Code) {
     $c = "$Code".Trim()
     if ($codeText.ContainsKey($c)) { return "$c ($($codeText[$c]))" }
+    if ($c) { return "code $c (see MSI log)" }
     return $c
 }
 

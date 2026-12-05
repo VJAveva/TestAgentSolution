@@ -78,6 +78,7 @@ $codeText = @{
 function Explain([string]$Code) {
     $c = "$Code".Trim()
     if ($codeText.ContainsKey($c)) { return "$c ($($codeText[$c]))" }
+    if ($c) { return "code $c (see MSI log)" }
     return $c
 }
 
@@ -86,22 +87,26 @@ function Explain([string]$Code) {
 # File format (one per line):  regex | note      (# = comment)
 # ------------------------------------------------------------------
 if (-not $KnownMessagesFile) { $KnownMessagesFile = Join-Path $PSScriptRoot 'KnownInstallMessages.txt' }
-$script:known = New-Object System.Collections.Generic.List[object]
-if (Test-Path -LiteralPath $KnownMessagesFile) {
-    foreach ($kl in (Get-Content -LiteralPath $KnownMessagesFile -ErrorAction SilentlyContinue)) {
-        $kt = "$kl".Trim()
-        if (-not $kt -or $kt.StartsWith('#')) { continue }
-        $kp = $kt -split '\s*\|\s*', 2
-        try { [void][regex]::new($kp[0]); $script:known.Add(@{ Pattern = $kp[0]; Note = $(if ($kp.Count -gt 1) { $kp[1] } else { 'known message' }) }) } catch { }
+function Read-KnownMessages([string]$Path) {
+    $list = New-Object System.Collections.Generic.List[object]
+    if ($Path -and (Test-Path -LiteralPath $Path)) {
+        foreach ($kl in (Get-Content -LiteralPath $Path -ErrorAction SilentlyContinue)) {
+            $kt = "$kl".Trim()
+            if (-not $kt -or $kt.StartsWith('#')) { continue }
+            $kp = $kt -split '\s*\|\s*', 2
+            try { [void][regex]::new($kp[0]); $list.Add(@{ Pattern = $kp[0]; Note = $(if ($kp.Count -gt 1) { $kp[1] } else { 'known message' }) }) } catch { }
+        }
     }
+    if ($list.Count -eq 0) {
+        # built-in fallback when the file is missing
+        $list.Add(@{ Pattern = 'SMS is not configured'; Note = 'SMS/HTTPS not set up on test machines - safe to ignore' })
+        $list.Add(@{ Pattern = 'Cannot start service.*License Server Agent'; Note = 'License Server Agent starts after the reboot - safe to ignore' })
+        $list.Add(@{ Pattern = 'Translator port number is empty'; Note = 'Translator port is not used in this setup - safe to ignore' })
+        $list.Add(@{ Pattern = '\b1618\b|another installation is already in progress'; Note = 'Another install was running briefly; Setup retries - safe to ignore when Setup succeeds' })
+    }
+    return ,$list
 }
-if ($script:known.Count -eq 0) {
-    # built-in fallback when the file is missing
-    $script:known.Add(@{ Pattern = 'SMS is not configured'; Note = 'SMS/HTTPS not set up on test machines - safe to ignore' })
-    $script:known.Add(@{ Pattern = 'Cannot start service.*License Server Agent'; Note = 'License Server Agent starts after the reboot - safe to ignore' })
-    $script:known.Add(@{ Pattern = 'Translator port number is empty'; Note = 'Translator port is not used in this setup - safe to ignore' })
-    $script:known.Add(@{ Pattern = '\b1618\b|another installation is already in progress'; Note = 'Another install was running briefly; Setup retries - safe to ignore when Setup succeeds' })
-}
+$script:known = Read-KnownMessages $KnownMessagesFile
 $script:knownSeen = New-Object System.Collections.Generic.List[object]
 function Get-Known([string]$Text) {
     foreach ($k in $script:known) { if ($Text -match $k.Pattern) { return $k.Note } }
@@ -110,6 +115,52 @@ function Get-Known([string]$Text) {
 function Add-KnownSeen($T, [string]$Text, [string]$Note) {
     foreach ($x in $script:knownSeen) { if ($x.Note -eq $Note) { $x.Count++; return } }
     $script:knownSeen.Add(@{ T = $T; Text = $Text; Note = $Note; Count = 1 })
+}
+
+# Setup.exe has the last word: 0/3010/1641 with no failed component is a success, even at the time limit.
+# A component that failed and later installed OK (e.g. retried after 1618) is not a failure.
+function Get-InstallVerdict($Components, $SetupRc, [bool]$TimedOut, [string]$StopReason, $Failures) {
+    $okList = @(0, 3010, 1641)
+    $comps = @($Components)
+    $bad = @()
+    for ($ci = 0; $ci -lt $comps.Count; $ci++) {
+        $c = $comps[$ci]
+        if ($c.Ok) { continue }
+        $later = @($comps | Select-Object -Skip ($ci + 1) | Where-Object { $_.Name -eq $c.Name -and $_.Ok })
+        if ($later.Count -eq 0) { $bad += $c }
+    }
+    $setupOk = ($null -ne $SetupRc -and ($okList -contains $SetupRc))
+    $rescued = $TimedOut -and $setupOk -and $bad.Count -eq 0
+    if ($rescued) { $TimedOut = $false; $StopReason = "Setup.exe finished OK ($SetupRc) as the time limit was reached" }
+    $okN = @($comps | Where-Object { $_.Ok } | ForEach-Object { $_.Name } | Select-Object -Unique).Count
+    $reboot = ($SetupRc -eq 3010 -or $SetupRc -eq 1641)
+    $fails = @($Failures)
+    $warnFailures = $false
+    if ($bad.Count -gt 0) {
+        # a component that really failed beats a timeout: it is the more useful reason
+        $result = "INSTALL FAILED - $($bad.Count) component(s)"; $rc = 1; $status = 'Failed'
+        $reason = (@($bad | ForEach-Object { "$($_.Name): $(Explain $_.Code)" }) -join '; ')
+    } elseif ($TimedOut) {
+        $result = 'TIMED OUT'; $rc = 2; $status = 'TimedOut'; $reason = $StopReason
+    } elseif ($setupOk) {
+        # Setup.exe succeeded and no component failed: other messages are warnings
+        $result = $(if ($reboot) { 'SUCCESS - REBOOT REQUIRED' } else { 'SUCCESS' }); $rc = $(if ($reboot) { 3010 } else { 0 })
+        $status = $(if ($reboot) { 'SuccessReboot' } else { 'Success' })
+        $reason = $(if ($reboot) { "Setup.exe returned $(Explain $SetupRc)" } else { 'Setup.exe returned 0' })
+        if ($rescued) { $reason += ' - the watcher time limit was reached, but Setup.exe had finished' }
+        $warnFailures = $true
+    } elseif ($fails.Count -gt 0) {
+        $result = 'INSTALL FAILED'; $rc = 1; $status = 'Failed'; $reason = $fails[0]
+    } elseif ($okN -gt 0) {
+        $result = 'SUCCESS'; $rc = 0; $status = 'Success'; $reason = 'all components installed (no Setup.exe return value found)'
+    } else {
+        $result = 'INSTALL FAILED'; $rc = 1; $status = 'Failed'; $reason = 'no component results and no Setup.exe return value found'
+    }
+    return [pscustomobject]@{
+        Status = $status; Rc = $rc; Result = $result; Reason = $reason; BadComps = $bad; OkCount = $okN
+        Total = $okN + $bad.Count; Reboot = $reboot; SetupOk = $setupOk; TimedOut = $TimedOut; StopReason = $StopReason
+        Rescued = $rescued; FailuresAreWarnings = $warnFailures
+    }
 }
 
 # ------------------------------------------------------------------
@@ -479,48 +530,24 @@ $end = Get-Date
 $script:collectEvidence = $false
 if ($timedOut) { Log $stopReason "WARN" }
 
-# Rule 1: Setup.exe has the last word. A component that failed and later
-# installed OK (e.g. retried after 1618) is not a failure.
-$badComps = @()
-for ($ci = 0; $ci -lt $script:components.Count; $ci++) {
-    $c = $script:components[$ci]
-    if ($c.Ok) { continue }
-    $later = @($script:components | Select-Object -Skip ($ci + 1) | Where-Object { $_.Name -eq $c.Name -and $_.Ok })
-    if ($later.Count -eq 0) { $badComps += $c }
-}
-$setupOk = ($null -ne $script:setupRc -and ($okCodes -contains $script:setupRc))
-if ($timedOut -and $setupOk -and $badComps.Count -eq 0) {
+$v = Get-InstallVerdict $script:components $script:setupRc $timedOut $stopReason $script:failures
+if ($v.Rescued) {
     Log "Setup.exe returned $(Explain $script:setupRc) - install counted as successful (the time limit was reached, but Setup finished OK)" "OK"
-    $timedOut = $false
-    $stopReason = "Setup.exe finished OK ($($script:setupRc)) as the time limit was reached"
 }
+$timedOut = $v.TimedOut; $stopReason = $v.StopReason
+$badComps = $v.BadComps; $setupOk = $v.SetupOk
 
 # ------------------------------------------------------------------
 # Result
 # ------------------------------------------------------------------
 $badN = $badComps.Count
-$okN  = @($script:components | Where-Object { $_.Ok } | ForEach-Object { $_.Name } | Select-Object -Unique).Count
-$compTotal = $okN + $badN
-$reboot = ($script:setupRc -eq 3010 -or $script:setupRc -eq 1641)
-if ($badN -gt 0) {
-    # a component that really failed beats a timeout: it is the more useful reason
-    $result = "INSTALL FAILED - $badN component(s)"; $rc = 1; $status = 'Failed'
-    $reason = (@($badComps | ForEach-Object { "$($_.Name): $(Explain $_.Code)" }) -join '; ')
-} elseif ($timedOut) {
-    $result = 'TIMED OUT'; $rc = 2; $status = 'TimedOut'; $reason = $stopReason
-} elseif ($setupOk) {
-    # Setup.exe succeeded and no component failed: other messages are warnings
-    $result = $(if ($reboot) { 'SUCCESS - REBOOT REQUIRED' } else { 'SUCCESS' }); $rc = $(if ($reboot) { 3010 } else { 0 })
-    $status = $(if ($reboot) { 'SuccessReboot' } else { 'Success' })
-    $reason = $(if ($reboot) { "Setup.exe returned $(Explain $script:setupRc)" } else { 'Setup.exe returned 0' })
+$okN  = $v.OkCount
+$compTotal = $v.Total
+$reboot = $v.Reboot
+$result = $v.Result; $rc = $v.Rc; $status = $v.Status; $reason = $v.Reason
+if ($v.FailuresAreWarnings) {
     foreach ($f in $script:failures) { $script:warnList.Add(@{ T = (Now-T); Text = "Setup succeeded; also seen: $f" }) }
     $script:failures.Clear()
-} elseif ($script:failures.Count -gt 0) {
-    $result = 'INSTALL FAILED'; $rc = 1; $status = 'Failed'; $reason = $script:failures[0]
-} elseif ($compTotal -gt 0) {
-    $result = 'SUCCESS'; $rc = 0; $status = 'Success'; $reason = 'all components installed (no Setup.exe return value found)'
-} else {
-    $result = 'INSTALL FAILED'; $rc = 1; $status = 'Failed'; $reason = 'no component results and no Setup.exe return value found'
 }
 
 # Component phase summary

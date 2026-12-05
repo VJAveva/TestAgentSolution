@@ -49,8 +49,9 @@ REM         a script next to this batch)
 REM    4  = installed, but the Configurator failed
 REM
 REM  Last line of the output, always:
-REM    RESULT status=... machine=... components=ok/total setup=...
-REM           configurator=... duration=hh:mm:ss exit=N reason="..."
+REM    RESULT status=Success|SuccessReboot|Failed|TimedOut|PrereqMissing
+REM           machine=... build=... components=ok/total setup=...
+REM           configurator=... duration=hh:mm:ss exit=N reason="..." log="..."
 REM
 REM  Note: no parenthesized if/else blocks are used, so paths
 REM  containing "(x86)" cannot break the script.
@@ -268,7 +269,8 @@ goto :MissingResult
 echo [FAIL] !MISSING_WHAT!
 :MissingResult
 if not defined MACHINE set "MACHINE=%COMPUTERNAME%"
-echo RESULT status=Missing machine=!MACHINE! components=0/0 setup=- configurator=NotRun duration=00:00:00 exit=3 reason="!MISSING_WHAT!"
+if not defined BUILD_NAME set "BUILD_NAME=-"
+echo RESULT status=PrereqMissing machine=!MACHINE! build=!BUILD_NAME! components=0/0 setup=- configurator=NotRun duration=00:00:00 exit=3 reason="!MISSING_WHAT!" log="-"
 exit /b 3
 
 REM --------------------------------------------------------------
@@ -291,8 +293,7 @@ set "_st=Failed"
 if "%~4"=="0" set "_st=Success"
 if "%~4"=="10" set "_st=SuccessReboot"
 if "%~4"=="2" set "_st=TimedOut"
-if "%~4"=="4" set "_st=ConfiguratorFailed"
-echo RESULT status=!_st! machine=!MACHINE! components=?/? setup=- configurator=%~1 duration=- exit=%~4 reason="no result file from the monitor - see !LOG!"
+echo RESULT status=!_st! machine=!MACHINE! build=!BUILD_NAME! components=?/? setup=- configurator=%~1 duration=- exit=%~4 reason="no result file from the monitor" log="!LOG!"
 exit /b 0
 
 REM --------------------------------------------------------------

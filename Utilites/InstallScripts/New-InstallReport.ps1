@@ -42,6 +42,37 @@ param(
 # Batch files pass '-' for "no value" (Windows PowerShell 5.1 rejects an
 # empty "" argument after -File), so treat '-' as empty.
 function Clean([string]$v) { if ($v -eq '-') { return '' } return $v }
+
+# The five status words the controller understands; the detail stays in the reason and exit code.
+function Get-ResultStatus([string]$Status, [string]$ExitCode) {
+    switch ($Status) {
+        'Success'       { return 'Success' }
+        'SuccessReboot' { return 'SuccessReboot' }
+        'TimedOut'      { return 'TimedOut' }
+        'Missing'       { return 'PrereqMissing' }
+        'PrereqMissing' { return 'PrereqMissing' }
+        ''              { break }
+        default         { return 'Failed' }
+    }
+    switch ("$ExitCode") { '0' { 'Success' } '10' { 'SuccessReboot' } '3010' { 'SuccessReboot' } '2' { 'TimedOut' } '3' { 'PrereqMissing' } default { 'Failed' } }
+}
+
+function Format-ResultLine([string]$Status, [string]$Machine, [string]$Build, [string]$Ok, [string]$Total, [string]$Setup,
+                           [string]$Configurator, [string]$Duration, [string]$ExitCode, [string]$Reason, [string]$Log) {
+    function V([string]$s) { if ($s) { $s } else { '-' } }
+    $rsn = ("$Reason" -replace '"', "'" -replace '[\r\n]+', ' ').Trim()
+    return ('RESULT status={0} machine={1} build={2} components={3}/{4} setup={5} configurator={6} duration={7} exit={8} reason="{9}" log="{10}"' -f `
+        (Get-ResultStatus $Status $ExitCode), (V "$Machine".ToLower()), (V $Build), (V $Ok), (V $Total), (V $Setup), (V $Configurator), (V $Duration), (V $ExitCode), $rsn, (V $Log))
+}
+
+# The RESULT line is the controller's only verdict, so print it even when this script fails.
+trap {
+    if ($ResultLine) {
+        Write-Host (Format-ResultLine '' $env:COMPUTERNAME '' '?' '?' '' '' '' (Clean $FinalExitCode) "install report failed: $($_.Exception.Message)" '')
+    }
+    exit 1
+}
+
 $ConfiguratorExit     = Clean $ConfiguratorExit
 $ConfiguratorStart    = Clean $ConfiguratorStart
 $ConfiguratorEnd      = Clean $ConfiguratorEnd
@@ -53,6 +84,7 @@ $CopyTo               = Clean $CopyTo
 
 if (-not (Test-Path -LiteralPath $ResultJson)) {
     Write-Host "[WARN] Report not created - result file not found: $ResultJson" -ForegroundColor Yellow
+    if ($ResultLine) { Write-Host (Format-ResultLine '' $env:COMPUTERNAME '' '?' '?' '' $ConfiguratorStatus '' $FinalExitCode "no result file from the monitor: $ResultJson" '') }
     return
 }
 $r = Get-Content -Raw -LiteralPath $ResultJson | ConvertFrom-Json
@@ -383,12 +415,23 @@ Copy-Item -LiteralPath $out -Destination $latest -Force -ErrorAction SilentlyCon
 Write-Host "[INFO] HTML report : $out"
 Write-Host "[INFO] Latest copy : $latest"
 
+# Fixed names per machine and build, so the controller and the mail can link them
+$sumMachine = if ($r.machine) { "$($r.machine)".ToLower() } else { "$env:COMPUTERNAME".ToLower() }
+$sumBuild = if ($r.build) { ("$($r.build)" -replace '[\\/:*?"<>|\s]', '_') } else { 'unknown' }
+$sumBase = Join-Path (Split-Path $out) ("{0}Summary_{1}_{2}" -f $(if ($isPatch) { 'Patch' } else { 'Install' }), $sumMachine, $sumBuild)
+$summaryHtml = "$sumBase.html"
+$summaryJson = "$sumBase.json"
+Copy-Item -LiteralPath $out -Destination $summaryHtml -Force -ErrorAction SilentlyContinue
+Copy-Item -LiteralPath $ResultJson -Destination $summaryJson -Force -ErrorAction SilentlyContinue
+Write-Host "[INFO] Summary     : $summaryHtml"
+
 # Copy to the controller so the mail can link it
 $copiedTo = ''
 if ($CopyTo) {
     try {
         New-Item -ItemType Directory -Force -Path $CopyTo -ErrorAction Stop | Out-Null
         Copy-Item -LiteralPath $out, $ResultJson -Destination $CopyTo -Force -ErrorAction Stop
+        foreach ($s in @($summaryHtml, $summaryJson)) { if (Test-Path -LiteralPath $s) { Copy-Item -LiteralPath $s -Destination $CopyTo -Force -ErrorAction SilentlyContinue } }
         Copy-Item -LiteralPath $out -Destination (Join-Path $CopyTo $(if ($isPatch) { 'PatchReport_Latest.html' } else { 'InstallReport_Latest.html' })) -Force -ErrorAction SilentlyContinue
         foreach ($l in (Arr $r.logs)) {
             $lp = ("$($l.path)" -replace '\s+\(\d+ files\)$', '').TrimEnd('\', ' ')
@@ -451,6 +494,6 @@ if ($ResultLine) {
     $setupTxt = if ("$($r.setupExitCode)" -ne '') { "$($r.setupExitCode)" } else { '-' }
     $dur = if ($r.durationHms) { $r.durationHms } else { "$($r.duration)" -replace '\s', '' }
     $cfgTxt = if ($r.configurator) { "$($r.configurator.status)" } else { 'NotRun' }
-    $rsn = ($finalReason -replace '"', "'" -replace '[\r\n]+', ' ')
-    Write-Host ('RESULT status={0} machine={1} components={2}/{3} setup={4} configurator={5} duration={6} exit={7} reason="{8}"' -f $finalStatus, $mname.ToLower(), $okC, $totC, $setupTxt, $cfgTxt, $dur, $r.exitCode, $rsn)
+    $logPath = @(Arr $r.logs | Where-Object { $_.name -eq 'Batch log' } | ForEach-Object { "$($_.path)" }) + @(Arr $r.logs | ForEach-Object { "$($_.path)" })
+    Write-Host (Format-ResultLine $finalStatus $mname "$($r.build)" "$okC" "$totC" $setupTxt $cfgTxt $dur "$($r.exitCode)" $finalReason $(if ($logPath.Count) { $logPath[0] } else { '' }))
 }

@@ -68,6 +68,10 @@ Notes:
 - [Impacted Test Mapping — Copilot Build Guide](features/AzureIntegration/ImpactMapping-Copilot-BuildGuide.md) - ImpactMapping-Copilot-BuildGuide.md - Draft
 - [AppServer — Complete Project-Level Structure](features/AzureIntegration/ProjectlevelComponents.md) - ProjectlevelComponents.md - Draft
 
+### BuildInstall
+
+- [Build and patch install scripts](features/BuildInstall/README.md) - README.md - Current
+
 ### BuildReportCard
 
 - [Build Report Card](features/BuildReportCard/README.md) - README.md - Current
