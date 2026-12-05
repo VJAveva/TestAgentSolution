@@ -52,6 +52,13 @@ dotnet test TestControllerGrpc.Tests --filter "FullyQualifiedName~Maintenance"
 ## Known gaps
 - The UI update install is a full persisted operation now (`MachineUpdateOperation`: precheck, out of rotation, search, install, reboot if needed, verify, quarantine on failure), gated by `Fleet_InstallUpdates`. [FLEET-UPDATE-SNAPSHOT.md](FLEET-UPDATE-SNAPSHOT.md) section 3 carries a dated status note saying so.
 - Golden-image refresh is **not reachable**: `GoldenImageRefreshOperation` exists but `IGoldenImageRefreshOperation` is deliberately not registered (`FleetMaintenanceExtensions`), and the trigger from [NodeUpdateInstaller_Build_Spec.md](NodeUpdateInstaller_Build_Spec.md) Part 4 (`StartRefreshAsync`, `POST /refresh`, `AllowBaselineReplace` flag) is not built.
+- Install stays refused, and tests pin it: `FleetMaintenanceServiceTests.StartInstallUpdatesAsync_Should_HonourTheParkedFlag_When_Called` (service refuses with "Disabled by policy"), and `UpdateInstallRefusedTests` in `TestController.WebApi.Tests` (no REST action or route mentions install; golden-image refresh, which installs without the policy gate, stays unregistered).
+- **Candidates for deletion** (kept for now; delete together if install is never coming back):
+  `NodeUpdateInstaller.InstallAsync` and the script's `Install` verb branch (`TestControllerGrpc.Core/Maintenance/NodeUpdateInstaller.cs`);
+  `MachineUpdateOperation` / `IMachineUpdateOperation`; `InstallUpdatesRequest`; `IFleetMaintenanceService.StartInstallUpdatesAsync`;
+  `MaintenanceOptions.AllowUpdateInstall`; `Permission.Fleet_InstallUpdates` (append-only enum: retire, don't renumber);
+  `FleetUpdatesVM.InstallUpdatesAsync` and the install branch of the node action;
+  `GoldenImageRefreshOperation` / `IGoldenImageRefreshOperation` (its `InstallUpdates` phase).
 
 ## Links
 - [FleetUpdateOrchestration-Design.md](FleetUpdateOrchestration-Design.md), [NodeUpdateInstaller_Build_Spec.md](NodeUpdateInstaller_Build_Spec.md), [AgentUpdateButton_Requirements.md](AgentUpdateButton_Requirements.md), [FLEET-UPDATE-SNAPSHOT.md](FLEET-UPDATE-SNAPSHOT.md)
