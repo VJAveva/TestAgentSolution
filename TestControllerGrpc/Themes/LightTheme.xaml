@@ -119,7 +119,7 @@
     <SolidColorBrush x:Key="CancelledBadgeBg" Color="#22CBD5E1" />
     <SolidColorBrush x:Key="PartialBadgeBg"   Color="#22EA580C" />
 
-    <!-- â•â•â• TreeView Spec â€” Light theme design tokens â•â•â• -->
+    <!-- ═══ TreeView Spec — Light theme design tokens ═══ -->
 
     <!-- Surfaces -->
     <SolidColorBrush x:Key="BgWindowBrush"      Color="#FFFFFFFF" />
@@ -220,7 +220,7 @@
     <SolidColorBrush x:Key="TextDim"         Color="#FF9CA3AF" />
     <SolidColorBrush x:Key="MonoFont"        Color="#FF0891B2" />
 
-    <!-- â•â• Build Report Card palette (light, readable on white cards) â•â• -->
+    <!-- ══ Build Report Card palette (light, readable on white cards) ══ -->
     <SolidColorBrush x:Key="BgCanvasBrush"       Color="#EEF0F6" />
     <SolidColorBrush x:Key="BgPrimaryBrush"      Color="#FFFFFF" />
     <SolidColorBrush x:Key="BgSecondaryBrush"    Color="#F4F6FA" />

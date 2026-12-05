@@ -10,7 +10,7 @@
         MinWidth="420" MaxWidth="500"
         Background="{DynamicResource WindowBg}">
     <!--
-        Conflict Dialog â€” Mockup 6.
+        Conflict Dialog — Mockup 6.
         Shows who holds the lock, expiry countdown, and optional force-release strip.
     -->
     <Grid Margin="24">
@@ -103,7 +103,7 @@
                 <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center"
                            FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource TextSecondaryBrush}"
                            Text="You have permission to take over this pipeline." />
-                <Button DockPanel.Dock="Right" Content="Take over and revertâ€¦"
+                <Button DockPanel.Dock="Right" Content="Take over and revert…"
                         Command="{Binding ForceReleaseCommand}" MinWidth="140"
                         AutomationProperties.AutomationId="LockConflict.ForceReleaseButton"
                         Style="{DynamicResource AmberButtonStyle}" HorizontalAlignment="Right" />

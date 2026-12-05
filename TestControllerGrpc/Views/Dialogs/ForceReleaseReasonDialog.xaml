@@ -7,7 +7,7 @@
         ResizeMode="NoResize" SizeToContent="Height" Width="460"
         Background="{DynamicResource WindowBg}">
     <!--
-        Force-Release Reason Dialog â€” Mockup 9.
+        Force-Release Reason Dialog — Mockup 9.
         Deliberately high-friction: reason + affirmation required.
     -->
     <Grid Margin="24">
@@ -40,10 +40,10 @@
                 <TextBlock Text="This action will:" FontSize="{StaticResource FontSize10}" FontWeight="SemiBold"
                            Foreground="{DynamicResource CEmailBrush}" Margin="0,0,0,4" />
                 <TextBlock FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap">
-                    <Run Text="â€¢ Cancel the current run and revert any partial changes" /><LineBreak />
-                    <Run Text="â€¢ Notify the current owner of the takeover" /><LineBreak />
-                    <Run Text="â€¢ Record this action in the audit log with your reason" /><LineBreak />
-                    <Run Text="â€¢ Acquire the pipeline lock for your session" />
+                    <Run Text="• Cancel the current run and revert any partial changes" /><LineBreak />
+                    <Run Text="• Notify the current owner of the takeover" /><LineBreak />
+                    <Run Text="• Record this action in the audit log with your reason" /><LineBreak />
+                    <Run Text="• Acquire the pipeline lock for your session" />
                 </TextBlock>
             </StackPanel>
         </Border>

@@ -10,12 +10,12 @@
         All text elements should reference these styles for consistency.
     -->
 
-    <!-- â•â•â• Font Families â•â•â• -->
+    <!-- ═══ Font Families ═══ -->
     <FontFamily x:Key="FontUI">Segoe UI</FontFamily>
     <FontFamily x:Key="FontMono">Consolas</FontFamily>
     <FontFamily x:Key="FontIcon">Segoe MDL2 Assets</FontFamily>
 
-    <!-- â•â•â• Font Size Scale â•â•â• -->
+    <!-- ═══ Font Size Scale ═══ -->
     <!-- Small end nudged up +1 for readability (labels/captions were too small). -->
     <sys:Double x:Key="FontSize9">10</sys:Double>
     <sys:Double x:Key="FontSize10">11</sys:Double>
@@ -29,7 +29,7 @@
     <sys:Double x:Key="FontSize20">20</sys:Double>
     <sys:Double x:Key="FontSize24">24</sys:Double>
 
-    <!-- â•â•â• Text Styles â•â•â• -->
+    <!-- ═══ Text Styles ═══ -->
 
     <!-- Headings -->
     <Style x:Key="TextH1" TargetType="TextBlock">
