@@ -1,0 +1,24 @@
+[Sat 12/05/2026  3:17:35.36] ==================================================
+[Sat 12/05/2026  3:17:35.36] [INFO] INSTALL SYSTEM PLATFORM BUILD
+[Sat 12/05/2026  3:17:35.36] [INFO] Machine  : warmgr
+[Sat 12/05/2026  3:17:35.37] [INFO] Build    : \\DevTFSBldoaksp\REPL\Ado\SP-2023-R2-SP2\OAK_SP-2023-R2-SP2_20260926.2
+[Sat 12/05/2026  3:17:35.37] [INFO] Setup    : \\DevTFSBldoaksp\REPL\Ado\SP-2023-R2-SP2\OAK_SP-2023-R2-SP2_20260926.2\Deliverables\System Platform\Setup.exe
+[Sat 12/05/2026  3:17:35.38] [INFO] Response : C:\TestSetup\SP2023R2SP2\Base\ResponseFiles\response_warmgr.txt
+[Sat 12/05/2026  3:17:35.39] [INFO] Monitor  : C:\TestSetup\SP2023R2SP2\Base\Monitor-SilentInstall.ps1
+[Sat 12/05/2026  3:17:35.39] [INFO] Limits   : 50 min total, 15 min without progress
+[Sat 12/05/2026  3:17:35.40] [INFO] Copy to  : \\jvgr22\c$\TestResults\OAK_SP-2023-R2-SP2_20260926.2\Install\warmgr
+[Sat 12/05/2026  3:17:35.40] [INFO] Log      : C:\InstallLogs\Install-Build_20261205_031735.log
+[Sat 12/05/2026  3:17:35.41] ==================================================
+[Sat 12/05/2026  3:17:35.41] [STEP] Clearing pending reboot flags...
+[Sat 12/05/2026  3:17:35.72] [PASS] PendingFileRenameOperations removed (backup: SessionManager_backup_20261205_031735.reg)
+[Sat 12/05/2026  3:17:35.97] [PASS] WindowsUpdate\Services\Pending removed (backup: WUPending_backup_20261205_031735.reg)
+[Sat 12/05/2026  3:17:35.98] [PASS] Pending reboot flags cleared
+[Sat 12/05/2026  3:17:35.98] [STEP] Unblocking build path...
+[Sat 12/05/2026  3:17:43.73] [PASS] Unblock completed
+[Sat 12/05/2026  3:17:43.74] [STEP] Launching Setup.exe (background)...
+[Sat 12/05/2026  3:17:44.54] [PASS] Setup.exe launched
+[Sat 12/05/2026  3:17:44.54] [STEP] Waiting 120s for initialization...
+[Sat 12/05/2026  3:19:45.82] [PASS] Ready
+[Sat 12/05/2026  3:19:45.83] [STEP] Starting monitor...
+[Sat 12/05/2026  3:53:08.50] [INFO] Monitor exit code 2
+[Sat 12/05/2026  3:53:08.51] [FAIL] Install did not finish within the limits - it may still be running. Configurator skipped

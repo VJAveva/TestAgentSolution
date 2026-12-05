@@ -34,20 +34,32 @@
       - Setup.exe has the last word: if it returns 0, 3010 or 1641 and no
         component failed, the install is a success - even when the time
         limit was reached at the same moment.
-      - Time limit: -TimeoutMinutes in total (default 50) and
-        -StallMinutes without progress (default 15). Progress = a new
-        component result or any install log still growing.
+      - Two phases. Phase 1 "installing components": -StallMinutes without
+        progress (default 25) stops the watch. Phase 2 "finishing" (all
+        expected components in, or Setup/FormLoader still alive after the
+        first component, and none failed): no-progress rule off; wait for
+        Setup.exe to exit up to -TimeoutMinutes in total (default 50).
+        Progress = a new component, a new event, an install log growing, or
+        Setup/msiexec using CPU.
+      - Total limit reached while Setup is still running and every component
+        installed: status InstalledSetupStillRunning (exit 5), nothing else run.
+      - Events: only those written after Setup.exe started; repeats collapse
+        to one line with a count. An event is a FAIL only when it matches
+        KnownInstallFailures.txt (or the built-in list).
       - Known harmless messages (KnownInstallMessages.txt next to this
         script) are shown as WARN with a note, never as FAIL.
     Exit codes: 0 = installed, 3010 = installed, restart needed, 1 = failed,
-                2 = timed out / no progress (install may still be running).
+                2 = timed out / no progress (install may still be running),
+                5 = all components installed, Setup.exe still finishing.
 #>
 param(
     [string]$InstallRoot = "C:\Program Files (x86)\Common Files\ArchestrA\Install",
     [int]$PollSeconds = 5,
     [int]$TimeoutMinutes = 50,
-    [int]$StallMinutes = 15,
+    [int]$StallMinutes = 25,
+    [int]$ExpectedComponents = 0,
     [string]$KnownMessagesFile,
+    [string]$KnownFailuresFile,
     [string]$LogDir = 'C:\InstallLogs',
     [string]$ResultFile,
     [string]$BuildPath,
@@ -117,11 +129,98 @@ function Add-KnownSeen($T, [string]$Text, [string]$Note) {
     $script:knownSeen.Add(@{ T = $T; Text = $Text; Note = $Note; Count = 1 })
 }
 
+# ------------------------------------------------------------------
+# Known failures: the only event texts that count as FAIL.
+# File format (one regex per line, # = comment): KnownInstallFailures.txt
+# ------------------------------------------------------------------
+if (-not $KnownFailuresFile) { $KnownFailuresFile = Join-Path $PSScriptRoot 'KnownInstallFailures.txt' }
+function Read-KnownFailures([string]$Path) {
+    $list = New-Object System.Collections.Generic.List[string]
+    if ($Path -and (Test-Path -LiteralPath $Path)) {
+        foreach ($fl in (Get-Content -LiteralPath $Path -ErrorAction SilentlyContinue)) {
+            $ft = "$fl".Trim()
+            if (-not $ft -or $ft.StartsWith('#')) { continue }
+            try { [void][regex]::new($ft); $list.Add($ft) } catch { }
+        }
+    }
+    if ($list.Count -eq 0) {
+        $list.Add('Installation operation failed')
+        $list.Add('Installation failed')
+        $list.Add('error status: (?!0\.|3010\.|1641\.)\d+')
+    }
+    return ,$list
+}
+function Test-KnownFailure([string]$Text, $List) {
+    foreach ($p in $List) { if ($Text -match $p) { return $true } }
+    return $false
+}
+
+$hexText = @{
+    '0x80070005' = 'access denied'; '0x80070002' = 'file not found'; '0x80070003' = 'path not found'
+    '0x800706BA' = 'RPC server unavailable'; '0x80070643' = 'fatal error during installation'
+    '0x80070020' = 'file in use by another process'; '0x80070422' = 'service disabled'
+}
+function Get-HexMeaning([string]$Hex) {
+    foreach ($k in $hexText.Keys) { if ($k -eq $Hex) { return $hexText[$k] } }
+    return ''
+}
+
+function Test-EventSuccess($Evt) {
+    return ($Evt.Id -eq 11707) -or ("$($Evt.Message)" -match '(?i)completed successfully|installed successfully|error status: (0|3010|1641)\.')
+}
+
+# Adds non-success events at or after $Since to $Groups (key -> group); returns the groups created by this call.
+function Group-InstallEvents($Events, [datetime]$Since, $Groups, $FailureList) {
+    $created = New-Object System.Collections.Generic.List[object]
+    foreach ($e in @($Events | Sort-Object TimeCreated)) {
+        if ($e.TimeCreated -lt $Since -or (Test-EventSuccess $e)) { continue }
+        $text = ("$($e.Message)" -split '[\r\n]')[0].Trim()
+        if ($text.Length -gt 180) { $text = $text.Substring(0, 180) + '...' }
+        $hex = if ($text -match '0x[0-9A-Fa-f]{8}') { $Matches[0] } else { '' }
+        $key = "$($e.Id)|$($e.ProviderName)|$(if ($hex) { $hex } else { $text })"
+        if ($Groups.Contains($key)) {
+            $g = $Groups[$key]; $g.Count++
+            if ($e.TimeCreated -gt $g.Last) { $g.Last = $e.TimeCreated }
+            continue
+        }
+        $g = @{ Id = $e.Id; Provider = "$($e.ProviderName)"; Text = $text; Hex = $hex; Count = 1
+                First = $e.TimeCreated; Last = $e.TimeCreated; IsFailure = (Test-KnownFailure "$($e.Message)" $FailureList) }
+        $Groups[$key] = $g
+        $created.Add($g)
+    }
+    # an array, not the List: PS 5.1 throws "Argument types do not match" on @() over a List[object]
+    return ,($created.ToArray())
+}
+
+function Format-EventGroup($G) {
+    $what = $G.Text
+    if ($G.Hex) { $m = Get-HexMeaning $G.Hex; $what = $G.Hex + $(if ($m) { " ($m)" } else { '' }) }
+    $when = if ($G.Count -gt 1) {
+        " x $($G.Count.ToString('N0', [Globalization.CultureInfo]::InvariantCulture)) between $($G.First.ToString('HH:mm')) and $($G.Last.ToString('HH:mm'))"
+    } else { " at $($G.First.ToString('HH:mm'))" }
+    return "Event $($G.Id) $what$when, source $($G.Provider)"
+}
+
+# Phase 2 starts once components arrive and none failed, if every expected one is in or Setup is still alive.
+function Get-MonitorPhase([int]$Components, [int]$Expected, [int]$Failed, [bool]$SetupAlive) {
+    if ($Failed -eq 0 -and $Components -gt 0 -and (($Expected -gt 0 -and $Components -ge $Expected) -or $SetupAlive)) { return 'finishing' }
+    return 'installing'
+}
+function Test-Stalled([string]$Phase, [double]$MinutesSinceProgress, [int]$StallMinutes) {
+    return $Phase -eq 'installing' -and $MinutesSinceProgress -ge $StallMinutes
+}
+# Setup/msiexec burning CPU counts as progress; an idle wait loop uses far less than a second per poll.
+function Test-CpuProgress($Previous, $Current, [double]$MinSeconds = 1) {
+    return ($null -ne $Previous -and $null -ne $Current -and ($Current - $Previous) -ge $MinSeconds)
+}
+
 # Setup.exe has the last word: 0/3010/1641 with no failed component is a success, even at the time limit.
 # A component that failed and later installed OK (e.g. retried after 1618) is not a failure.
-function Get-InstallVerdict($Components, $SetupRc, [bool]$TimedOut, [string]$StopReason, $Failures) {
+function Get-InstallVerdict($Components, $SetupRc, [bool]$TimedOut, [string]$StopReason, $Failures,
+                            [bool]$SetupStillRunning = $false, [int]$LimitMinutes = 0, [int]$Expected = 0) {
     $okList = @(0, 3010, 1641)
-    $comps = @($Components)
+    # foreach, not @(): the live caller passes List[object], which @() rejects on PS 5.1
+    $comps = @(foreach ($x in $Components) { $x })
     $bad = @()
     for ($ci = 0; $ci -lt $comps.Count; $ci++) {
         $c = $comps[$ci]
@@ -134,12 +233,16 @@ function Get-InstallVerdict($Components, $SetupRc, [bool]$TimedOut, [string]$Sto
     if ($rescued) { $TimedOut = $false; $StopReason = "Setup.exe finished OK ($SetupRc) as the time limit was reached" }
     $okN = @($comps | Where-Object { $_.Ok } | ForEach-Object { $_.Name } | Select-Object -Unique).Count
     $reboot = ($SetupRc -eq 3010 -or $SetupRc -eq 1641)
-    $fails = @($Failures)
+    $fails = @(foreach ($x in $Failures) { $x })
     $warnFailures = $false
     if ($bad.Count -gt 0) {
         # a component that really failed beats a timeout: it is the more useful reason
         $result = "INSTALL FAILED - $($bad.Count) component(s)"; $rc = 1; $status = 'Failed'
         $reason = (@($bad | ForEach-Object { "$($_.Name): $(Explain $_.Code)" }) -join '; ')
+    } elseif ($TimedOut -and $SetupStillRunning -and $null -eq $SetupRc -and $okN -gt 0 -and $fails.Count -eq 0 -and ($Expected -le 0 -or $okN -ge $Expected)) {
+        # Every component is in; Setup.exe is only finishing. Report it, and let nothing destructive run next.
+        $result = 'INSTALLED - SETUP STILL FINISHING'; $rc = 5; $status = 'InstalledSetupStillRunning'
+        $reason = "$okN/$([math]::Max($okN, $Expected)) installed, Setup still finishing at $LimitMinutes min"
     } elseif ($TimedOut) {
         $result = 'TIMED OUT'; $rc = 2; $status = 'TimedOut'; $reason = $StopReason
     } elseif ($setupOk) {
@@ -176,6 +279,13 @@ $script:failures   = New-Object System.Collections.Generic.List[string]
 $script:failLines  = New-Object System.Collections.Generic.List[string]
 $script:failedMsi  = New-Object System.Collections.Generic.List[string]
 $script:seenEvents = New-Object 'System.Collections.Generic.HashSet[long]'
+$script:evtGroups  = [ordered]@{}
+$script:knownFailures = Read-KnownFailures $KnownFailuresFile
+$script:lastCpu    = $null
+$script:phase      = 'installing'
+# Events older than Setup.exe belong to whatever ran before it (warmgr, 5 Dec: 410 such lines).
+$launch = @(Get-Process -Name 'Setup' -ErrorAction SilentlyContinue | ForEach-Object { try { $_.StartTime } catch { } } | Sort-Object)
+$script:eventsSince = if ($launch.Count -gt 0) { $launch[0] } else { $startTime.AddMinutes(-3) }
 $script:setupRc    = $null
 $script:evtErrors  = 0
 $script:evtReadable = $false
@@ -421,27 +531,32 @@ function Parse-MsiLine([string]$Path, [string]$line) {
 # ------------------------------------------------------------------
 function Poll-EventViewer {
     try {
-        $events = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'MsiInstaller'; StartTime = $since } -ErrorAction Stop
+        $events = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'MsiInstaller'; StartTime = $script:eventsSince } -ErrorAction Stop
         $script:evtReadable = $true
     } catch {
         if ($_.FullyQualifiedErrorId -like 'NoMatchingEventsFound*') { $script:evtReadable = $true }
         return
     }
-    foreach ($evt in ($events | Sort-Object RecordId)) {
-        if (-not $script:seenEvents.Add([long]$evt.RecordId)) { continue }
+    $fresh = @($events | Where-Object { $script:seenEvents.Add([long]$_.RecordId) })
+    if ($fresh.Count -eq 0) { return }
+    $script:lastProgress = Get-Date      # a new event is progress
+    foreach ($evt in ($fresh | Where-Object { Test-EventSuccess $_ } | Sort-Object RecordId)) {
         $msg = [string]$evt.Message
         $product = ''
         if ($msg -match 'Product Name: (.+?)\. Product Version') { $product = $Matches[1].Trim() }
         elseif ($msg -match 'Product:\s*(.+?)\s*--') { $product = $Matches[1].Trim() }
-        $st = $null; if ($msg -match 'status: (-?\d+)') { $st = [int]$Matches[1] }
-        $failed = ($evt.Id -eq 11708) -or ($msg -match '(?i)\bfailed\b') -or ($null -ne $st -and -not ($okCodes -contains $st))
-        if ($failed) {
-            $script:evtErrors++
-            $first = ($msg -split '[\r\n]')[0]; if ($first.Length -gt 180) { $first = $first.Substring(0, 180) + '...' }
-            Log "Event $($evt.Id): $first" "FAIL" $evt.TimeCreated.TimeOfDay
-            Add-Failure "Event $($evt.Id): $first"
-        } elseif ($evt.Id -eq 11707 -and $product -and -not (@($script:components | Where-Object { $_.Name -eq $product }).Count)) {
+        if ($product -and -not (@($script:components | Where-Object { $_.Name -eq $product }).Count)) {
             Log "[EventLog] $product - installed successfully" "EVT" $evt.TimeCreated.TimeOfDay
+        }
+    }
+    foreach ($g in (Group-InstallEvents $fresh $script:eventsSince $script:evtGroups $script:knownFailures)) {
+        $line = "Event $($g.Id): $($g.Text) (source $($g.Provider); repeats are counted)"
+        if ($g.IsFailure) {
+            $script:evtErrors++
+            Log $line "FAIL" $g.First.TimeOfDay
+            Add-Failure "Event $($g.Id): $($g.Text)"
+        } else {
+            Log $line "WARN" $g.First.TimeOfDay
         }
     }
 }
@@ -466,7 +581,8 @@ function Poll-All {
 Write-Out "==========================================================" 'Cyan'
 Log "SILENT INSTALL MONITOR STARTED"
 Log "Install root: $InstallRoot"
-Log "Poll interval: ${PollSeconds}s | Time limit: ${TimeoutMinutes}m total, ${StallMinutes}m without progress"
+Log "Poll interval: ${PollSeconds}s | Time limit: ${TimeoutMinutes}m total, ${StallMinutes}m without progress while components install"
+Log "Events read from: $($script:eventsSince.ToString('HH:mm:ss')) (Setup.exe start)"
 Log "Known messages: $($script:known.Count) ($(if (Test-Path -LiteralPath $KnownMessagesFile) { $KnownMessagesFile } else { 'built-in list' }))"
 Log "Monitor log: $monitorLog"
 Write-Out "==========================================================" 'Cyan'
@@ -511,7 +627,22 @@ while ($true) {
         $stopReason = "Time limit of $TimeoutMinutes min reached; last component: $($script:lastCompText)"
         break
     }
-    if (((Get-Date) - $script:lastProgress).TotalMinutes -ge $StallMinutes) {
+
+    $cpu = $null
+    $cpuProcs = @(Get-Process -Name 'Setup', 'msiexec' -ErrorAction SilentlyContinue)
+    if ($cpuProcs.Count -gt 0) { $cpu = [double](($cpuProcs | Measure-Object -Property CPU -Sum).Sum) }
+    if (Test-CpuProgress $script:lastCpu $cpu) { $script:lastProgress = Get-Date }
+    $script:lastCpu = $cpu
+
+    $failedN = @($script:components | Where-Object { -not $_.Ok }).Count
+    $alive = [bool](Get-Process -Name 'Setup', 'FormLoader' -ErrorAction SilentlyContinue)
+    $phase = Get-MonitorPhase $script:components.Count $ExpectedComponents $failedN $alive
+    if ($phase -ne $script:phase) {
+        $script:phase = $phase
+        if ($phase -eq 'finishing') { Log "Phase 2 - finishing: $($script:components.Count) component(s) in; waiting for Setup.exe to exit (no-progress rule off, total limit $TimeoutMinutes min)" }
+        else { Log "Phase 1 - installing components (no-progress limit $StallMinutes min)" }
+    }
+    if (Test-Stalled $phase ((Get-Date) - $script:lastProgress).TotalMinutes $StallMinutes) {
         $timedOut = $true
         $stopReason = "No progress for $StallMinutes min; last component: $($script:lastCompText)"
         break
@@ -530,7 +661,14 @@ $end = Get-Date
 $script:collectEvidence = $false
 if ($timedOut) { Log $stopReason "WARN" }
 
-$v = Get-InstallVerdict $script:components $script:setupRc $timedOut $stopReason $script:failures
+foreach ($g in $script:evtGroups.Values) {
+    $line = Format-EventGroup $g
+    Log $line $(if ($g.IsFailure) { 'FAIL' } else { 'WARN' })
+    if ($g.IsFailure) { $script:failLines.Add($line) } else { $script:warnList.Add(@{ T = $g.First.TimeOfDay; Text = $line }) }
+}
+
+$stillRunning = $timedOut -and [bool](Get-Process -Name 'Setup', 'FormLoader' -ErrorAction SilentlyContinue)
+$v = Get-InstallVerdict $script:components $script:setupRc $timedOut $stopReason $script:failures $stillRunning $TimeoutMinutes $ExpectedComponents
 if ($v.Rescued) {
     Log "Setup.exe returned $(Explain $script:setupRc) - install counted as successful (the time limit was reached, but Setup finished OK)" "OK"
 }
@@ -630,7 +768,10 @@ foreach ($k in $order) {
     if ($p.End -and $p.Time -and ($p.End -ne $p.Time)) { $tt = "$tt -> $($p.End.ToString('hh\:mm\:ss'))" }
     $phaseRows += [pscustomobject]@{ name = $p.Name; time = $tt; state = $p.State; label = $p.Label }
 }
-if ($timedOut) { $phaseRows += [pscustomobject]@{ name = "Monitor - $stopReason"; time = $end.ToString('HH:mm:ss'); state = 'fail'; label = 'TIMED OUT' } }
+if ($timedOut) {
+    $phaseRows += $(if ($status -eq 'InstalledSetupStillRunning') { [pscustomobject]@{ name = "Monitor - $reason"; time = $end.ToString('HH:mm:ss'); state = 'warn'; label = 'SETUP STILL FINISHING' } }
+                    else { [pscustomobject]@{ name = "Monitor - $stopReason"; time = $end.ToString('HH:mm:ss'); state = 'fail'; label = 'TIMED OUT' } })
+}
 
 $checks = @(
     $(if ($null -eq $script:setupRc) { [pscustomobject]@{ name = 'Setup ILog'; text = 'no final return value found'; state = 'warn' } }
@@ -638,19 +779,19 @@ $checks = @(
     $(if ($script:components.Count -eq 0) { [pscustomobject]@{ name = 'Windows Installer logs'; text = 'no product results found'; state = 'warn' } }
       else { [pscustomobject]@{ name = 'Windows Installer logs'; text = "$okN of $compTotal products OK"; state = $(if ($badN -gt 0) { 'fail' } else { 'ok' }) } }),
     $(if (-not $script:evtReadable) { [pscustomobject]@{ name = 'Event Viewer'; text = 'not readable on this machine'; state = 'skip' } }
-      else { [pscustomobject]@{ name = 'Event Viewer'; text = "$($script:evtErrors) MsiInstaller error(s)"; state = $(if ($script:evtErrors -gt 0) { 'fail' } else { 'ok' }) } })
+      else { [pscustomobject]@{ name = 'Event Viewer'; text = "$($script:evtErrors) known failure(s), $(@($script:evtGroups.Values | Where-Object { -not $_.IsFailure }).Count) other message(s) since Setup started"; state = $(if ($script:evtErrors -gt 0) { 'fail' } else { 'ok' }) } })
 )
 
 $details = @()
 if ($script:failures.Count -gt 0 -or $timedOut) {
     $lines = @()
-    if ($timedOut) { $lines += "$stopReason - the install may still be running." }
+    if ($timedOut) { $lines += $(if ($status -eq 'InstalledSetupStillRunning') { "$reason - nothing else was run." } else { "$stopReason - the install may still be running." }) }
     $lines += @($script:failures | Select-Object -First 8)
     $ev = @($script:failLines | Select-Object -Unique | Select-Object -First 10)
     if ($ev.Count -gt 0) { $lines += ''; $lines += 'Evidence from the logs:'; $lines += $ev }
     if ($copied -gt 0) { $lines += ''; $lines += "Logs copied to: $copyDir" }
     $badNames = @($badComps | ForEach-Object { $_.Name })
-    $title = if ($timedOut) { $(if ($stopReason -like 'No progress*') { 'Install stopped making progress' } else { 'Install did not finish in time' }) } elseif ($badNames.Count -gt 0) { ($badNames -join ', ') + ' - installation failed' } else { "$($script:failures.Count) problem(s) found" }
+    $title = if ($status -eq 'InstalledSetupStillRunning') { 'Installed; Setup.exe still finishing' } elseif ($timedOut) { $(if ($stopReason -like 'No progress*') { 'Install stopped making progress' } else { 'Install did not finish in time' }) } elseif ($badNames.Count -gt 0) { ($badNames -join ', ') + ' - installation failed' } else { "$($script:failures.Count) problem(s) found" }
     $details += [pscustomobject]@{ title = $title; lines = $lines }
 }
 
@@ -677,8 +818,8 @@ $resultObj = [pscustomobject]@{
     warnings = @(foreach ($w in $script:warnList) { [pscustomobject]@{ time = $w.T.ToString('hh\:mm\:ss'); text = $w.Text } })
     logs = $logs; htmlFile = $htmlFile; responseFile = $ResponseFile
     generatedBy = 'Monitor-SilentInstall.ps1'
-    sources = 'Setup ILog, MSI logs and MsiInstaller events in Event Viewer'
-    legend = 'Exit codes: <b>0</b> success &middot; <b>10</b> success, restart needed (only with /exit10) &middot; <b>1</b> install failed &middot; <b>2</b> timed out, may still be running &middot; <b>3</b> something missing (build path, Setup.exe or response file) &middot; <b>4</b> Configurator failed'
+    sources = 'Setup ILog, MSI logs and MsiInstaller events (since Setup.exe started) in Event Viewer'
+    legend = 'Exit codes: <b>0</b> success &middot; <b>10</b> success, restart needed (only with /exit10) &middot; <b>1</b> install failed &middot; <b>2</b> timed out, may still be running &middot; <b>3</b> something missing (build path, Setup.exe or response file) &middot; <b>4</b> Configurator failed &middot; <b>5</b> installed, Setup.exe still finishing'
 }
 try {
     $resultObj | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $ResultFile -Encoding UTF8

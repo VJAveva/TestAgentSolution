@@ -1,0 +1,1493 @@
+==========================================================
+[03:19:48] [INFO] SILENT INSTALL MONITOR STARTED
+[03:19:48] [INFO] Install root: C:\Program Files (x86)\Common Files\ArchestrA\Install
+[03:19:48] [INFO] Poll interval: 15s | Time limit: 50m total, 15m without progress
+[03:19:48] [INFO] Known messages: 6 (C:\TestSetup\SP2023R2SP2\Base\KnownInstallMessages.txt)
+[03:19:48] [INFO] Monitor log: C:\InstallLogs\InstallMonitor_20261205_031947.log
+==========================================================
+[03:18:28] [WARN] ILog error: at WWInstaller.XmlBasicInfo.MakeMsi(XmlNode ProductNode, Int32 orderfound, String sLocation)
+[03:19:47] [PASS] [01] Operations Control Logger (8s)
+[03:14:41] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:41] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:41] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:41] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:41] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:41] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:41] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:41] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:14:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:15:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:18:44] [EVT ] [EventLog] AVEVA Historian Web Client Docs - installed successfully
+[03:18:49] [EVT ] [EventLog] AVEVA Application Server 2023 R2 SP2 - installed successfully
+[03:18:52] [EVT ] [EventLog] AVEVA Historian - installed successfully
+[03:18:54] [EVT ] [EventLog] AVEVA Platform Common Services 8.4 - installed successfully
+[03:18:54] [EVT ] [EventLog] AVEVA System Platform Adapter - installed successfully
+[03:18:55] [EVT ] [EventLog] AVEVA HistorianDocs - installed successfully
+[03:18:57] [EVT ] [EventLog] AVEVA Historian Client Web - installed successfully
+[03:19:00] [EVT ] [EventLog] AppServerDocs - installed successfully
+[03:19:00] [EVT ] [EventLog] AVEVA OMI - installed successfully
+[03:19:02] [EVT ] [EventLog] AVEVA OMI - Base Applications - installed successfully
+[03:19:02] [EVT ] [EventLog] AVEVA OMI - Activity IDE Utility - installed successfully
+[03:19:04] [EVT ] [EventLog] AVEVA OMI - Modern Editors - installed successfully
+[03:19:04] [EVT ] [EventLog] AVEVA OMI - GR Development Toolkit - installed successfully
+[03:19:04] [EVT ] [EventLog] AVEVA OMI - Mobile Access - installed successfully
+[03:19:04] [EVT ] [EventLog] AVEVA OMI - SDK - installed successfully
+[03:19:06] [EVT ] [EventLog] AVEVA OMI - LiveMode Base Applications - installed successfully
+[03:19:08] [EVT ] [EventLog] AVEVA OMI Web - installed successfully
+[03:19:09] [EVT ] [EventLog] AVEVA InTouch HMI - installed successfully
+[03:19:11] [EVT ] [EventLog] AVEVA InTouch HMI Docs - installed successfully
+[03:19:16] [EVT ] [EventLog] AVEVA InTouch HMI Common - installed successfully
+[03:19:16] [EVT ] [EventLog] Industrial Graphics Web Server - installed successfully
+[03:19:17] [EVT ] [EventLog] AVEVA InTouchDataService - installed successfully
+[03:19:17] [EVT ] [EventLog] AVEVA InTouchOPCUAService - installed successfully
+[03:19:17] [EVT ] [EventLog] InTouch Access Anywhere Server - installed successfully
+[03:19:18] [EVT ] [EventLog] InTouch Access Anywhere Secure Gateway - installed successfully
+[03:19:19] [EVT ] [EventLog] AVEVA HistorianClient - installed successfully
+[03:19:20] [EVT ] [EventLog] AVEVA HistorianClientDocs - installed successfully
+[03:19:20] [EVT ] [EventLog] AVEVA Enterprise License Manager - installed successfully
+[03:19:21] [EVT ] [EventLog] AVEVA Enterprise License Server - installed successfully
+[03:19:22] [EVT ] [EventLog] AVEVA Enterprise License Server Translator - installed successfully
+[03:19:22] [EVT ] [EventLog] AVEVA Enterprise Licensing Platform - installed successfully
+[03:19:24] [EVT ] [EventLog] AVEVA Communication Drivers Pack 2023 R2 SP2 - installed successfully
+[03:19:24] [EVT ] [EventLog] AVEVA Auto-Build Core - installed successfully
+[03:19:24] [EVT ] [EventLog] AVEVA Core x64 - installed successfully
+[03:19:24] [EVT ] [EventLog] System Monitor Agent 1.8 - installed successfully
+[03:19:24] [EVT ] [EventLog] System Monitor Manager 1.8 - installed successfully
+[03:19:25] [EVT ] [EventLog] System Monitor Documentation - installed successfully
+[03:19:25] [EVT ] [EventLog] AVEVA Help - installed successfully
+[03:19:25] [EVT ] [EventLog] Operations Control Management Console - installed successfully
+[03:20:59] [INFO] Active: FormLoader, msiexec, Setup | Components: 1 (1 ok, 0 fail) | Elapsed: 1m 11s
+[03:21:38] [PASS] [02] AVEVA Platform Common Services 8.4 (1m 50s)
+[03:22:02] [INFO] Active: FormLoader, msiexec, Setup | Components: 2 (2 ok, 0 fail) | Elapsed: 2m 14s
+[03:22:09] [PASS] [03] AVEVA Historian (31s)
+[03:22:35] [PASS] [04] AVEVA Historian Client Web (26s)
+[03:22:39] [PASS] [05] AVEVA System Platform Adapter (3s)
+[03:22:41] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:41] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:41] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:41] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:41] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:41] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:41] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:55] [PASS] [06] AVEVA HistorianDocs (16s)
+[03:23:04] [PASS] [07] AVEVA Historian Web Client Docs (8s)
+[03:22:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:22:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:09] [INFO] Active: FormLoader, msiexec, Setup | Components: 7 (7 ok, 0 fail) | Elapsed: 3m 21s
+[03:23:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:16] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:23:16] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:24:14] [INFO] Active: FormLoader, msiexec, Setup | Components: 7 (7 ok, 0 fail) | Elapsed: 4m 27s
+[03:24:50] [PASS] [08] AVEVA Application Server 2023 R2 SP2 (1m 45s)
+[03:25:16] [INFO] Active: FormLoader, msiexec, Setup | Components: 8 (8 ok, 0 fail) | Elapsed: 5m 29s
+[03:25:44] [PASS] [09] AppServerDocs (54s)
+[03:25:46] [PASS] [10] AVEVA OMI (1s)
+[03:25:54] [PASS] [11] AVEVA OMI - Base Applications (8s)
+[03:25:55] [PASS] [12] AVEVA OMI - Activity IDE Utility (1s)
+[03:26:02] [PASS] [13] AVEVA OMI - Modern Editors (6s)
+[03:26:02] [PASS] [14] AVEVA OMI - GR Development Toolkit (<1s)
+[03:26:06] [PASS] [15] AVEVA OMI - Mobile Access (3s)
+[03:26:08] [EVT ] [EventLog] AVEVA OMI - SDK - installed successfully
+[03:26:08] [PASS] [16] AVEVA OMI - SDK (2s)
+[03:26:19] [PASS] [17] AVEVA OMI - LiveMode Base Applications (11s)
+[03:26:26] [INFO] Active: FormLoader, msiexec, Setup | Components: 17 (17 ok, 0 fail) | Elapsed: 6m 38s
+[03:26:40] [PASS] [18] AVEVA OMI Web (21s)
+[03:27:30] [INFO] Active: FormLoader, msiexec, Setup | Components: 18 (18 ok, 0 fail) | Elapsed: 7m 42s
+[03:27:58] [PASS] [19] AVEVA InTouch HMI (1m 17s)
+[03:28:27] [PASS] [20] AVEVA InTouch HMI Docs (29s)
+[03:28:35] [INFO] Active: FormLoader, msiexec, Setup | Components: 20 (20 ok, 0 fail) | Elapsed: 8m 47s
+[03:29:33] [PASS] [21] AVEVA InTouch HMI Common (1m 05s)
+[03:29:52] [INFO] Active: FormLoader, msiexec, Setup | Components: 21 (21 ok, 0 fail) | Elapsed: 10m 05s
+[03:30:03] [PASS] [22] Industrial Graphics Web Server (29s)
+[03:30:09] [PASS] [23] AVEVA InTouchDataService (6s)
+[03:30:11] [PASS] [24] AVEVA InTouchOPCUAService (2s)
+[03:30:25] [EVT ] [EventLog] AVEVA HistorianClient - installed successfully
+[03:30:25] [PASS] [25] AVEVA HistorianClient (13s)
+[03:30:38] [PASS] [26] AVEVA HistorianClientDocs (11s)
+[03:30:41] [EVT ] [EventLog] AVEVA Enterprise License Manager - installed successfully
+[03:30:41] [PASS] [27] AVEVA Enterprise License Manager (2s)
+[03:30:58] [PASS] [28] AVEVA Enterprise License Server (15s)
+[03:30:59] [PASS] [29] AVEVA Enterprise License Server Translator (<1s)
+[03:31:03] [INFO] Active: FormLoader, msiexec, Setup | Components: 29 (29 ok, 0 fail) | Elapsed: 11m 16s
+[03:31:12] [PASS] [30] AVEVA Enterprise Licensing Platform (11s)
+[03:31:22] [PASS] [31] AVEVA Communication Drivers Pack 2023 R2 SP2 (10s)
+[03:31:25] [PASS] [32] AVEVA Auto-Build Core (<1s)
+[03:31:26] [PASS] [33] AVEVA Core x64 (<1s)
+[03:31:30] [PASS] [34] System Monitor Agent 1.8 (4s)
+[03:31:47] [PASS] [35] System Monitor Manager 1.8 (16s)
+[03:31:50] [PASS] [36] System Monitor Documentation (1s)
+[03:32:04] [PASS] [37] AVEVA Help (13s)
+[03:32:05] [PASS] [38] Operations Control Management Console (<1s)
+[03:32:10] [INFO] Active: FormLoader, msiexec, Setup | Components: 38 (38 ok, 0 fail) | Elapsed: 12m 22s
+[03:33:13] [INFO] Active: FormLoader, msiexec, Setup | Components: 38 (38 ok, 0 fail) | Elapsed: 13m 25s
+[03:34:15] [INFO] Active: FormLoader, msiexec, Setup | Components: 38 (38 ok, 0 fail) | Elapsed: 14m 28s
+[03:35:20] [INFO] Active: FormLoader, msiexec, Setup | Components: 38 (38 ok, 0 fail) | Elapsed: 15m 32s
+[03:35:49] [WARN] ILog message: Boolean ConfigureSecure()SMS is not configured in the machine. So unable to configure it as HTTPS.  [known message: SMS / HTTPS is not set up on test machines - safe to ignore]
+[03:35:38] [EVT ] [EventLog] SQL Server 2025 Database Engine Services - installed successfully
+[03:35:38] [EVT ] [EventLog] SQL Server 2025 Advanced Analytics - installed successfully
+[03:35:38] [EVT ] [EventLog] SQL Server 2025 SQL Polybase - installed successfully
+[03:35:38] [EVT ] [EventLog] SQL Server 2025 Analysis Services - installed successfully
+[03:36:23] [INFO] Active: FormLoader, msiexec, Setup, SETUP | Components: 38 (38 ok, 0 fail) | Elapsed: 16m 35s
+[03:36:27] [WARN] ILog message: Cannot start service License Server Agent Service on computer '.'.  [known message: License Server Agent Service starts after the restart - safe to ignore]
+[03:36:27] [WARN] ILog message: Translator port number is empty.  [known message: Translator port is not used in this setup - safe to ignore]
+[03:37:25] [INFO] Active: FormLoader, msiexec, Setup, SETUP | Components: 38 (38 ok, 0 fail) | Elapsed: 17m 37s
+[03:38:26] [INFO] Active: FormLoader, msiexec, Setup | Components: 38 (38 ok, 0 fail) | Elapsed: 18m 39s
+[03:38:41] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:41] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:42] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:43] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:44] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:45] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:46] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:47] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:48] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:49] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:50] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:51] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:52] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:53] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:54] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:55] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:56] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:57] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:58] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:38:59] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:00] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:01] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:02] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:03] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:04] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:05] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:06] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:07] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:08] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:09] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:10] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:11] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:12] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:13] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:14] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:15] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:16] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:16] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:16] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:16] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:16] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:16] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:16] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:16] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:17] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:17] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:17] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:17] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:17] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:17] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:17] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:17] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:17] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:17] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:17] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:18] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:18] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:18] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:18] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:18] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:18] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:18] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:18] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:18] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:18] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:18] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:18] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:19] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:19] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:19] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:19] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:19] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:19] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:19] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:19] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:19] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:19] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:19] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:19] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:19] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:19] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:20] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:20] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:20] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:20] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:20] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:20] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:20] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:20] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:20] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:20] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:20] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:20] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:20] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:21] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:21] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:21] [FAIL] Event 1015: Failed to connect to server. Error: 0x80070005
+[03:39:33] [INFO] Active: FormLoader, msiexec, Setup | Components: 38 (38 ok, 0 fail) | Elapsed: 19m 46s
+[03:40:36] [INFO] Active: FormLoader, msiexec, Setup | Components: 38 (38 ok, 0 fail) | Elapsed: 20m 48s
+[03:41:38] [INFO] Active: FormLoader, Setup | Components: 38 (38 ok, 0 fail) | Elapsed: 21m 51s
+[03:42:42] [INFO] Active: FormLoader, Setup | Components: 38 (38 ok, 0 fail) | Elapsed: 22m 55s
+[03:43:45] [INFO] Active: FormLoader, Setup | Components: 38 (38 ok, 0 fail) | Elapsed: 23m 57s
+[03:44:48] [INFO] Active: FormLoader, Setup | Components: 38 (38 ok, 0 fail) | Elapsed: 25m 00s
+[03:45:50] [INFO] Active: FormLoader, Setup | Components: 38 (38 ok, 0 fail) | Elapsed: 26m 02s
+[03:46:53] [INFO] Active: FormLoader, Setup | Components: 38 (38 ok, 0 fail) | Elapsed: 27m 05s
+[03:47:57] [INFO] Active: FormLoader, Setup | Components: 38 (38 ok, 0 fail) | Elapsed: 28m 09s
+[03:49:01] [INFO] Active: FormLoader, Setup | Components: 38 (38 ok, 0 fail) | Elapsed: 29m 14s
+[03:50:04] [INFO] Active: FormLoader, Setup | Components: 38 (38 ok, 0 fail) | Elapsed: 30m 16s
+[03:51:09] [INFO] Active: FormLoader, Setup | Components: 38 (38 ok, 0 fail) | Elapsed: 31m 22s
+[03:53:03] [WARN] No progress for 15 min; last component: Operations Control Management Console at 03:32
+
+==========================================================
+[03:53:04] [FAIL] INSTALL COMPLETE - TIMED OUT
+==========================================================
+[03:53:04] [INFO] Total components: 38
+[03:53:04] [PASS] Successful: 38
+  Known messages (safe to ignore): 3
+    - SMS / HTTPS is not set up on test machines - safe to ignore
+    - License Server Agent Service starts after the restart - safe to ignore
+    - Translator port is not used in this setup - safe to ignore
+[03:53:04] [INFO] Total elapsed time: 33m 16s
+
+[03:53:04] [PASS] INSTALLED COMPONENTS:
+  [01] 03:19:47  8s       Operations Control Logger
+  [02] 03:21:38  1m 50s   AVEVA Platform Common Services 8.4
+  [03] 03:22:09  31s      AVEVA Historian
+  [04] 03:22:35  26s      AVEVA Historian Client Web
+  [05] 03:22:39  3s       AVEVA System Platform Adapter
+  [06] 03:22:55  16s      AVEVA HistorianDocs
+  [07] 03:23:04  8s       AVEVA Historian Web Client Docs
+  [08] 03:24:50  1m 45s   AVEVA Application Server 2023 R2 SP2
+  [09] 03:25:44  54s      AppServerDocs
+  [10] 03:25:46  1s       AVEVA OMI
+  [11] 03:25:54  8s       AVEVA OMI - Base Applications
+  [12] 03:25:55  1s       AVEVA OMI - Activity IDE Utility
+  [13] 03:26:02  6s       AVEVA OMI - Modern Editors
+  [14] 03:26:02  <1s      AVEVA OMI - GR Development Toolkit
+  [15] 03:26:06  3s       AVEVA OMI - Mobile Access
+  [16] 03:26:08  2s       AVEVA OMI - SDK
+  [17] 03:26:19  11s      AVEVA OMI - LiveMode Base Applications
+  [18] 03:26:40  21s      AVEVA OMI Web
+  [19] 03:27:58  1m 17s   AVEVA InTouch HMI
+  [20] 03:28:27  29s      AVEVA InTouch HMI Docs
+  [21] 03:29:33  1m 05s   AVEVA InTouch HMI Common
+  [22] 03:30:03  29s      Industrial Graphics Web Server
+  [23] 03:30:09  6s       AVEVA InTouchDataService
+  [24] 03:30:11  2s       AVEVA InTouchOPCUAService
+  [25] 03:30:25  13s      AVEVA HistorianClient
+  [26] 03:30:38  11s      AVEVA HistorianClientDocs
+  [27] 03:30:41  2s       AVEVA Enterprise License Manager
+  [28] 03:30:58  15s      AVEVA Enterprise License Server
+  [29] 03:30:59  <1s      AVEVA Enterprise License Server Translator
+  [30] 03:31:12  11s      AVEVA Enterprise Licensing Platform
+  [31] 03:31:22  10s      AVEVA Communication Drivers Pack 2023 R2 SP2
+  [32] 03:31:25  <1s      AVEVA Auto-Build Core
+  [33] 03:31:26  <1s      AVEVA Core x64
+  [34] 03:31:30  4s       System Monitor Agent 1.8
+  [35] 03:31:47  16s      System Monitor Manager 1.8
+  [36] 03:31:50  1s       System Monitor Documentation
+  [37] 03:32:04  13s      AVEVA Help
+  [38] 03:32:05  <1s      Operations Control Management Console
+==========================================================

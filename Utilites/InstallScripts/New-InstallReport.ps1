@@ -49,12 +49,13 @@ function Get-ResultStatus([string]$Status, [string]$ExitCode) {
         'Success'       { return 'Success' }
         'SuccessReboot' { return 'SuccessReboot' }
         'TimedOut'      { return 'TimedOut' }
+        'InstalledSetupStillRunning' { return 'InstalledSetupStillRunning' }
         'Missing'       { return 'PrereqMissing' }
         'PrereqMissing' { return 'PrereqMissing' }
         ''              { break }
         default         { return 'Failed' }
     }
-    switch ("$ExitCode") { '0' { 'Success' } '10' { 'SuccessReboot' } '3010' { 'SuccessReboot' } '2' { 'TimedOut' } '3' { 'PrereqMissing' } default { 'Failed' } }
+    switch ("$ExitCode") { '0' { 'Success' } '10' { 'SuccessReboot' } '3010' { 'SuccessReboot' } '2' { 'TimedOut' } '3' { 'PrereqMissing' } '5' { 'InstalledSetupStillRunning' } default { 'Failed' } }
 }
 
 function Format-ResultLine([string]$Status, [string]$Machine, [string]$Build, [string]$Ok, [string]$Total, [string]$Setup,
@@ -256,6 +257,7 @@ $subtitle = (@($r.product, $r.machine, $r.dateText) | Where-Object { $_ }) -join
 $bannerDetail = "Exit code <span style=""font-family:$MONO;font-size:15px"">$(Enc $r.exitCode)</span>"
 if ($finalStatus -eq 'ConfiguratorFailed') { $bannerKind = 'fail' }
 elseif ($finalStatus -eq 'TimedOut') { $bannerKind = 'fail' }
+elseif ($finalStatus -eq 'InstalledSetupStillRunning') { $bannerKind = 'warn' }
 if ("$($r.setupExitCode)" -ne '' -and "$($r.setupExitCode)" -ne "$($r.exitCode)") {
     $bannerDetail += " &nbsp;&middot;&nbsp; Setup $(Enc $r.setupExitCode)"
 }

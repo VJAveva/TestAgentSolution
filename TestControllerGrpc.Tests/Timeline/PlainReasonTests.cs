@@ -43,6 +43,20 @@ public sealed class PlainReasonTests
     }
 
     [Fact]
+    public void Explain_Should_SayInstalledAndSetupStillFinishing_When_TheScriptReportsInstalledSetupStillRunning()
+    {
+        // 5 Dec, warmgr: 38/38 installed, Setup.exe still running at the total limit.
+        var output = new[] { "RESULT status=InstalledSetupStillRunning machine=warmgr build=OAK_1 components=38/38 setup=- configurator=Skipped duration=00:50:00 exit=5 reason=\"38/38 installed, Setup still finishing at 50 min\" log=\"-\"" };
+
+        var p = StepFailureReasons.Explain(Bar("Install build on warmgr", "warmgr", exit: 5), output, Ctrl);
+
+        Assert.Equal(ReasonKind.InstallTimedOut, p.Kind);
+        Assert.Equal("Build installed on warmgr (38/38 installed, Setup still finishing at 50 min); the run stopped so nothing disturbs Setup.exe.", p.Text);
+        Assert.StartsWith("Check Setup.exe has exited on warmgr", p.NextAction);
+        Assert.Equal(@"\\jvgr22\c$\TestResults\OAK_1\Install\warmgr\InstallSummary_warmgr_OAK_1.html", p.SummaryPath);
+    }
+
+    [Fact]
     public void Explain_Should_SayInstalledOk_When_AnOldScriptLoggedSetupSuccessThenFailed()
     {
         // 4 Dec, jvhist: 38/38 installed, Setup.exe 3010, the 30-min watcher still reported failure.

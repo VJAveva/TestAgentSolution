@@ -121,6 +121,10 @@ public static class StepFailureReasons
             return new(ReasonKind.InstalledOk,
                 $"Installed OK on {node} (Setup.exe returned {r.Setup}); the install watcher gave up: {why}.",
                 "Raise the install time limit (the number after the response folder in the install step).", summary);
+        if (r.Status == "InstalledSetupStillRunning")
+            return new(ReasonKind.InstallTimedOut,
+                $"{(isPatch ? "Patch" : "Build")} installed on {node} ({why}); the run stopped so nothing disturbs Setup.exe.",
+                $"Check Setup.exe has exited on {node}, then re-run from the next step; raise the install time limit if this repeats.", summary);
         if (r.Status == "TimedOut")
             return new(ReasonKind.InstallTimedOut,
                 $"{what} did not finish on {node}: {why}.",

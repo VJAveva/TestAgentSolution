@@ -8,13 +8,36 @@ $report = Join-Path $scripts 'New-InstallReport.ps1'
 # Load only the pure functions of the monitor; running the script would start watching an install.
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($monitor, [ref]$null, [ref]$null)
 $parts = @($ast.FindAll({ param($n)
-    ($n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -in '$codeText', '$okCodes') -or
-    ($n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in 'Explain', 'Read-KnownMessages', 'Get-Known', 'Get-InstallVerdict')
+    ($n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -in '$codeText', '$okCodes', '$hexText') -or
+    ($n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in 'Explain', 'Read-KnownMessages', 'Get-Known', 'Get-InstallVerdict',
+        'Read-KnownFailures', 'Test-KnownFailure', 'Get-HexMeaning', 'Test-EventSuccess', 'Group-InstallEvents', 'Format-EventGroup',
+        'Get-MonitorPhase', 'Test-Stalled', 'Test-CpuProgress')
 }, $true) | ForEach-Object { $_.Extent.Text })
 . ([scriptblock]::Create($parts -join "`n"))
 
 function Comp([string]$Name, [bool]$Ok, $Code = 0) { [pscustomobject]@{ Name = $Name; Ok = $Ok; Code = $Code } }
 function Comps([int]$Count) { @(1..$Count | ForEach-Object { Comp "Component $_" $true }) }
+
+# Real monitor logs from the 5 Dec 2026 run: warmgr (38/38 installed, false "timed out") and jvhist (41/41, success).
+$fixtures = Join-Path $here 'Fixtures'
+$day = [datetime]'2026-12-05'
+function Read-FixtureEvents([string]$File) {
+    foreach ($l in (Get-Content (Join-Path $fixtures $File))) {
+        if ($l -match '^\[(\d\d:\d\d:\d\d)\] \[(?:FAIL|WARN)\] Event (\d+): (.+)$') {
+            [pscustomobject]@{ Id = [int]$Matches[2]; ProviderName = 'MsiInstaller'; TimeCreated = $day + [timespan]$Matches[1]; Message = $Matches[3] }
+        } elseif ($l -match '^\[(\d\d:\d\d:\d\d)\] \[EVT \] \[EventLog\] (.+?) - installed successfully') {
+            [pscustomobject]@{ Id = 11707; ProviderName = 'MsiInstaller'; TimeCreated = $day + [timespan]$Matches[1]; Message = "Product: $($Matches[2]) -- Installation completed successfully." }
+        }
+    }
+}
+function Get-LastStatus([string]$File) {
+    $l = @(Get-Content (Join-Path $fixtures $File) | Where-Object { $_ -match '\] \[INFO\] Active: (.+?) \| Components: (\d+) \((\d+) ok, (\d+) fail\)' })[-1]
+    [void]($l -match '\] \[INFO\] Active: (.+?) \| Components: (\d+) \((\d+) ok, (\d+) fail\)')
+    [pscustomobject]@{ Procs = $Matches[1]; Components = [int]$Matches[2]; Failed = [int]$Matches[4] }
+}
+# warmgr batch log: "[Sat 12/05/2026  3:17:44.54] [PASS] Setup.exe launched"
+$warmgrLaunch = $day.AddHours(3).AddMinutes(17).AddSeconds(44)
+$knownFailures = Read-KnownFailures (Join-Path $scripts 'KnownInstallFailures.txt')
 
 function Invoke-Report([string]$Json, [string[]]$Arguments) {
     $lines = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $report -ResultJson $Json @Arguments -ResultLine 2>&1
@@ -55,6 +78,122 @@ Describe 'Install verdict (Monitor-SilentInstall.ps1)' {
         $v = Get-InstallVerdict (Comps 2) 0 $false '' @('Event 11708: something')
         $v.Status | Should Be 'Success'
         $v.FailuresAreWarnings | Should Be $true
+    }
+}
+
+Describe 'Two phases: the no-progress rule applies only while components install' {
+    It 'is finishing, not stalled, when warmgr had 38/38 in and Setup was still alive (5 Dec)' {
+        $s = Get-LastStatus 'warmgr-20261205-InstallMonitor.txt'
+        $s.Components | Should Be 38
+        $phase = Get-MonitorPhase $s.Components 0 $s.Failed ($s.Procs -match '\bSetup\b|FormLoader')
+        $phase | Should Be 'finishing'
+        # last component 03:32, old monitor gave up at 03:53 - 21 min without a new component
+        Test-Stalled $phase 21 25 | Should Be $false
+        Test-Stalled $phase 600 25 | Should Be $false
+    }
+
+    It 'stayed finishing on jvhist for the 18 min Setup took after its last component' {
+        $s = Get-LastStatus 'jvhist-20261205-InstallMonitor.txt'
+        Get-MonitorPhase $s.Components 0 $s.Failed ($s.Procs -match '\bSetup\b|FormLoader') | Should Be 'finishing'
+    }
+
+    It 'stops after 25 min without progress before any component arrived' {
+        Get-MonitorPhase 0 0 0 $true | Should Be 'installing'
+        Test-Stalled 'installing' 24.9 25 | Should Be $false
+        Test-Stalled 'installing' 25 25 | Should Be $true
+    }
+
+    It 'keeps the no-progress rule when a component failed' {
+        Get-MonitorPhase 10 0 1 $true | Should Be 'installing'
+    }
+
+    It 'is finishing when every expected component is in, even after Setup exited' {
+        Get-MonitorPhase 41 41 0 $false | Should Be 'finishing'
+        Get-MonitorPhase 40 41 0 $false | Should Be 'installing'
+    }
+
+    It 'counts Setup/msiexec CPU time as progress' {
+        Test-CpuProgress 10.0 12.5 | Should Be $true
+        Test-CpuProgress 10.0 10.4 | Should Be $false
+        Test-CpuProgress $null 5.0 | Should Be $false
+    }
+}
+
+Describe 'Total limit while Setup.exe is still finishing' {
+    $stop = 'Time limit of 50 min reached; last component: Operations Control Management Console at 03:32'
+
+    It 'reports warmgr as InstalledSetupStillRunning, exit 5, "38/38 installed, Setup still finishing at 50 min"' {
+        $v = Get-InstallVerdict (Comps 38) $null $true $stop @() $true 50
+        $v.Status | Should Be 'InstalledSetupStillRunning'
+        $v.Rc | Should Be 5
+        $v.Reason | Should Be '38/38 installed, Setup still finishing at 50 min'
+    }
+
+    It 'stays TimedOut when Setup has exited without a result' {
+        (Get-InstallVerdict (Comps 38) $null $true $stop @() $false 50).Status | Should Be 'TimedOut'
+    }
+
+    It 'stays TimedOut when fewer than the expected components are in' {
+        (Get-InstallVerdict (Comps 30) $null $true $stop @() $true 50 38).Status | Should Be 'TimedOut'
+    }
+
+    It 'still names a failed component first' {
+        (Get-InstallVerdict @((Comp 'AVEVA Historian' $false 1603)) $null $true $stop @() $true 50).Status | Should Be 'Failed'
+    }
+
+    It 'accepts the List[object] the live script passes, empty or not' {
+        $list = New-Object System.Collections.Generic.List[object]
+        $fails = New-Object System.Collections.Generic.List[string]
+        (Get-InstallVerdict $list $null $true $stop $fails $false 50).Status | Should Be 'TimedOut'
+        foreach ($c in (Comps 38)) { $list.Add(@{ Name = $c.Name; Ok = $true; Code = 0 }) }
+        (Get-InstallVerdict $list $null $true $stop $fails $true 50).Status | Should Be 'InstalledSetupStillRunning'
+    }
+}
+
+Describe 'Event log: only since Setup.exe started, repeats collapsed, FAIL only for known failures' {
+    $warmgr = @(Read-FixtureEvents 'warmgr-20261205-InstallMonitor.txt')
+
+    It 'collapses warmgr''s 906 access-denied events after launch into one warning line' {
+        $groups = [ordered]@{}
+        $new = Group-InstallEvents $warmgr $warmgrLaunch $groups $knownFailures
+        @($new).Count | Should Be 1
+        $g = @($groups.Values)[0]
+        $g.Count | Should Be 906
+        $g.IsFailure | Should Be $false
+        Format-EventGroup $g | Should Be 'Event 1015 0x80070005 (access denied) x 906 between 03:22 and 03:39, source MsiInstaller'
+    }
+
+    It 'drops the 410 events written before Setup.exe started' {
+        $groups = [ordered]@{}
+        [void](Group-InstallEvents $warmgr $day $groups $knownFailures)
+        @($groups.Values)[0].Count | Should Be 1316
+    }
+
+    It 'adds later polls to the same line instead of a new one' {
+        $groups = [ordered]@{}
+        [void](Group-InstallEvents @($warmgr | Select-Object -First 700) $warmgrLaunch $groups $knownFailures)
+        $new = Group-InstallEvents @($warmgr | Select-Object -Skip 700) $warmgrLaunch $groups $knownFailures
+        @($new).Count | Should Be 0
+        @($groups.Values)[0].Count | Should Be 906
+    }
+
+    It 'finds nothing to report in jvhist''s successful run' {
+        $groups = [ordered]@{}
+        [void](Group-InstallEvents @(Read-FixtureEvents 'jvhist-20261205-InstallMonitor.txt') $day $groups $knownFailures)
+        $groups.Count | Should Be 0
+    }
+
+    It 'marks only known failures as FAIL, with the provider name' {
+        $events = @(
+            [pscustomobject]@{ Id = 11708; ProviderName = 'MsiInstaller'; TimeCreated = $warmgrLaunch.AddMinutes(5); Message = 'Product: AVEVA Historian -- Installation operation failed.' }
+            [pscustomobject]@{ Id = 1015; ProviderName = 'MsiInstaller'; TimeCreated = $warmgrLaunch.AddMinutes(6); Message = 'Failed to connect to server. Error: 0x80070005' }
+        )
+        $groups = [ordered]@{}
+        [void](Group-InstallEvents $events $warmgrLaunch $groups $knownFailures)
+        $byId = @{}; foreach ($g in $groups.Values) { $byId[$g.Id] = $g }
+        $byId[11708].IsFailure | Should Be $true
+        $byId[1015].IsFailure | Should Be $false
+        Format-EventGroup $byId[11708] | Should Be 'Event 11708 Product: AVEVA Historian -- Installation operation failed. at 03:22, source MsiInstaller'
     }
 }
 
@@ -114,6 +253,13 @@ Describe 'Install summary and RESULT line (New-InstallReport.ps1)' {
         $out = @(Invoke-Report (New-Result 'ok') @('-ConfiguratorStatus', 'Pass', '-ConfiguratorExit', '0', '-FinalExitCode', '0'))
         $out[-1] | Should Match '^RESULT status=SuccessReboot machine=jvhist build=OAK_SP2023R2SP2_20261204\.1 components=38/38 setup=3010 configurator=Pass duration=00:30:10 exit=0 reason="Setup\.exe returned 3010'
         $out[-1] | Should Match 'log="C:\\InstallLogs\\Install-Build_20261204\.log"$'
+    }
+
+    It 'prints status=InstalledSetupStillRunning and exit 5 when Setup was still finishing' {
+        $json = New-Result 'still' @{ status = 'InstalledSetupStillRunning'; result = 'INSTALLED - SETUP STILL FINISHING'
+                                     reason = '38/38 installed, Setup still finishing at 50 min'; exitCode = '5'; setupExitCode = ''; reboot = $false }
+        $out = @(Invoke-Report $json @('-ConfiguratorStatus', 'Skipped', '-ConfiguratorNote', 'Setup.exe still finishing', '-FinalExitCode', '5'))
+        $out[-1] | Should Match '^RESULT status=InstalledSetupStillRunning .* exit=5 reason="38/38 installed, Setup still finishing at 50 min"'
     }
 
     It 'writes InstallSummary_<machine>_<build> HTML and JSON with matching counts and no script or style blocks' {

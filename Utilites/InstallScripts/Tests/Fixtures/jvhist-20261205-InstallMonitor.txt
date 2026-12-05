@@ -1,0 +1,234 @@
+==========================================================
+[03:19:34] [INFO] SILENT INSTALL MONITOR STARTED
+[03:19:34] [INFO] Install root: C:\Program Files (x86)\Common Files\ArchestrA\Install
+[03:19:34] [INFO] Poll interval: 15s | Time limit: 50m total, 15m without progress
+[03:19:34] [INFO] Known messages: 6 (C:\TestSetup\SP2026\Base\KnownInstallMessages.txt)
+[03:19:34] [INFO] Monitor log: C:\InstallLogs\InstallMonitor_20261205_031933.log
+==========================================================
+[03:18:10] [WARN] ILog error: at WWInstaller.XmlBasicInfo.MakeMsi(XmlNode ProductNode, Int32 orderfound, String sLocation)
+[03:18:10] [WARN] ILog error: at WWInstaller.XmlBasicInfo.MakeMsi(XmlNode ProductNode, Int32 orderfound, String sLocation)
+[03:19:18] [MSI ] Static prerequisites installation starting...
+[03:19:20] [PASS] Static prerequisites installed
+[03:19:28] [PASS] [01] Operations Control Logger (8s)
+[03:18:16] [EVT ] [EventLog] AVEVA Platform Common Services 9.0.0 - installed successfully
+[03:18:17] [EVT ] [EventLog] AVEVA Historian Client Web - installed successfully
+[03:18:17] [EVT ] [EventLog] AVEVA HistorianDocs - installed successfully
+[03:18:18] [EVT ] [EventLog] AVEVA Historian - installed successfully
+[03:18:18] [EVT ] [EventLog] AVEVA System Platform Adapter - installed successfully
+[03:18:19] [EVT ] [EventLog] AVEVA Historian Web Client Docs - installed successfully
+[03:18:22] [EVT ] [EventLog] AVEVA Application Server 2026 - installed successfully
+[03:18:23] [EVT ] [EventLog] AppServerDocs - installed successfully
+[03:18:23] [EVT ] [EventLog] ArchestrASDK x64 Setup - installed successfully
+[03:18:24] [EVT ] [EventLog] AVEVA OMI - installed successfully
+[03:18:25] [EVT ] [EventLog] AVEVA OMI - Base Applications - installed successfully
+[03:18:25] [EVT ] [EventLog] AVEVA OMI - Activity IDE Utility - installed successfully
+[03:18:26] [EVT ] [EventLog] AVEVA OMI - Modern Editors - installed successfully
+[03:18:26] [EVT ] [EventLog] AVEVA OMI - GR Development Toolkit - installed successfully
+[03:18:26] [EVT ] [EventLog] AVEVA OMI - SDK - installed successfully
+[03:18:27] [EVT ] [EventLog] AVEVA OMI - LiveMode Base Applications - installed successfully
+[03:18:29] [EVT ] [EventLog] AVEVA OMI Web 2026 - installed successfully
+[03:18:30] [EVT ] [EventLog] AVEVA InTouch HMI - installed successfully
+[03:18:31] [EVT ] [EventLog] AVEVA InTouch HMI Docs - installed successfully
+[03:18:36] [EVT ] [EventLog] AVEVA InTouch HMI Common - installed successfully
+[03:18:37] [EVT ] [EventLog] AVEVA InTouch Web Runtime Converters - installed successfully
+[03:18:37] [EVT ] [EventLog] AVEVA InTouchDataService - installed successfully
+[03:18:37] [EVT ] [EventLog] AVEVA InTouchOPCUAService - installed successfully
+[03:18:37] [EVT ] [EventLog] AVEVA InTouchScriptingService - installed successfully
+[03:18:38] [EVT ] [EventLog] AVEVA InTouchLGHService - installed successfully
+[03:18:38] [EVT ] [EventLog] AVEVA InTouch Service Manager - installed successfully
+[03:18:38] [EVT ] [EventLog] InsightPublisher - installed successfully
+[03:18:38] [EVT ] [EventLog] AVEVA HistorianClient - installed successfully
+[03:18:39] [EVT ] [EventLog] AVEVA HistorianClientDocs - installed successfully
+[03:18:39] [EVT ] [EventLog] AVEVA Enterprise License Manager - installed successfully
+[03:18:41] [EVT ] [EventLog] AVEVA Enterprise License Server - installed successfully
+[03:18:41] [EVT ] [EventLog] AVEVA Enterprise License Server Translator - installed successfully
+[03:18:42] [EVT ] [EventLog] AVEVA Enterprise Licensing Platform - installed successfully
+[03:18:43] [EVT ] [EventLog] AVEVA Communication Drivers Pack 2026 - installed successfully
+[03:18:43] [EVT ] [EventLog] AVEVA Auto-Build Core - installed successfully
+[03:18:43] [EVT ] [EventLog] AVEVA Core x64 - installed successfully
+[03:18:43] [EVT ] [EventLog] AVEVA System Monitor Agent 2.0 - installed successfully
+[03:18:44] [EVT ] [EventLog] AVEVA System Monitor Manager 2.0 - installed successfully
+[03:18:44] [EVT ] [EventLog] System Monitor Documentation - installed successfully
+[03:18:44] [EVT ] [EventLog] Operations Control Management Console - installed successfully
+[03:19:20] [EVT ] [EventLog] Microsoft OLE DB Driver 19 for SQL Server - installed successfully
+[03:20:39] [INFO] Active: FormLoader, msiexec, Setup | Components: 1 (1 ok, 0 fail) | Elapsed: 1m 06s
+[03:21:25] [EVT ] [EventLog] AVEVA Platform Common Services 9.0.0 - installed successfully
+[03:21:25] [PASS] [02] AVEVA Platform Common Services 9.0.0 (1m 56s)
+[03:21:41] [INFO] Active: FormLoader, msiexec, Setup | Components: 2 (2 ok, 0 fail) | Elapsed: 2m 08s
+[03:21:51] [PASS] [03] AVEVA Historian (25s)
+[03:22:09] [PASS] [04] AVEVA Historian Client Web (18s)
+[03:22:11] [PASS] [05] AVEVA System Platform Adapter (1s)
+[03:22:12] [PASS] [06] AVEVA HistorianDocs (1s)
+[03:22:17] [PASS] [07] AVEVA Historian Web Client Docs (5s)
+[03:22:51] [INFO] Active: FormLoader, msiexec, Setup | Components: 7 (7 ok, 0 fail) | Elapsed: 3m 17s
+[03:23:55] [INFO] Active: FormLoader, msiexec, Setup | Components: 7 (7 ok, 0 fail) | Elapsed: 4m 22s
+[03:24:35] [PASS] [08] AVEVA Application Server 2026 (2m 16s)
+[03:24:43] [PASS] [09] AppServerDocs (7s)
+[03:24:44] [PASS] [10] ArchestrASDK x64 Setup (1s)
+[03:24:45] [PASS] [11] AVEVA OMI (1s)
+[03:25:01] [INFO] Active: FormLoader, msiexec, Setup | Components: 11 (11 ok, 0 fail) | Elapsed: 5m 28s
+[03:25:03] [PASS] [12] AVEVA OMI - Base Applications (17s)
+[03:25:05] [PASS] [13] AVEVA OMI - Activity IDE Utility (1s)
+[03:25:09] [PASS] [14] AVEVA OMI - Modern Editors (4s)
+[03:25:10] [PASS] [15] AVEVA OMI - GR Development Toolkit (<1s)
+[03:25:13] [PASS] [16] AVEVA OMI - SDK (3s)
+[03:25:21] [PASS] [17] AVEVA OMI - LiveMode Base Applications (7s)
+[03:26:00] [PASS] [18] AVEVA OMI Web 2026 (39s)
+[03:26:12] [INFO] Active: FormLoader, msiexec, Setup | Components: 18 (18 ok, 0 fail) | Elapsed: 6m 39s
+[03:27:15] [INFO] Active: FormLoader, msiexec, Setup | Components: 18 (18 ok, 0 fail) | Elapsed: 7m 42s
+[03:27:21] [PASS] [19] AVEVA InTouch HMI (1m 20s)
+[03:27:23] [PASS] [20] AVEVA InTouch HMI Docs (2s)
+[03:28:22] [INFO] Active: FormLoader, msiexec, Setup | Components: 20 (20 ok, 0 fail) | Elapsed: 8m 49s
+[03:28:33] [PASS] [21] AVEVA InTouch HMI Common (1m 09s)
+[03:28:45] [PASS] [22] AVEVA InTouch Web Runtime Converters (11s)
+[03:28:51] [PASS] [23] AVEVA InTouchDataService (6s)
+[03:28:54] [PASS] [24] AVEVA InTouchOPCUAService (3s)
+[03:28:59] [PASS] [25] AVEVA InTouchScriptingService (5s)
+[03:29:01] [PASS] [26] AVEVA InTouchLGHService (2s)
+[03:29:09] [PASS] [27] AVEVA InTouch Service Manager (7s)
+[03:29:10] [PASS] [28] InsightPublisher (1s)
+[03:29:31] [INFO] Active: FormLoader, msiexec, Setup | Components: 28 (28 ok, 0 fail) | Elapsed: 9m 58s
+[03:29:40] [PASS] [29] AVEVA HistorianClient (29s)
+[03:29:41] [PASS] [30] AVEVA HistorianClientDocs (<1s)
+[03:29:42] [PASS] [31] AVEVA Enterprise License Manager (1s)
+[03:29:56] [PASS] [32] AVEVA Enterprise License Server (13s)
+[03:29:56] [PASS] [33] AVEVA Enterprise License Server Translator (<1s)
+[03:30:08] [PASS] [34] AVEVA Enterprise Licensing Platform (11s)
+[03:30:21] [PASS] [35] AVEVA Communication Drivers Pack 2026 (13s)
+[03:30:22] [PASS] [36] AVEVA Auto-Build Core (<1s)
+[03:30:24] [PASS] [37] AVEVA Core x64 (1s)
+[03:30:31] [PASS] [38] AVEVA System Monitor Agent 2.0 (7s)
+[03:30:47] [INFO] Active: FormLoader, msiexec, Setup | Components: 38 (38 ok, 0 fail) | Elapsed: 11m 14s
+[03:30:47] [PASS] [39] AVEVA System Monitor Manager 2.0 (16s)
+[03:30:48] [PASS] [40] System Monitor Documentation (<1s)
+[03:30:48] [PASS] [41] Operations Control Management Console (<1s)
+[03:31:49] [INFO] Active: FormLoader, msiexec, Setup | Components: 41 (41 ok, 0 fail) | Elapsed: 12m 16s
+[03:32:51] [INFO] Active: FormLoader, msiexec, Setup | Components: 41 (41 ok, 0 fail) | Elapsed: 13m 18s
+[03:33:52] [INFO] Active: FormLoader, msiexec, Setup | Components: 41 (41 ok, 0 fail) | Elapsed: 14m 19s
+[03:35:06] [INFO] Active: FormLoader, msiexec, Setup | Components: 41 (41 ok, 0 fail) | Elapsed: 15m 33s
+[03:36:10] [INFO] Active: FormLoader, Setup | Components: 41 (41 ok, 0 fail) | Elapsed: 16m 37s
+[03:37:11] [INFO] Active: FormLoader, Setup | Components: 41 (41 ok, 0 fail) | Elapsed: 17m 38s
+[03:37:40] [WARN] ILog message: Boolean ConfigureSecure()SMS is not configured in the machine. So unable to configure it as HTTPS.  [known message: SMS / HTTPS is not set up on test machines - safe to ignore]
+[03:38:14] [INFO] Active: FormLoader, msiexec, Setup | Components: 41 (41 ok, 0 fail) | Elapsed: 18m 41s
+[03:38:17] [WARN] ILog message: Cannot start service License Server Agent Service on computer '.'.  [known message: License Server Agent Service starts after the restart - safe to ignore]
+[03:38:18] [WARN] ILog message: Translator port number is empty.  [known message: Translator port is not used in this setup - safe to ignore]
+[03:39:06] [EVT ] [EventLog] Azure Connected Machine Agent - installed successfully
+[03:39:16] [INFO] Active: FormLoader, msiexec, Setup | Components: 41 (41 ok, 0 fail) | Elapsed: 19m 43s
+[03:39:43] [EVT ] [EventLog] Microsoft ASP.NET Core Runtime - 10.0.15 (x64) - installed successfully
+[03:39:50] [CFG ] Post-install config: AVEVA Web Client:Role Management,AVEVA Web Client:Settings
+[03:39:50] [CFG ] Post-install config: AVEVA Enterprise Licensing:Secure Setting,AVEVA Enterprise Licensing:LicAPI2,AVEVA InTouch HMI:InTouchRegistration,AVEVA System Platform:Bootstrap,AVEVA System Platform:ApplicationServerGrpc,Common Platform:LicenseModePlugin,AVEVA Historian:Historian,AVEVA Historian:Extensions,AVEVA Historian:Security,AVEVA Historian:Search,AVEVA Historian:IDAS,AVEVA System Monitor:Alert Email Server,AVEVA System Monitor:System Monitor Registration,AVEVA System Monitor:System Monitor Manager,AVEVA Web Client:Role Management,AVEVA Web Client:Settings,Common Platform:ASBRuntime,Common Platform:AimFidps
+[03:39:50] [CFG ] Post-install config: Common Platform:ASBRuntime
+[03:39:50] [MSI ] Configurator launched - individual MSI installs now running...
+[03:39:56] [EVT ] [EventLog] Microsoft ASP.NET Core Runtime - 10.0.15 (x86) - installed successfully
+[03:40:13] [EVT ] [EventLog] Microsoft .NET Host - 10.0.15 (x64) - installed successfully
+[03:40:13] [EVT ] [EventLog] Microsoft .NET Host FX Resolver - 10.0.15 (x64) - installed successfully
+[03:40:16] [EVT ] [EventLog] Microsoft .NET Runtime - 10.0.15 (x64) - installed successfully
+[03:40:17] [INFO] Active: Configurator, FormLoader, msiexec, Setup | Components: 41 (41 ok, 0 fail) | Elapsed: 20m 44s
+[03:40:19] [EVT ] [EventLog] Microsoft Windows Desktop Runtime - 10.0.15 (x64) - installed successfully
+[03:40:39] [EVT ] [EventLog] Microsoft .NET Host - 10.0.15 (x86) - installed successfully
+[03:40:39] [EVT ] [EventLog] Microsoft .NET Host FX Resolver - 10.0.15 (x86) - installed successfully
+[03:40:42] [EVT ] [EventLog] Microsoft .NET Runtime - 10.0.15 (x86) - installed successfully
+[03:40:45] [EVT ] [EventLog] Microsoft Windows Desktop Runtime - 10.0.15 (x86) - installed successfully
+[03:41:04] [CFG ] Post-install config: AVEVA System Platform:ApplicationServerGrpc
+[03:41:04] [MSI ] Configurator launched - individual MSI installs now running...
+[03:41:19] [INFO] Active: Configurator, FormLoader, msiexec, Setup | Components: 41 (41 ok, 0 fail) | Elapsed: 21m 46s
+[03:41:38] [CFG ] Post-install config: AVEVA System Platform:Bootstrap
+[03:41:38] [MSI ] Configurator launched - individual MSI installs now running...
+[03:41:45] [CFG ] Post-install config: AVEVA Historian:Historian
+[03:41:45] [MSI ] Configurator launched - individual MSI installs now running...
+[03:42:20] [INFO] Active: Configurator, FormLoader, msiexec, Setup | Components: 41 (41 ok, 0 fail) | Elapsed: 22m 47s
+[03:43:21] [INFO] Active: Configurator, FormLoader, msiexec, Setup | Components: 41 (41 ok, 0 fail) | Elapsed: 23m 48s
+[03:44:22] [INFO] Active: Configurator, FormLoader, msiexec, Setup | Components: 41 (41 ok, 0 fail) | Elapsed: 24m 49s
+[03:45:12] [CFG ] Post-install config: AVEVA Historian:Security
+[03:45:12] [MSI ] Configurator launched - individual MSI installs now running...
+[03:45:14] [EVT ] [EventLog] SQL Server 2022 Database Engine Services - installed successfully
+[03:45:14] [EVT ] [EventLog] SQL Server 2022 Advanced Analytics - installed successfully
+[03:45:14] [EVT ] [EventLog] SQL Server 2022 Analysis Services - installed successfully
+[03:45:24] [INFO] Active: Configurator, FormLoader, msiexec, Setup, SETUP | Components: 41 (41 ok, 0 fail) | Elapsed: 25m 51s
+[03:45:28] [CFG ] Post-install config: AVEVA Historian:Search
+[03:45:28] [MSI ] Configurator launched - individual MSI installs now running...
+[03:45:44] [CFG ] Post-install config: AVEVA Historian:Extensions
+[03:45:44] [MSI ] Configurator launched - individual MSI installs now running...
+[03:45:47] [CFG ] Post-install config: AVEVA System Monitor:System Monitor Registration
+[03:45:47] [MSI ] Configurator launched - individual MSI installs now running...
+[03:45:50] [CFG ] Post-install config: AVEVA System Monitor:System Monitor Manager
+[03:45:50] [MSI ] Configurator launched - individual MSI installs now running...
+[03:45:53] [CFG ] Post-install config: AVEVA System Monitor:Alert Email Server
+[03:45:53] [MSI ] Configurator launched - individual MSI installs now running...
+[03:46:03] [CFG ] Post-install config: AVEVA InTouch HMI:InTouchRegistration
+[03:46:03] [MSI ] Configurator launched - individual MSI installs now running...
+[03:46:11] [CFG ] Post-install config: AVEVA Web Client:Role Management
+[03:46:11] [MSI ] Configurator launched - individual MSI installs now running...
+[03:46:17] [CFG ] Post-install config: AVEVA Web Client:Settings
+[03:46:17] [MSI ] Configurator launched - individual MSI installs now running...
+[03:46:20] [CFG ] Post-install config: AVEVA Enterprise Licensing:Secure Setting
+[03:46:20] [MSI ] Configurator launched - individual MSI installs now running...
+[03:46:22] [CFG ] Post-install config: AVEVA Enterprise Licensing:LicAPI2
+[03:46:22] [MSI ] Configurator launched - individual MSI installs now running...
+[03:46:25] [INFO] Active: Configurator, FormLoader, msiexec, Setup, SETUP | Components: 41 (41 ok, 0 fail) | Elapsed: 26m 52s
+[03:46:34] [CFG ] Post-install config: Common Platform:LicenseModePlugin
+[03:46:34] [MSI ] Configurator launched - individual MSI installs now running...
+[03:46:36] [CFG ] Post-install config: AVEVA Historian:IDAS
+[03:46:36] [MSI ] Configurator launched - individual MSI installs now running...
+[03:46:39] [CFG ] Post-install config: Common Platform:AimFidps
+[03:46:39] [MSI ] Configurator launched - individual MSI installs now running...
+[03:46:43] [PASS] Setup.exe final return code: 3010 (SUCCESS - reboot required)
+[03:46:41] [EVT ] [EventLog] Microsoft SQL Server 2022 Setup (English) - installed successfully
+[03:47:26] [INFO] Active: msiexec, SETUP | Components: 41 (41 ok, 0 fail) | Elapsed: 27m 53s
+[03:48:27] [INFO] Active: msiexec, SETUP | Components: 41 (41 ok, 0 fail) | Elapsed: 28m 54s
+
+==========================================================
+[03:48:46] [PASS] INSTALL COMPLETE - SUCCESS - REBOOT REQUIRED
+==========================================================
+[03:48:46] [INFO] Total components: 41
+[03:48:46] [PASS] Successful: 41
+  Known messages (safe to ignore): 3
+    - SMS / HTTPS is not set up on test machines - safe to ignore
+    - License Server Agent Service starts after the restart - safe to ignore
+    - Translator port is not used in this setup - safe to ignore
+[03:48:46] [INFO] Setup.exe return code: 3010
+[03:48:46] [INFO] Total elapsed time: 29m 13s
+
+[03:48:46] [PASS] INSTALLED COMPONENTS:
+  [01] 03:19:28  8s       Operations Control Logger
+  [02] 03:21:25  1m 56s   AVEVA Platform Common Services 9.0.0
+  [03] 03:21:51  25s      AVEVA Historian
+  [04] 03:22:09  18s      AVEVA Historian Client Web
+  [05] 03:22:11  1s       AVEVA System Platform Adapter
+  [06] 03:22:12  1s       AVEVA HistorianDocs
+  [07] 03:22:17  5s       AVEVA Historian Web Client Docs
+  [08] 03:24:35  2m 16s   AVEVA Application Server 2026
+  [09] 03:24:43  7s       AppServerDocs
+  [10] 03:24:44  1s       ArchestrASDK x64 Setup
+  [11] 03:24:45  1s       AVEVA OMI
+  [12] 03:25:03  17s      AVEVA OMI - Base Applications
+  [13] 03:25:05  1s       AVEVA OMI - Activity IDE Utility
+  [14] 03:25:09  4s       AVEVA OMI - Modern Editors
+  [15] 03:25:10  <1s      AVEVA OMI - GR Development Toolkit
+  [16] 03:25:13  3s       AVEVA OMI - SDK
+  [17] 03:25:21  7s       AVEVA OMI - LiveMode Base Applications
+  [18] 03:26:00  39s      AVEVA OMI Web 2026
+  [19] 03:27:21  1m 20s   AVEVA InTouch HMI
+  [20] 03:27:23  2s       AVEVA InTouch HMI Docs
+  [21] 03:28:33  1m 09s   AVEVA InTouch HMI Common
+  [22] 03:28:45  11s      AVEVA InTouch Web Runtime Converters
+  [23] 03:28:51  6s       AVEVA InTouchDataService
+  [24] 03:28:54  3s       AVEVA InTouchOPCUAService
+  [25] 03:28:59  5s       AVEVA InTouchScriptingService
+  [26] 03:29:01  2s       AVEVA InTouchLGHService
+  [27] 03:29:09  7s       AVEVA InTouch Service Manager
+  [28] 03:29:10  1s       InsightPublisher
+  [29] 03:29:40  29s      AVEVA HistorianClient
+  [30] 03:29:41  <1s      AVEVA HistorianClientDocs
+  [31] 03:29:42  1s       AVEVA Enterprise License Manager
+  [32] 03:29:56  13s      AVEVA Enterprise License Server
+  [33] 03:29:56  <1s      AVEVA Enterprise License Server Translator
+  [34] 03:30:08  11s      AVEVA Enterprise Licensing Platform
+  [35] 03:30:21  13s      AVEVA Communication Drivers Pack 2026
+  [36] 03:30:22  <1s      AVEVA Auto-Build Core
+  [37] 03:30:24  1s       AVEVA Core x64
+  [38] 03:30:31  7s       AVEVA System Monitor Agent 2.0
+  [39] 03:30:47  16s      AVEVA System Monitor Manager 2.0
+  [40] 03:30:48  <1s      System Monitor Documentation
+  [41] 03:30:48  <1s      Operations Control Management Console
+==========================================================

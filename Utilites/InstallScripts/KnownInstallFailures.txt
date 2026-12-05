@@ -1,0 +1,6 @@
+# Event Viewer texts that count as an install FAILURE (one regex per line).
+# Every other MsiInstaller event is shown as a warning with a count, never as FAIL.
+# Read by Monitor-SilentInstall.ps1 from the folder it runs in.
+Installation operation failed
+Installation failed
+error status: (?!0\.|3010\.|1641\.)\d+

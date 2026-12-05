@@ -35,8 +35,10 @@ REM
 REM  Rules:
 REM    - Setup.exe decides: 0, 3010 or 1641 with no failed component is
 REM      a success, even when the time limit was reached at that moment.
-REM    - Time limit: 50 min in total, or 15 min without progress (no new
-REM      component and no install log growing). The message says which.
+REM    - Time limit: 50 min in total. While components install, also 25 min
+REM      without progress (no new component or event, no install log
+REM      growing, no Setup/msiexec CPU). Once components are in and Setup
+REM      is finishing, only the total limit applies.
 REM    - Messages in KnownInstallMessages.txt are WARN, never FAIL.
 REM
 REM  Exit codes:
@@ -47,9 +49,11 @@ REM    2  = timed out / no progress - the install may still be running
 REM    3  = something missing (build path, Setup.exe, response file or
 REM         a script next to this batch)
 REM    4  = installed, but the Configurator failed
+REM    5  = every component installed, Setup.exe still finishing at the
+REM         total limit; Configurator not run
 REM
 REM  Last line of the output, always:
-REM    RESULT status=Success|SuccessReboot|Failed|TimedOut|PrereqMissing
+REM    RESULT status=Success|SuccessReboot|Failed|TimedOut|PrereqMissing|InstalledSetupStillRunning
 REM           machine=... build=... components=ok/total setup=...
 REM           configurator=... duration=hh:mm:ss exit=N reason="..." log="..."
 REM
@@ -64,7 +68,7 @@ set "BUILD_PATH="
 set "MACHINE="
 set "RESPONSE_ARG="
 set "TIMEOUT_MIN="
-set "STALL_MIN=15"
+set "STALL_MIN=25"
 set "EXIT10=0"
 set "CTRL=%CONTROLLER_NODE%"
 set "_POS=0"
@@ -95,7 +99,7 @@ set /a "_TO=TIMEOUT_MIN" 2>nul
 if !_TO! LSS 50 set "_TO_RAISED=!TIMEOUT_MIN!"
 if !_TO! LSS 50 set "TIMEOUT_MIN=50"
 set /a "_ST=STALL_MIN" 2>nul
-if !_ST! LSS 5 set "STALL_MIN=15"
+if !_ST! LSS 5 set "STALL_MIN=25"
 
 REM ---- Files next to this batch ----
 set "MONITOR_PS1=!SCRIPT_DIR!Monitor-SilentInstall.ps1"
@@ -204,6 +208,7 @@ call :Log "[INFO] Monitor exit code !MONITOR_EXIT!"
 set "REBOOT=0"
 if "!MONITOR_EXIT!"=="3010" set "REBOOT=1"
 if "!MONITOR_EXIT!"=="2" goto :TimedOut
+if "!MONITOR_EXIT!"=="5" goto :StillFinishing
 if "!MONITOR_EXIT!"=="0" goto :RunConfigurator
 if "!MONITOR_EXIT!"=="3010" goto :RunConfigurator
 goto :InstallFailed
@@ -251,6 +256,12 @@ exit /b 4
 call :Log "[FAIL] Install did not finish within the limits - it may still be running. Configurator skipped"
 call :Report Skipped - "install did not finish" 2
 exit /b 2
+
+REM Every component is in; Setup.exe is still finishing. Run nothing that could disturb it.
+:StillFinishing
+call :Log "[WARN] All components installed, Setup.exe still finishing at !TIMEOUT_MIN! min. Configurator skipped"
+call :Report Skipped - "Setup.exe still finishing" 5
+exit /b 5
 
 :InstallFailed
 call :Log "[FAIL] BUILD INSTALLATION FAILED on !MACHINE! - Configurator skipped"
