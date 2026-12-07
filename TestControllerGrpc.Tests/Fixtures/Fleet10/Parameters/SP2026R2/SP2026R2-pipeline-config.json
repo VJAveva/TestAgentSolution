@@ -15,10 +15,11 @@
     "_Response": "C:\\TestSetup\\SP2026R2\\Base\\ResponseFiles",
     "_BuildNumber": "OAK_main_20261117.3",
     "_DropLocation": "\\\\DevTFSBldoaksp\\REPL\\Ado\\SP\\OAK_main_20261117.3",
+    "_WarmRDIFolder": "C:\\TestSetup\\WarmRDI\\SP2026R2",
     "_RcloudUser": "teamautotest1",
-    "_RcloudPassword": "<copy from current file on JVGR22>",
+    "_RcloudPassword": "(fixture - not a real password)",
     "_VCloudUser": "teamautotest1",
-    "_VCloudPassword": "<copy from current file on JVGR22>"
+    "_VCloudPassword": "(fixture - not a real password)"
   },
   "Profiles": {
     "Sanity": {
@@ -37,10 +38,18 @@
       "_Agent4": "warmhist",
       "_AgentsGroup": "warmgr,warmpri,warmbak,warmhist",
       "_WarmRedundancy": "true"
+    },
+    "SPTest": {
+      "_Agent1": "sptestgr1",
+      "_Agent2": "sptestrn1",
+      "_Agent3": "sptestrn2",
+      "_AgentsGroup": "sptestgr1,sptestrn1,sptestrn2",
+      "_WarmRedundancy": "false"
     }
   },
   "Pipelines": {
     "SP2026R2-Five Nodes": {},
-    "SP2026R2-WARM Setup": {}
+    "SP2026R2-WARM Setup": {},
+    "SP2026R2-Three Nodes": {}
   }
 }

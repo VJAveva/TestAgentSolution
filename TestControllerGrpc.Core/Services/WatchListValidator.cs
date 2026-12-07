@@ -66,7 +66,7 @@ public static class WatchListValidator
             var context = $"WatchItem[{wi.Tag}]";
 
             if (!tags.Add(wi.Tag))
-                errors.Add(new(context, wi.Tag, $"Duplicate WatchItem tag '{wi.Tag}'"));
+                errors.Add(new(context, wi.Tag, $"Duplicate WatchItem tag '{wi.Tag}'", RuleIds.TagUnique));
 
             if (string.IsNullOrWhiteSpace(wi.Path))
                 errors.Add(new(context, wi.Tag, "WatchItem.Path is required"));
@@ -123,7 +123,7 @@ public static class WatchListValidator
                         string.Equals(t.ID, refNode.TemplateID, StringComparison.OrdinalIgnoreCase)))
                     {
                         errors.Add(new(context, refNode.TemplateID,
-                            $"Ref references unknown template '{refNode.TemplateID}'"));
+                            $"Ref references unknown template '{refNode.TemplateID}'", RuleIds.TemplateExists));
                     }
                     break;
 
@@ -224,7 +224,7 @@ public static class WatchListValidator
     {
         // Reuse the single source of truth for blocking errors, then layer warnings.
         var issues = Validate(config)
-            .Select(e => new ValidationIssue(WatchIssueSeverity.Error, e.Context, e.Message))
+            .Select(e => new ValidationIssue(WatchIssueSeverity.Error, e.Context, e.Message, RuleId: e.RuleId))
             .ToList();
 
         foreach (var wi in config.WatchItems)
@@ -277,7 +277,7 @@ public static class WatchListValidator
                 sourceFailed = true;
                 issues.Add(new(WatchIssueSeverity.Error, initPath,
                     $"Parameter file '{init.ParameterFile}' does not exist.",
-                    "The run will stop before any action until this file is present."));
+                    "The run will stop before any action until this file is present.", RuleIds.ParamFileExists));
                 continue;
             }
 
@@ -359,7 +359,7 @@ public static class WatchListValidator
             var tags = string.Join(", ", collision.Select(item => item.Tag));
             foreach (var item in collision)
                 issues.Add(new(WatchIssueSeverity.Error, $"WatchItem[{item.Tag}]",
-                    $"Trigger Path + Filter collides with another WatchItem ({tags})."));
+                    $"Trigger Path + Filter collides with another WatchItem ({tags}).", RuleId: RuleIds.TagUnique));
         }
     }
 
@@ -626,14 +626,15 @@ public sealed record ValidationIssue(
     WatchIssueSeverity Severity,
     string NodePath,
     string Message,
-    string? FixHint = null)
+    string? FixHint = null,
+    string? RuleId = null)
 {
     public override string ToString() =>
         $"[{Severity}] {NodePath}: {Message}" + (FixHint is null ? "" : $" ({FixHint})");
 }
 
 /// <summary>Represents a single validation error found in a WatchList configuration.</summary>
-public sealed record WatchListValidationError(string Context, string Tag, string Message)
+public sealed record WatchListValidationError(string Context, string Tag, string Message, string? RuleId = null)
 {
     public override string ToString() => $"[{Context}] {Message}";
 }

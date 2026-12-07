@@ -17,11 +17,12 @@
     "_DropLocation": "\\\\DevTFSBldoaksp\\REPL\\Ado\\SP-2023-R2-SP2\\OAK_SP-2023-R2-SP2_20260926.2",
     "_PatchInstaller": "C:\\TestSetup\\SP2023R2SP2\\Patch\\Install_WSP_Patch.bat",
     "_PatchSetup": "SP2023R2SP2_Patch01.exe",
+    "_WarmRDIFolder": "C:\\TestSetup\\WarmRDI\\SP2023R2SP2",
     "_PatchResponse": "C:\\TestSetup\\SP2023R2SP2\\ResponseFiles",
     "_RcloudUser": "teamautotest1",
-    "_RcloudPassword": "<copy from current file on JVGR22>",
+    "_RcloudPassword": "(fixture - not a real password)",
     "_VCloudUser": "teamautotest1",
-    "_VCloudPassword": "<copy from current file on JVGR22>"
+    "_VCloudPassword": "(fixture - not a real password)"
   },
   "Profiles": {
     "Sanity": {
@@ -40,6 +41,13 @@
       "_Agent4": "warmhist",
       "_AgentsGroup": "warmgr,warmpri,warmbak,warmhist",
       "_WarmRedundancy": "true"
+    },
+    "SPTest": {
+      "_Agent1": "sptestgr1",
+      "_Agent2": "sptestrn1",
+      "_Agent3": "sptestrn2",
+      "_AgentsGroup": "sptestgr1,sptestrn1,sptestrn2",
+      "_WarmRedundancy": "false"
     }
   },
   "Pipelines": {
@@ -50,6 +58,11 @@
     },
     "SP2023R2SP2-WARM Setup": {},
     "SP2023R2SP2P01-WARM Setup": {
+      "_PatchBuilds": "\\\\DevTFSBldoaksp\\REPL\\Ado\\SP-Patch\\OAK_SP2023R2SP2-P01_20261125.5",
+      "_PatchDropLocation": "\\\\DevTFSBldoaksp\\REPL\\Ado\\SP-Patch\\OAK_SP2023R2SP2-P01_20261125.5"
+    },
+    "SP2023R2SP2-Three Nodes": {},
+    "SP2023R2SP2P01-Three Nodes": {
       "_PatchBuilds": "\\\\DevTFSBldoaksp\\REPL\\Ado\\SP-Patch\\OAK_SP2023R2SP2-P01_20261125.5",
       "_PatchDropLocation": "\\\\DevTFSBldoaksp\\REPL\\Ado\\SP-Patch\\OAK_SP2023R2SP2-P01_20261125.5"
     }

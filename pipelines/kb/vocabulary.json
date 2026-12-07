@@ -1,0 +1,19 @@
+// A6 Vocabulary (seed). Learned synonyms are added to the learned store, not here.
+{
+  "pool": {
+    "Sanity": ["sanity", "five nodes", "five node", "5 nodes", "5 node", "fivenodes", "jv pool", "smoke pool"],
+    "Warm":   ["warm setup", "warm pool", "redundancy pool", "warm nodes", "wrm", "warm"],
+    "SPTest": ["sptest", "three nodes", "three node", "3 nodes", "3 node", "threenodes", "new nodes"]
+  },
+  "patch": {
+    "both":    ["with and without patch", "with and without p01", "both variants", "base and patch"],
+    "with":    ["p01", "patch", "hotfix", "with patch", "on top"],
+    "without": ["no patch", "base only", "release only", "without patch"]
+  },
+  "tests": {
+    "none":  ["install only", "just install", "no tests", "without tests"],
+    "smoke": ["smoke", "sanity tests"],
+    "warm":  ["rdi", "warm tests", "rdi and warm"]
+  },
+  "all_releases": ["all releases", "every release", "each release", "all three releases"]
+}

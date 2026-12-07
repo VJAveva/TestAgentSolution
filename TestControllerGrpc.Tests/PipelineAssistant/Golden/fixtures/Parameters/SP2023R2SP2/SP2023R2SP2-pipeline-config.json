@@ -1,0 +1,69 @@
+{
+  "Version": 1,
+  "Global": {
+    "_ControllerName": "jvgr22",
+    "_ReleaseName": "SP2023R2SP2",
+    "_Product": "AVEVA System Platform",
+    "_EmailCheck": "vinodkumar.javvadi@aveva.com",
+    "_OrgName": "AppServerPool2",
+    "_RevertAgentsDirectory": "C:\\TestSetup\\RevertAgents",
+    "_SetupFolder": "TestSetup\\Common",
+    "_BinariesFolder": "TestSetup\\FrameworkBinaries\\SP2023R2SP2",
+    "_InstallFolder": "TestSetup\\Install\\SP2023R2SP2",
+    "_DestTestExecutionFolder": "C:\\TestBinaries",
+    "_Installer": "C:\\TestSetup\\SP2023R2SP2\\Base\\Install-Build.bat",
+    "_Response": "C:\\TestSetup\\SP2023R2SP2\\Base\\ResponseFiles",
+    "_BuildNumber": "OAK_SP-2023-R2-SP2_20260926.2",
+    "_DropLocation": "\\\\DevTFSBldoaksp\\REPL\\Ado\\SP-2023-R2-SP2\\OAK_SP-2023-R2-SP2_20260926.2",
+    "_PatchInstaller": "C:\\TestSetup\\SP2023R2SP2\\Patch\\Install_WSP_Patch.bat",
+    "_PatchSetup": "SP2023R2SP2_Patch01.exe",
+    "_PatchResponse": "C:\\TestSetup\\SP2023R2SP2\\ResponseFiles",
+    "_RcloudUser": "teamautotest1",
+    "_RcloudPassword": "(fixture - not a real password)",
+    "_VCloudUser": "teamautotest1",
+    "_VCloudPassword": "(fixture - not a real password)"
+  },
+  "Profiles": {
+    "Sanity": {
+      "_Agent1": "jvgr1",
+      "_Agent2": "jvgr2",
+      "_Agent3": "jvhist",
+      "_Agent4": "jvkpri",
+      "_Agent5": "jvkbak",
+      "_AgentsGroup": "jvgr1,jvgr2,jvhist,jvkpri,jvkbak",
+      "_WarmRedundancy": "false"
+    },
+    "Warm": {
+      "_Agent1": "warmgr",
+      "_Agent2": "warmpri",
+      "_Agent3": "warmbak",
+      "_Agent4": "warmhist",
+      "_AgentsGroup": "warmgr,warmpri,warmbak,warmhist",
+      "_WarmRedundancy": "true"
+    },
+    "SPTest": {
+      "_Agent1": "sptestgr1",
+      "_Agent2": "sptestrn1",
+      "_Agent3": "sptestrn2",
+      "_AgentsGroup": "sptestgr1,sptestrn1,sptestrn2",
+      "_WarmRedundancy": "false"
+    }
+  },
+  "Pipelines": {
+    "SP2023R2SP2-Five Nodes": {},
+    "SP2023R2SP2P01-Five Nodes": {
+      "_PatchBuilds": "\\\\DevTFSBldoaksp\\REPL\\Ado\\SP-Patch\\OAK_SP2023R2SP2-P01_20261125.5",
+      "_PatchDropLocation": "\\\\DevTFSBldoaksp\\REPL\\Ado\\SP-Patch\\OAK_SP2023R2SP2-P01_20261125.5"
+    },
+    "SP2023R2SP2-WARM Setup": {},
+    "SP2023R2SP2P01-WARM Setup": {
+      "_PatchBuilds": "\\\\DevTFSBldoaksp\\REPL\\Ado\\SP-Patch\\OAK_SP2023R2SP2-P01_20261125.5",
+      "_PatchDropLocation": "\\\\DevTFSBldoaksp\\REPL\\Ado\\SP-Patch\\OAK_SP2023R2SP2-P01_20261125.5"
+    },
+    "SP2023R2SP2-Three Nodes": {},
+    "SP2023R2SP2P01-Three Nodes": {
+      "_PatchBuilds": "\\\\DevTFSBldoaksp\\REPL\\Ado\\SP-Patch\\OAK_SP2023R2SP2-P01_20261125.5",
+      "_PatchDropLocation": "\\\\DevTFSBldoaksp\\REPL\\Ado\\SP-Patch\\OAK_SP2023R2SP2-P01_20261125.5"
+    }
+  }
+}

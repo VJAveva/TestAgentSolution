@@ -1,0 +1,18 @@
+// A7 Defaults. Learned values (3 identical user edits) override these per pool.
+{
+  "mail": {
+    "from": "wwApps@invensys.com",
+    "to": "[_EmailCheck]",
+    "title": "{tag} - [_BuildNumber]",
+    "tail": "&#xA;&#xA;Drop Location = [_DropLocation]"
+  },
+  "watchitem": {
+    "build_number_field": "_BuildNumber",
+    "drop_location_field": "_DropLocation",
+    "event": "Renamed"
+  },
+  "learning": {
+    "promote_after": 3,
+    "fuzzy_threshold": 0.85
+  }
+}

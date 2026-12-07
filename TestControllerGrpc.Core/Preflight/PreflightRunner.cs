@@ -123,7 +123,7 @@ public sealed partial class PreflightRunner
         {
             report.Checks.Add(new PreflightCheck(G, "Parameter source", PreflightStatus.Fail,
                 "No pipeline supplies this run's settings.",
-                "Run this template from a pipeline that Refs it, or set its pipeline context."));
+                "Run this template from a pipeline that Refs it, or set its pipeline context.", RuleIds.ParamFileExists));
             return;
         }
 
@@ -145,7 +145,7 @@ public sealed partial class PreflightRunner
                 parameterSourceFailed = true;
                 report.Checks.Add(new PreflightCheck(G, $"Initialize '{init.Tag}'", PreflightStatus.Fail,
                     "The Initialize node names no parameter file.",
-                    "Set its ParameterFile attribute in the WatchList."));
+                    "Set its ParameterFile attribute in the WatchList.", RuleIds.ParamFileExists));
                 continue;
             }
 
@@ -155,7 +155,7 @@ public sealed partial class PreflightRunner
                 parameterSourceFailed = true;
                 report.Checks.Add(new PreflightCheck(G, $"Parameter file '{Path.GetFileName(init.ParameterFile)}'",
                     PreflightStatus.Fail, reason,
-                    $"Check '{init.ParameterFile}' exists and is valid, and that profile '{init.Profile}' is defined in it."));
+                    $"Check '{init.ParameterFile}' exists and is valid, and that profile '{init.Profile}' is defined in it.", RuleIds.ParamFileExists));
 
                 if (ParameterResolver.IsLayeredConfig(init.ParameterFile)
                     && ParameterResolver.LastGoodJsonReadUtc(init.ParameterFile) is { } lastGood)
@@ -329,7 +329,8 @@ public sealed partial class PreflightRunner
                 $"{(placeholder ? "still has placeholder text" : "is empty")} - used by {usedBy}.",
                 placeholder
                     ? $"Replace the placeholder with the real value of {token} in the parameter file."
-                    : $"Set {token} in the parameter file's global, profile or pipelines layer."));
+                    : $"Set {token} in the parameter file's global, profile or pipelines layer.",
+                placeholder ? RuleIds.NoPlaceholder : RuleIds.TokenResolves));
         }
     }
 

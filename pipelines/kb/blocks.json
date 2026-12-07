@@ -1,0 +1,23 @@
+// A3 Building blocks = Library templates. "{pool}" is replaced by the pool name.
+// needs: tokens that must resolve (Global -> Profile -> Pipeline entry) or the proposal FAILS before saving.
+// tests: the templates run in the "tests" stage, in order. pipeline_mail false = the templates send the mail.
+{
+  "stage_order": ["revert", "prepare", "install", "patch", "tests"],
+  "blocks": {
+    "revert":  { "template": "Revert{pool}",       "needs": ["_RcloudUser", "_RcloudPassword", "_OrgName"] },
+    "prepare": { "template": "Prep{pool}",         "needs": ["_ControllerName", "_SetupFolder", "_BinariesFolder", "_InstallFolder", "_ReleaseName"] },
+    "install": { "template": "Install{pool}",      "needs": ["_Installer", "_Response", "_BuildNumber", "_DropLocation"] },
+    "patch":   { "template": "InstallPatch{pool}", "needs": ["_PatchInstaller", "_PatchSetup", "_PatchResponse", "_PatchBuilds"], "run_when": "EachPatch" }
+  },
+  "tests": {
+    "smoke": { "templates": ["SmokeSanity"], "pools": ["Sanity"], "needs": ["_BuildNumber", "_ControllerName"],
+               "mail_text": "smoke sets Set1-Set3 run" },
+    "warm":  { "templates": ["WarmTestPrep", "RDIUseCase", "WarmUseCase"], "pools": ["Warm"], "needs": ["_WarmRDIFolder", "_EmailCheck"],
+               "pipeline_mail": false },
+    "none":  { "templates": [], "pools": ["Sanity", "Warm", "SPTest"] }
+  },
+  // Templates known to the Library (the live Library is checked against this list).
+  "library": ["RevertSanity", "PrepSanity", "InstallSanity", "InstallPatchSanity", "SmokeSanity",
+              "RevertWarm", "PrepWarm", "InstallWarm", "InstallPatchWarm", "WarmTestPrep", "RDIUseCase", "WarmUseCase",
+              "RevertSPTest", "PrepSPTest", "InstallSPTest", "InstallPatchSPTest"]
+}

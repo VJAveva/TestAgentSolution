@@ -1,0 +1,43 @@
+// A1 Fleet: pools (= profiles in every release parameter file), roles and naming.
+// The agent registry is read live; this list is the seed and the fuzzy-match dictionary.
+{
+  "controller": "JVGR22",
+  "roles": {
+    "GR":                { "aliases": ["gr", "galaxy repository", "galaxy"], "order": 1 },
+    "Runtime":           { "aliases": ["runtime", "rn", "runtime1", "runtime2", "appengine"], "order": 2, "parallel": true },
+    "Historian":         { "aliases": ["hist", "historian"], "order": 2, "parallel": true },
+    "RedundancyPrimary": { "aliases": ["pri", "primary"], "order": 2 },
+    "RedundancyBackup":  { "aliases": ["bak", "backup"], "order": 2 },
+    "IDE":               { "aliases": ["ide"], "is_feature": true },
+    "Bootstrap":         { "aliases": ["aabootstrap", "bootstrap"], "is_feature": true }
+  },
+  "pools": {
+    "Sanity": {
+      "profile": "Sanity",
+      "agents": { "jvgr1": "GR", "jvgr2": "GR", "jvhist": "Historian", "jvkpri": "RedundancyPrimary", "jvkbak": "RedundancyBackup" },
+      "pipeline_suffix": "Five Nodes",
+      "trigger_file": "FiveNodes",
+      "default_tests": "smoke",
+      "mail_prefix": "release_display",
+      "mail_pool_text": "Sanity pool (jvgr1, jvgr2, jvhist, jvkpri, jvkbak)"
+    },
+    "Warm": {
+      "profile": "Warm",
+      "agents": { "warmgr": "GR", "warmpri": "RedundancyPrimary", "warmbak": "RedundancyBackup", "warmhist": "Historian" },
+      "pipeline_suffix": "WARM Setup",
+      "trigger_file": "WarmSetup",
+      "default_tests": "warm",
+      "mail_prefix": "release_display",
+      "mail_pool_text": "WARM pool (warmgr, warmpri, warmbak, warmhist)"
+    },
+    "SPTest": {
+      "profile": "SPTest",
+      "agents": { "sptestgr1": "GR", "sptestrn1": "Runtime", "sptestrn2": "Runtime" },
+      "pipeline_suffix": "Three Nodes",
+      "trigger_file": "ThreeNodes",
+      "default_tests": "none",
+      "mail_prefix": "token",
+      "mail_pool_text": "3-node pool (sptestgr1 GR, sptestrn1 Runtime1 + IDE, sptestrn2 Runtime2)"
+    }
+  }
+}

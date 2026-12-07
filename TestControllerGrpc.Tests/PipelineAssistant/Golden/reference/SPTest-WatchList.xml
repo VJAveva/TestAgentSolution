@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WatchList>
+  <WatchItem Path="C:\Triggers\SP2026\" Filter="ThreeNodes.txt" Tag="SP2026-Three Nodes" BuildNumberField="_BuildNumber" DropLocationField="_DropLocation" BuildBasePath="\\DevTFSBldoaksp\REPL\Ado\SP\">
+    <Event Type="Renamed" ExecutionType="Sequential">
+      <Initialize Tag="Initialize SP2026-Three Nodes" ParameterFile="C:\TestControllerService\Parameters\SP2026\SP2026-pipeline-config.json" Profile="SPTest" />
+      <ActionGroup Tag="SP2026-Three Nodes" ExecutionType="Sequential" FailAndContinue="true">
+        <ActionGroup Tag="Run stages (stop on first failure)" ExecutionType="Sequential">
+          <Ref TemplateID="RevertSPTest" />
+          <Ref TemplateID="PrepSPTest" />
+          <Ref TemplateID="InstallSPTest" />
+        </ActionGroup>
+        <Action Type="SendMail" Order="z" Tag="Sending Email" From="wwApps@invensys.com" To="[_EmailCheck]" Title="SP2026-Three Nodes - [_BuildNumber]" Body="[_ReleaseName]: 3-node pool (sptestgr1 GR, sptestrn1 Runtime1 + IDE, sptestrn2 Runtime2) reverted, build [_BuildNumber] installed.&#xA;&#xA;Drop Location = [_DropLocation]" />
+      </ActionGroup>
+    </Event>
+  </WatchItem>
+  <WatchItem Path="C:\Triggers\SP2026R2\" Filter="ThreeNodes.txt" Tag="SP2026R2-Three Nodes" BuildNumberField="_BuildNumber" DropLocationField="_DropLocation" BuildBasePath="\\DevTFSBldoaksp\REPL\Ado\SP\">
+    <Event Type="Renamed" ExecutionType="Sequential">
+      <Initialize Tag="Initialize SP2026R2-Three Nodes" ParameterFile="C:\TestControllerService\Parameters\SP2026R2\SP2026R2-pipeline-config.json" Profile="SPTest" />
+      <ActionGroup Tag="SP2026R2-Three Nodes" ExecutionType="Sequential" FailAndContinue="true">
+        <ActionGroup Tag="Run stages (stop on first failure)" ExecutionType="Sequential">
+          <Ref TemplateID="RevertSPTest" />
+          <Ref TemplateID="PrepSPTest" />
+          <Ref TemplateID="InstallSPTest" />
+        </ActionGroup>
+        <Action Type="SendMail" Order="z" Tag="Sending Email" From="wwApps@invensys.com" To="[_EmailCheck]" Title="SP2026R2-Three Nodes - [_BuildNumber]" Body="[_ReleaseName]: 3-node pool (sptestgr1 GR, sptestrn1 Runtime1 + IDE, sptestrn2 Runtime2) reverted, build [_BuildNumber] installed.&#xA;&#xA;Drop Location = [_DropLocation]" />
+      </ActionGroup>
+    </Event>
+  </WatchItem>
+  <WatchItem Path="C:\Triggers\SP2023R2SP2\" Filter="ThreeNodes.txt" Tag="SP2023R2SP2-Three Nodes" BuildNumberField="_BuildNumber" DropLocationField="_DropLocation" BuildBasePath="\\DevTFSBldoaksp\REPL\Ado\SP-2023-R2-SP2\">
+    <Event Type="Renamed" ExecutionType="Sequential">
+      <Initialize Tag="Initialize SP2023R2SP2-Three Nodes" ParameterFile="C:\TestControllerService\Parameters\SP2023R2SP2\SP2023R2SP2-pipeline-config.json" Profile="SPTest" />
+      <ActionGroup Tag="SP2023R2SP2-Three Nodes" ExecutionType="Sequential" FailAndContinue="true">
+        <ActionGroup Tag="Run stages (stop on first failure)" ExecutionType="Sequential">
+          <Ref TemplateID="RevertSPTest" />
+          <Ref TemplateID="PrepSPTest" />
+          <Ref TemplateID="InstallSPTest" />
+        </ActionGroup>
+        <Action Type="SendMail" Order="z" Tag="Sending Email" From="wwApps@invensys.com" To="[_EmailCheck]" Title="SP2023R2SP2-Three Nodes - [_BuildNumber]" Body="[_ReleaseName]: 3-node pool (sptestgr1 GR, sptestrn1 Runtime1 + IDE, sptestrn2 Runtime2) reverted, build [_BuildNumber] installed.&#xA;&#xA;Drop Location = [_DropLocation]" />
+      </ActionGroup>
+    </Event>
+  </WatchItem>
+  <WatchItem Path="C:\Triggers\SP2023R2SP2\" Filter="ThreeNodesP01.txt" Tag="SP2023R2SP2P01-Three Nodes" BuildNumberField="_BuildNumber" DropLocationField="_DropLocation" BuildBasePath="\\DevTFSBldoaksp\REPL\Ado\SP-2023-R2-SP2\" PatchEnabled="true">
+    <Event Type="Renamed" ExecutionType="Sequential">
+      <Initialize Tag="Initialize SP2023R2SP2P01-Three Nodes" ParameterFile="C:\TestControllerService\Parameters\SP2023R2SP2\SP2023R2SP2-pipeline-config.json" Profile="SPTest" />
+      <ActionGroup Tag="SP2023R2SP2P01-Three Nodes" ExecutionType="Sequential" FailAndContinue="true">
+        <ActionGroup Tag="Run stages (stop on first failure)" ExecutionType="Sequential">
+          <Ref TemplateID="RevertSPTest" />
+          <Ref TemplateID="PrepSPTest" />
+          <Ref TemplateID="InstallSPTest" />
+          <Ref TemplateID="InstallPatchSPTest" RunWhen="EachPatch" />
+        </ActionGroup>
+        <Action Type="SendMail" Order="z" Tag="Sending Email" From="wwApps@invensys.com" To="[_EmailCheck]" Title="SP2023R2SP2P01-Three Nodes - [_BuildNumber]" Body="[_ReleaseName]: 3-node pool (sptestgr1 GR, sptestrn1 Runtime1 + IDE, sptestrn2 Runtime2) reverted, build [_BuildNumber] installed, patch [_PatchBuilds] installed.&#xA;&#xA;Drop Location = [_DropLocation]" />
+      </ActionGroup>
+    </Event>
+  </WatchItem>
+  <Templates>
+    <Template ID="RevertSPTest">
+      <ActionGroup Tag="SPTest - Revert and settle" ExecutionType="Sequential">
+        <ActionGroup Tag="SPTest - Revert all 3 nodes" ExecutionType="Parallel">
+          <Action Type="RunCommand" Command="cmd" Parameters="/c C:\TestSetup\RevertAgents\RevertRcloudMachine.bat AppServerPool2 [_Agent1]" Timeout="900" Tag="Revert sptestgr1" SecretEnv="RCLOUD_USER=[_RcloudUser];RCLOUD_PASSWORD=[_RcloudPassword]" />
+          <Action Type="RunCommand" Command="cmd" Parameters="/c C:\TestSetup\RevertAgents\RevertRcloudMachine.bat AppServerPool2 [_Agent2]" Timeout="900" Tag="Revert sptestrn1" SecretEnv="RCLOUD_USER=[_RcloudUser];RCLOUD_PASSWORD=[_RcloudPassword]" />
+          <Action Type="RunCommand" Command="cmd" Parameters="/c C:\TestSetup\RevertAgents\RevertRcloudMachine.bat AppServerPool2 [_Agent3]" Timeout="900" Tag="Revert sptestrn2" SecretEnv="RCLOUD_USER=[_RcloudUser];RCLOUD_PASSWORD=[_RcloudPassword]" />
+        </ActionGroup>
+        <Action Type="RunCommand" Command="cmd" Parameters="/c ping -n 241 127.0.0.1 &gt; nul" Timeout="360" Tag="Settle 4 minutes after revert" />
+      </ActionGroup>
+    </Template>
+    <Template ID="PrepSPTest">
+      <ActionGroup Tag="SPTest - Prepare agents" ExecutionType="Sequential">
+        <ActionGroup Tag="1 Copy Prepare-Agent.bat" ExecutionType="Parallel">
+          <Action Type="RunRemoteCommand" AgentName="sptestgr1" Command="cmd" Parameters="/c xcopy /Y \\[_ControllerName]\c$\TestControllerService\Prepare-Agent.bat C:\TestAgentService\" Timeout="120" PollInterval="5000" Tag="Copy Prepare-Agent.bat on sptestgr1" />
+          <Action Type="RunRemoteCommand" AgentName="sptestrn1" Command="cmd" Parameters="/c xcopy /Y \\[_ControllerName]\c$\TestControllerService\Prepare-Agent.bat C:\TestAgentService\" Timeout="120" PollInterval="5000" Tag="Copy Prepare-Agent.bat on sptestrn1" />
+          <Action Type="RunRemoteCommand" AgentName="sptestrn2" Command="cmd" Parameters="/c xcopy /Y \\[_ControllerName]\c$\TestControllerService\Prepare-Agent.bat C:\TestAgentService\" Timeout="120" PollInterval="5000" Tag="Copy Prepare-Agent.bat on sptestrn2" />
+        </ActionGroup>
+        <ActionGroup Tag="2 Run Prepare-Agent" ExecutionType="Parallel">
+          <Action Type="RunRemoteCommand" AgentName="sptestgr1" Command="C:\TestAgentService\Prepare-Agent.bat" Parameters="[_ControllerName] [_SetupFolder] [_BinariesFolder]" Timeout="900" PollInterval="5000" Tag="Run Prepare-Agent on sptestgr1" />
+          <Action Type="RunRemoteCommand" AgentName="sptestrn1" Command="C:\TestAgentService\Prepare-Agent.bat" Parameters="[_ControllerName] [_SetupFolder] [_BinariesFolder]" Timeout="900" PollInterval="5000" Tag="Run Prepare-Agent on sptestrn1" />
+          <Action Type="RunRemoteCommand" AgentName="sptestrn2" Command="C:\TestAgentService\Prepare-Agent.bat" Parameters="[_ControllerName] [_SetupFolder] [_BinariesFolder]" Timeout="900" PollInterval="5000" Tag="Run Prepare-Agent on sptestrn2" />
+        </ActionGroup>
+        <ActionGroup Tag="3 Copy release install files" ExecutionType="Parallel">
+          <Action Type="RunRemoteCommand" AgentName="sptestgr1" Command="cmd" Parameters="/c xcopy /E /I /Y \\[_ControllerName]\c$\[_InstallFolder] C:\TestSetup\[_ReleaseName]\" Timeout="300" PollInterval="5000" Tag="Copy install files on sptestgr1" />
+          <Action Type="RunRemoteCommand" AgentName="sptestrn1" Command="cmd" Parameters="/c xcopy /E /I /Y \\[_ControllerName]\c$\[_InstallFolder] C:\TestSetup\[_ReleaseName]\" Timeout="300" PollInterval="5000" Tag="Copy install files on sptestrn1" />
+          <Action Type="RunRemoteCommand" AgentName="sptestrn2" Command="cmd" Parameters="/c xcopy /E /I /Y \\[_ControllerName]\c$\[_InstallFolder] C:\TestSetup\[_ReleaseName]\" Timeout="300" PollInterval="5000" Tag="Copy install files on sptestrn2" />
+        </ActionGroup>
+      </ActionGroup>
+    </Template>
+    <Template ID="InstallSPTest">
+      <ActionGroup Tag="SPTest - Install build (GR first)" ExecutionType="Sequential">
+        <Action Type="RunRemoteCommand" AgentName="sptestgr1" Command="[_Installer]" Parameters="[_DropLocation] [_Agent1] [_Response] 50" Timeout="4500" PollInterval="30000" Tag="Install build on sptestgr1" />
+        <Action Type="RunRemoteCommand" AgentName="sptestgr1" Command="cmd" Parameters="/c shutdown /r /f /t 90" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart sptestgr1" />
+        <ActionGroup Tag="SPTest - install on runtime nodes" ExecutionType="Parallel">
+          <ActionGroup Tag="sptestrn1" ExecutionType="Sequential">
+            <Action Type="RunRemoteCommand" AgentName="sptestrn1" Command="[_Installer]" Parameters="[_DropLocation] [_Agent2] [_Response] 50" Timeout="4500" PollInterval="30000" Tag="Install build on sptestrn1" />
+            <Action Type="RunRemoteCommand" AgentName="sptestrn1" Command="cmd" Parameters="/c shutdown /r /f /t 120" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart sptestrn1" />
+          </ActionGroup>
+          <ActionGroup Tag="sptestrn2" ExecutionType="Sequential">
+            <Action Type="RunRemoteCommand" AgentName="sptestrn2" Command="[_Installer]" Parameters="[_DropLocation] [_Agent3] [_Response] 50" Timeout="4500" PollInterval="30000" Tag="Install build on sptestrn2" />
+            <Action Type="RunRemoteCommand" AgentName="sptestrn2" Command="cmd" Parameters="/c shutdown /r /f /t 120" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart sptestrn2" />
+          </ActionGroup>
+        </ActionGroup>
+      </ActionGroup>
+    </Template>
+    <Template ID="InstallPatchSPTest">
+      <ActionGroup Tag="SPTest - Install patch (GR first)" ExecutionType="Sequential">
+        <Action Type="RunRemoteCommand" AgentName="sptestgr1" Command="[_PatchInstaller]" Parameters="&quot;[_PatchDropLocation]&quot; [_PatchSetup] [_PatchResponse]" Timeout="7200" PollInterval="30000" FailAndContinue="true" Tag="Install patch on sptestgr1" />
+        <Action Type="RunRemoteCommand" AgentName="sptestgr1" Command="cmd" Parameters="/c shutdown /r /f /t 90" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart sptestgr1" />
+        <ActionGroup Tag="SPTest - patch on runtime nodes" ExecutionType="Parallel">
+          <ActionGroup Tag="sptestrn1" ExecutionType="Sequential">
+            <Action Type="RunRemoteCommand" AgentName="sptestrn1" Command="[_PatchInstaller]" Parameters="&quot;[_PatchDropLocation]&quot; [_PatchSetup] [_PatchResponse]" Timeout="7200" PollInterval="30000" FailAndContinue="true" Tag="Install patch on sptestrn1" />
+            <Action Type="RunRemoteCommand" AgentName="sptestrn1" Command="cmd" Parameters="/c shutdown /r /f /t 120" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart sptestrn1" />
+          </ActionGroup>
+          <ActionGroup Tag="sptestrn2" ExecutionType="Sequential">
+            <Action Type="RunRemoteCommand" AgentName="sptestrn2" Command="[_PatchInstaller]" Parameters="&quot;[_PatchDropLocation]&quot; [_PatchSetup] [_PatchResponse]" Timeout="7200" PollInterval="30000" FailAndContinue="true" Tag="Install patch on sptestrn2" />
+            <Action Type="RunRemoteCommand" AgentName="sptestrn2" Command="cmd" Parameters="/c shutdown /r /f /t 120" Timeout="180" PollInterval="5000" FailAndContinue="true" IsReboot="true" Tag="Restart sptestrn2" />
+          </ActionGroup>
+        </ActionGroup>
+      </ActionGroup>
+    </Template>
+  </Templates>
+</WatchList>

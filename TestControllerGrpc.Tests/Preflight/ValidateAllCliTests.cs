@@ -130,15 +130,15 @@ public sealed class ValidateAllCliTests : IDisposable
         {
             var target = Path.Combine(parameters, Path.GetRelativePath(Path.Combine(source, "Parameters"), file));
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            // The fixture's passwords are placeholders, which (correctly) block every reverting pipeline.
-            File.WriteAllText(target, File.ReadAllText(file).Replace("<copy from current file on JVGR22>", "fixture-secret-1"));
+            // The fixture carries a marker instead of passwords; give them a value like the live files have.
+            File.WriteAllText(target, File.ReadAllText(file).Replace("(fixture - not a real password)", "fixture-secret-1"));
         }
 
         var (code, output) = Run("--watchlist", Path.Combine(source, "WatchList.xml"), "--parameters", parameters);
 
-        // Fleet-10 acceptance: 8 ready, the two SP2026P01 pipelines blocked until a patch is set.
-        Assert.True(code == 2, output);
-        Assert.Contains("10 pipelines - 8 ready - 0 warning - 2 blocked", output);
+        // Fleet-10 as on JVGR22 (2026-12-07): every pipeline ready, SP2026P01 included now that its patch is set.
+        Assert.True(code == 0, output);
+        Assert.Contains("10 pipelines - 10 ready - 0 warning - 0 blocked", output);
         Assert.Contains("(10 path(s))", output);
     }
 

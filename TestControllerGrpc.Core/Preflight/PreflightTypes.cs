@@ -52,7 +52,8 @@ public sealed record PreflightCheck(
     string Name,
     PreflightStatus Status,
     string Detail,
-    string? FixHint = null);
+    string? FixHint = null,
+    string? RuleId = null);
 
 /// <summary>A token the run will use, with where its value came from.</summary>
 public sealed record PreflightToken(string Token, string Value, string SourceLayer);

@@ -1,0 +1,29 @@
+// A2 Releases. Order matters for text matching: longest names first (SP2026R2 before SP2026).
+// "smoke": false skips SmokeSanity for that release's Five Nodes pipelines (default true).
+{
+  "param_root": "C:\\TestControllerService\\Parameters",
+  "trigger_root": "C:\\Triggers",
+  "releases": {
+    "SP2023R2SP2": {
+      "display": "SP 2023 R2 SP2",
+      "aliases": ["sp2023r2sp2", "sp2023 r2 sp2", "sp2023r2 sp2", "2023 r2 sp2", "2023r2sp2", "23r2sp2"],
+      "build_share": "\\\\DevTFSBldoaksp\\REPL\\Ado\\SP-2023-R2-SP2\\",
+      "patch": true,
+      "smoke": true
+    },
+    "SP2026R2": {
+      "display": "SP 2026 R2",
+      "aliases": ["sp2026r2", "sp2026 r2", "2026 r2", "2026r2", "sp26r2"],
+      "build_share": "\\\\DevTFSBldoaksp\\REPL\\Ado\\SP\\",
+      "patch": false,
+      "smoke": true
+    },
+    "SP2026": {
+      "display": "SP 2026",
+      "aliases": ["sp2026", "sp 2026", "sp26"],
+      "build_share": "\\\\DevTFSBldoaksp\\REPL\\Ado\\SP\\",
+      "patch": true,
+      "smoke": true
+    }
+  }
+}

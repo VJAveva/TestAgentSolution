@@ -1,0 +1,45 @@
+// Golden requests: one line of user text -> the exact pipelines the team built by hand.
+// "expect" tags must match the reference XML structurally (every element, attribute and order).
+// Converted from PipelineAssistant-Working.zip golden/requests.yaml (same cases, same expectations).
+{
+  "cases": [
+    { "id": "F01", "request": "SP2023R2SP2 five nodes", "expect": ["SP2023R2SP2-Five Nodes"] },
+    { "id": "F02", "request": "SP2023R2SP2 P01 on the 5 nodes", "expect": ["SP2023R2SP2P01-Five Nodes"] },
+    { "id": "F03", "request": "sp2026 sanity", "expect": ["SP2026-Five Nodes"] },
+    { "id": "F04", "request": "SP2026 five nodes with patch", "expect": ["SP2026P01-Five Nodes"],
+      "problems": ["PATCH_BUILD_SET"] },
+    { "id": "F05", "request": "2026 R2 five nodes", "expect": ["SP2026R2-Five Nodes"] },
+    { "id": "F06", "request": "warm setup for SP2023R2SP2", "expect": ["SP2023R2SP2-WARM Setup"],
+      "problems": ["TOKEN_RESOLVES"] },
+    { "id": "F07", "request": "SP2023R2SP2P01 warm pool", "expect": ["SP2023R2SP2P01-WARM Setup"],
+      "problems": ["TOKEN_RESOLVES"] },
+    { "id": "F08", "request": "WARM setup SP2026", "expect": ["SP2026-WARM Setup"],
+      "problems": ["TOKEN_RESOLVES"] },
+    { "id": "F09", "request": "sp2026 p01 warm", "expect": ["SP2026P01-WARM Setup"],
+      "problems": ["PATCH_BUILD_SET", "TOKEN_RESOLVES"] },
+    { "id": "F10", "request": "warm setup on sp2026r2", "expect": ["SP2026R2-WARM Setup"],
+      "problems": ["TOKEN_RESOLVES"] },
+
+    { "id": "M01", "request": "five nodes for all releases with and without patch",
+      "expect": ["SP2023R2SP2-Five Nodes", "SP2023R2SP2P01-Five Nodes", "SP2026R2-Five Nodes", "SP2026-Five Nodes", "SP2026P01-Five Nodes"],
+      "problems": ["PATCH_BUILD_SET"] },
+    { "id": "M02", "request": "warm setup for all releases with and without patch",
+      "expect": ["SP2023R2SP2-WARM Setup", "SP2023R2SP2P01-WARM Setup", "SP2026R2-WARM Setup", "SP2026-WARM Setup", "SP2026P01-WARM Setup"],
+      "problems": ["PATCH_BUILD_SET", "TOKEN_RESOLVES"] },
+
+    { "id": "D2a",
+      "request": "Build four pipelines for SP2026, SP2026R2, SP2023R2 SP2 and P01. Nodes SPTTESTGR1 - GR, SPTESTRN1 - Runtime1 - IDE + aaBootStrap, SPTESTRN2 - Runtime2 + aaBootstrap",
+      "expect_questions": ["patch_release"] },
+    { "id": "D2b",
+      "request": "Build four pipelines for SP2026, SP2026R2, SP2023R2 SP2 and P01. Nodes SPTTESTGR1 - GR, SPTESTRN1 - Runtime1 - IDE + aaBootStrap, SPTESTRN2 - Runtime2 + aaBootstrap",
+      "answers": { "patch_release": "SP2023R2SP2" },
+      "expect": ["SP2026-Three Nodes", "SP2026R2-Three Nodes", "SP2023R2SP2-Three Nodes", "SP2023R2SP2P01-Three Nodes"],
+      "expect_confirmations": 1 },
+
+    { "id": "Q01", "request": "set up pipelines with patch", "expect_questions": ["release", "pool"] },
+    { "id": "Q02", "request": "install on the jv boxes for sp2026", "expect_questions": ["pool"] },
+
+    { "id": "R01", "request": "SP2026R2 five nodes with patch", "expect": ["SP2026R2P01-Five Nodes"],
+      "problems": ["RELEASE_PATCH_SUPPORTED"] }
+  ]
+}

@@ -54,7 +54,7 @@ public sealed partial class PreflightRunner
         {
             report.Checks.Add(new PreflightCheck(G, $"[{settings.BuildsField}]", PreflightStatus.Fail,
                 "Patch selected but no patch build set - use Browse Patch.",
-                "Pick a patch in Node Properties (Browse Patch), or untick \"Install a patch on top of the product build\"."));
+                "Pick a patch in Node Properties (Browse Patch), or untick \"Install a patch on top of the product build\".", RuleIds.PatchBuildSet));
             return;
         }
 
@@ -108,7 +108,7 @@ public sealed partial class PreflightRunner
             {
                 report.Checks.Add(new PreflightCheck(G, name, PreflightStatus.Fail,
                     $"Patch is for {patchRelease}, pipeline release is {release}.",
-                    "Pick a patch built for this release."));
+                    "Pick a patch built for this release.", RuleIds.ReleasePatchSupported));
                 continue;
             }
 
@@ -125,7 +125,7 @@ public sealed partial class PreflightRunner
         if (!ctx.Parameters.TryGetValue("_PatchInstaller", out var patchInstaller) || string.IsNullOrWhiteSpace(patchInstaller))
             report.Checks.Add(new PreflightCheck(G, "[_PatchInstaller]", PreflightStatus.Fail,
                 "Patch selected but [_PatchInstaller] is not set.",
-                "Set _PatchInstaller in the pipeline config (Global or Profile), like _Installer."));
+                "Set _PatchInstaller in the pipeline config (Global or Profile), like _Installer.", RuleIds.ReleasePatchSupported));
 
         // Listed like the product tokens even when no step names them directly (a no-op when already probed).
         if (!request.StaticOnly)

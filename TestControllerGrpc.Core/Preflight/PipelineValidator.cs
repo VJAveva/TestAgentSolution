@@ -17,7 +17,8 @@ public sealed record PipelineProblem(
     string Message,
     IReadOnlyList<string> Steps,
     string? FixHint = null,
-    string? Token = null);
+    string? Token = null,
+    string? RuleId = null);
 
 /// <summary>A token a pipeline uses: its (masked) value, the layer that supplied it and the steps that use it.</summary>
 public sealed record PipelineTokenUse(string Token, string Value, string SourceLayer, IReadOnlyList<string> UsedBy);
@@ -257,7 +258,7 @@ public sealed partial class PipelineValidator : IPipelineValidator
             if (c.Status == PreflightStatus.Pass) continue;
             if (c.Group == PreflightGroups.Settings && c.Name == "Token resolution") continue;
             if (c.Group == PreflightGroups.Structure) continue;
-            problems.Add(new(c.Status, $"{c.Name}: {c.Detail}", [], c.FixHint));
+            problems.Add(new(c.Status, $"{c.Name}: {c.Detail}", [], c.FixHint, RuleId: c.RuleId));
         }
 
         AddStructureIssues(config, pipeline, structure, problems);
@@ -368,7 +369,7 @@ public sealed partial class PipelineValidator : IPipelineValidator
 
                 problems.Add(new(PreflightStatus.Fail,
                     $"[{token}] {(known ? "empty" : "unresolved")}{UsedBy(stepList)}",
-                    stepList, "Define it in the parameter file's global, profile or pipelines layer.", token));
+                    stepList, "Define it in the parameter file's global, profile or pipelines layer.", token, RuleIds.TokenResolves));
                 continue;
             }
 
@@ -380,7 +381,7 @@ public sealed partial class PipelineValidator : IPipelineValidator
             if (nested.Count > 0)
                 problems.Add(new(PreflightStatus.Fail,
                     $"[{token}] value contains unresolved {string.Join(", ", nested.Select(n => $"[{n}]"))}{UsedBy(stepList)}",
-                    stepList, $"Define {string.Join(", ", nested)} too, or replace the token inside [{token}]'s value.", token));
+                    stepList, $"Define {string.Join(", ", nested)} too, or replace the token inside [{token}]'s value.", token, RuleIds.TokenResolves));
         }
     }
 
@@ -472,7 +473,7 @@ public sealed partial class PipelineValidator : IPipelineValidator
                 WatchIssueSeverity.Warning => PreflightStatus.Warn,
                 _ => PreflightStatus.Info,
             };
-            problems.Add(new(severity, issue.Message, [issue.NodePath], issue.FixHint));
+            problems.Add(new(severity, issue.Message, [issue.NodePath], issue.FixHint, RuleId: issue.RuleId));
         }
     }
 

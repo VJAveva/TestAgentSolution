@@ -1,0 +1,20 @@
+// A5 Rules checked on every proposal BEFORE it is saved. Each has the incident that created it.
+// Every id is a Validate All rule id (TestControllerGrpc.Core.Preflight.RuleIds); findings carry it as RuleId.
+{
+  "rules": [
+    { "id": "TOKEN_RESOLVES", "text": "Every token a block needs resolves from Global -> Profile -> Pipeline entry",
+      "incident": "2026-12-07 Validate All: [_WarmRDIFolder] unresolved in 4 WARM pipelines" },
+    { "id": "PATCH_BUILD_SET", "text": "A patch pipeline needs _PatchBuilds set (Browse Patch) or must be disabled",
+      "incident": "2026-12-07 Validate All: SP2026P01 pipelines FAIL" },
+    { "id": "NO_PLACEHOLDER", "text": "No value may be a placeholder like <...>",
+      "incident": "Revert failed Unauthorized - placeholder password" },
+    { "id": "RELEASE_PATCH_SUPPORTED", "text": "Patch only for releases with patch support",
+      "incident": "SP2026R2 has no patch share" },
+    { "id": "TEMPLATE_EXISTS", "text": "Every Ref TemplateID exists in the Library",
+      "incident": "Typo WarmTests_SP2026R" },
+    { "id": "TAG_UNIQUE", "text": "Tag unique and <= 36 chars; trigger Path+Filter unique",
+      "incident": "duplicate triggers" },
+    { "id": "PARAM_FILE_EXISTS", "text": "Release parameter file and profile exist",
+      "incident": "one parameter file per release" }
+  ]
+}
