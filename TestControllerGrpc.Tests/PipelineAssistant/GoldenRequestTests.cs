@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
+using TestController.Persistence.PipelineAssistant;
 using TestControllerGrpc.Core.PipelineAssistant;
 using TestControllerGrpc.Models;
 using TestControllerGrpc.Services;
@@ -201,10 +202,38 @@ public sealed class GoldenRequestTests : IDisposable
     }
 
     [Fact]
+    public void Apply_Should_BackUpTheWatchList_When_ItAddsPipelines()
+    {
+        var wl = EmptyWatchList();
+        var before = File.ReadAllText(wl);
+        var engine = new PipelineAssistantEngine(Kb, Library(), null) { Clock = () => new DateTime(2026, 1, 2, 3, 4, 5) };
+
+        engine.Run(new AssistantRequest("SP2023R2SP2 three nodes with patch", FixedParams(), wl, Apply: true));
+
+        Assert.Equal(before, File.ReadAllText(wl + ".bak-20260102_030405"));
+    }
+
+    [Fact]
+    public void Assemble_Should_LeaveOutSmokeSanity_When_TheReleaseHasSmokeOff()
+    {
+        var noSmoke = new KnowledgeBase
+        {
+            Folder = Kb.Folder, Pools = Kb.Pools, Blocks = Kb.Blocks, Vocabulary = Kb.Vocabulary, Defaults = Kb.Defaults, Rules = Kb.Rules,
+            Releases = Kb.Releases with { Releases = Kb.Releases.Releases.Select(r => r.Name == "SP2026" ? r with { Smoke = false } : r).ToList() },
+        };
+
+        var on = Engine().Run(new AssistantRequest("SP2026 five nodes", FixedParams()));
+        var off = new PipelineAssistantEngine(noSmoke, Library(), null).Run(new AssistantRequest("SP2026 five nodes", FixedParams()));
+
+        Assert.Contains("SmokeSanity", Assert.Single(on.Pipelines).Xml);
+        Assert.DoesNotContain("SmokeSanity", Assert.Single(off.Pipelines).Xml);
+    }
+
+    [Fact]
     public void Learn_Should_UseANewWordWithoutAsking_When_AnsweredTheSameThreeTimes()
     {
         var fixedDir = FixedParams();
-        var store = LearnStores.OpenSqlite(Path.Combine(_tmp, "learn.db"));
+        var store = new SqliteLearnStore(Path.Combine(_tmp, "learn.db"));
         var answers = new Dictionary<string, string> { ["pool"] = "Sanity" };
         for (var i = 0; i < 3; i++)
             Engine(store).Run(new AssistantRequest("install on the jv boxes for sp2026", fixedDir, Answers: answers));
@@ -219,7 +248,7 @@ public sealed class GoldenRequestTests : IDisposable
     public void Learn_Should_KeepAsking_When_TheAnswersContradict()
     {
         var fixedDir = FixedParams();
-        var store = LearnStores.OpenSqlite(Path.Combine(_tmp, "learn2.db"));
+        var store = new SqliteLearnStore(Path.Combine(_tmp, "learn2.db"));
         foreach (var pool in new[] { "Sanity", "Sanity", "Warm", "Sanity" })
             Engine(store).Run(new AssistantRequest("install on the jv boxes for sp2026", fixedDir,
                 Answers: new Dictionary<string, string> { ["pool"] = pool }));

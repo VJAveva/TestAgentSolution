@@ -54,6 +54,21 @@ public class WatchListValidatorTests
         Assert.Contains("Duplicate WatchItem tag", errors[0].Message);
     }
 
+    [Theory]
+    [InlineData(36, 0)]
+    [InlineData(37, 1)]
+    public void Validate_Should_FlagTagUnique_When_TagIsLongerThan36(int length, int expected)
+    {
+        var config = new WatchListConfig
+        {
+            WatchItems = { new WatchItemConfig { Tag = new string('a', length), Path = @"C:\a", Events = { CreateEvent() } } }
+        };
+
+        var errors = WatchListValidator.Validate(config);
+
+        Assert.Equal(expected, errors.Count(e => e.RuleId == TestControllerGrpc.Core.Preflight.RuleIds.TagUnique));
+    }
+
     [Fact]
     public void Validate_EmptyPath_ReturnsError()
     {

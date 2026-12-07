@@ -49,6 +49,7 @@
        shape by dropping a file here, no rebuild. -->
   <ItemGroup>
     <Content Include="..\pipelines\recipes\*.json" Link="pipelines\recipes\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\pipelines\kb\*.json" Link="pipelines\kb\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\pipelines\templates\*.xml" Link="pipelines\templates\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 

@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using TestControllerGrpc.Models;
 
 namespace TestControllerGrpc.Core.PipelineAssistant;
@@ -46,12 +48,44 @@ public sealed class PipelineAssistantEngine(KnowledgeBase kb, IReadOnlyList<Temp
     public IReadOnlyList<TemplateConfig> Library { get; } = library;
     public ILearnStore? Store { get; } = store;
 
-    public AssistantResult Run(AssistantRequest request) =>
-        throw new NotImplementedException("Pipeline Assistant engine is built in Part 2.");
-}
+    public Func<DateTime> Clock { get; init; } = () => DateTime.Now;
 
-public static class LearnStores
-{
-    public static ILearnStore OpenSqlite(string path) =>
-        throw new NotImplementedException("The learning store is built in a later part.");
+    private static readonly Regex SameAsLastTime = new(@"\b(same as last time|again|like last time)\b");
+
+    public AssistantResult Run(AssistantRequest request)
+    {
+        var answers = request.Answers ?? new Dictionary<string, string>();
+        var text = request.Text;
+        if (Store is not null && SameAsLastTime.IsMatch(text.ToLowerInvariant())
+            && Store.LastAcceptedSlotsJson() is { } last
+            && JsonNode.Parse(last)?["request"]?.GetValue<string>() is { } lastRequest)
+            text = lastRequest + " " + text;
+
+        var u = Understander.Understand(text, Kb, Store, answers);
+        if (u.Questions.Count > 0)
+            return new AssistantResult(text, u.Questions, u.Confirmations, u.Notes, [], [], null);
+
+        var plans = Assembler.Assemble(u, Kb);
+        var problems = ProposalValidator.Validate(plans, Kb, Library, request.ParamsDir, request.WatchListPath);
+        var applied = request.Apply && request.WatchListPath is not null
+            ? ProposalApplier.Apply(plans, Kb, request.ParamsDir, request.WatchListPath, problems, request.Force, Clock())
+            : null;
+
+        if (Store is not null)
+        {
+            var slots = new JsonObject
+            {
+                ["request"] = text,
+                ["pool"] = u.Pool,
+                ["tests"] = u.Tests,
+                ["variants"] = new JsonArray(u.Variants.Select(v => (JsonNode)new JsonArray(v.Release, v.Patch)).ToArray()),
+            };
+            Store.Record(text, slots.ToJsonString(), plans.Select(p => p.Tag).ToList(),
+                accepted: applied?.StartsWith("Applied", StringComparison.Ordinal) == true,
+                problems: problems.Count(x => x.Level == "FAIL"));
+        }
+
+        return new AssistantResult(text, [], u.Confirmations, u.Notes,
+            plans.Select(p => new ProposedPipeline(p.Tag, p.Summary, p.Xml)).ToList(), problems, applied);
+    }
 }

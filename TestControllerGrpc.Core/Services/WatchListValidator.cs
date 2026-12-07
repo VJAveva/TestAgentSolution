@@ -68,6 +68,10 @@ public static class WatchListValidator
             if (!tags.Add(wi.Tag))
                 errors.Add(new(context, wi.Tag, $"Duplicate WatchItem tag '{wi.Tag}'", RuleIds.TagUnique));
 
+            if (wi.Tag.Length > Core.PipelineBuilder.PipelineTag.MaxLength)
+                errors.Add(new(context, wi.Tag,
+                    $"WatchItem tag '{wi.Tag}' is {wi.Tag.Length} characters; the limit is {Core.PipelineBuilder.PipelineTag.MaxLength}", RuleIds.TagUnique));
+
             if (string.IsNullOrWhiteSpace(wi.Path))
                 errors.Add(new(context, wi.Tag, "WatchItem.Path is required"));
 

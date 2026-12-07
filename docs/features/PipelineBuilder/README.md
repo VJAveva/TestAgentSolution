@@ -2,7 +2,7 @@
 feature: PipelineBuilder
 status: Implemented
 owner: Vinodkumar Javvadi
-code: [TestControllerGrpc.Core/PipelineBuilder, TestControllerGrpc.Core/PipelineAssistant, TestControllerGrpc.Core/Preflight/RuleIds.cs, TestControllerGrpc/ViewModels/PipelineBuilder/PipelineBuilderViewModel.cs, TestControllerGrpc/Views/Dialogs/PipelineBuilderWindow.xaml, TestControllerGrpc/Services/PipelineBuilderFeatureExtensions.cs, TestController.Api/Controllers/PipelineBuilderController.cs, TestController.WebApi/Services/PipelineBuilderForwardingMiddleware.cs, pipelines/recipes, pipelines/templates, pipelines/kb]
+code: [TestControllerGrpc.Core/PipelineBuilder, TestControllerGrpc.Core/PipelineAssistant, TestControllerGrpc.Core/Preflight/RuleIds.cs, TestController.Persistence/PipelineAssistant, TestControllerGrpc/ViewModels/PipelineBuilder/PipelineBuilderViewModel.cs, TestControllerGrpc/Views/Dialogs/PipelineBuilderWindow.xaml, TestControllerGrpc/Services/PipelineBuilderFeatureExtensions.cs, TestController.Api/Controllers/PipelineBuilderController.cs, TestController.WebApi/Services/PipelineBuilderForwardingMiddleware.cs, pipelines/recipes, pipelines/templates, pipelines/kb]
 tests: [TestControllerGrpc.Tests/PipelineBuilder, TestControllerGrpc.Tests/PipelineAssistant, TestControllerGrpc.Tests/Preflight/Fleet10ValidateAllTests.cs, TestController.WebApi.Tests/PipelineBuilder]
 last-verified: 2026-12-07
 ---
@@ -14,7 +14,7 @@ last-verified: 2026-12-07
 - Previews the generated WatchItem and parameter config, validates tag, trigger and tokens, then writes a config file plus a WatchList **fragment**. The live WatchList is never edited and nothing runs; the user imports the fragment with the existing import option.
 - Gated by the `Pipeline_Author` permission (Administrator) and the `PipelineBuilder` feature toggle. Every create writes an audit entry (`Pipeline_Author`, resource = tag, reason `pipeline-fragment-created`).
 
-### Pipeline Assistant (in progress: Part 1 of 5 done)
+### Pipeline Assistant (in progress: Parts 1-2 of 5 done)
 One sentence ("SP2026 five nodes with patch") becomes finished pipelines that Ref the Library templates and use the
 release parameter file. Design: [PipelineAssistant_KnowledgeBase.md](PipelineAssistant_KnowledgeBase.md); behaviour
 spec: [assistant-reference/pipeline_assistant.py](assistant-reference/pipeline_assistant.py) and
@@ -28,10 +28,19 @@ spec: [assistant-reference/pipeline_assistant.py](assistant-reference/pipeline_a
   parameter file and profiles.
 - Validate All findings carry a rule id (`PipelineProblem.RuleId`, `RuleIds`): TOKEN_RESOLVES, PATCH_BUILD_SET,
   NO_PLACEHOLDER, RELEASE_PATCH_SUPPORTED (patch for another release, or `_PatchInstaller` not set), TEMPLATE_EXISTS,
-  TAG_UNIQUE (duplicate tag, trigger collision), PARAM_FILE_EXISTS. The message stays free text.
+  TAG_UNIQUE (duplicate tag, trigger collision, tag longer than 36 characters), PARAM_FILE_EXISTS. The message stays free text.
+- Engine (`PipelineAssistantEngine.Run`, a C# port of `pipeline_assistant.py`): `Understander` (slots, questions,
+  difflib-style close matches in `Similarity`), `Assembler` (Refs in stage order; smoke skipped when the release has
+  `smoke: false`), `ProposalValidator` (knowledge-base checks, then Validate All on a copy; only findings with a rule id
+  are kept) and `ProposalApplier` (adds missing WatchItems before `<Templates>` and a pipeline entry to the release
+  parameter file; each changed file is backed up as `.bak-yyyyMMdd_HHmmss`; nothing is written while a FAIL remains
+  unless forced).
+- Learning store `SqliteLearnStore` (`TestController.Persistence/PipelineAssistant`): tables `synonym` and `proposal`.
+  A word is learned after `defaults.json` `learning.promote_after` identical answers and never when answers
+  contradict. It holds words, slots and tags only.
+- `pipelines/kb/*.json` is copied to the build and publish output of both hosts (`pipelines\kb`).
 - Golden tests (`TestControllerGrpc.Tests/PipelineAssistant/Golden`, trait `PipelineAssistantGolden`): the 17 zip
-  requests plus the 6 extra checks, against `reference/*.xml`. They fail until the engine (Part 2) and the learning
-  store exist.
+  requests plus the 6 extra checks, against `reference/*.xml`. All pass.
 
 ## How to use
 - WPF: tree context menu **New Pipeline…** (hidden when the `PipelineBuilder` feature is off).
@@ -59,8 +68,8 @@ dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~Pip
 (10 fleet pipelines and the 12 templates they use; secret values replaced by `(fixture - not a real password)`).
 
 ## Known gaps
-- Pipeline Assistant: engine, apply with one undo, learning store, UI and Admin card are Parts 2-5. The 23 golden
-  tests are red until then. Validate All has no 36-character Tag check yet (part of TAG_UNIQUE in rules.json).
+- Pipeline Assistant: editor integration with one undo and the API (Part 3), the learning-store Admin card (Part 4)
+  and the optional LLM slot parser (Part 5) are not done. Nothing calls the engine yet outside the tests.
 - Live JVGR22 WatchList differs from the reference (not changed): SmokeSanity missing in SP2023R2SP2-Five Nodes,
   SP2023R2SP2P01-Five Nodes and SP2026-Five Nodes; SP2023R2SP2-Five Nodes mail body lacks the Drop Location line;
   only SP2026P01-Five Nodes sets `PatchBuildBasePath`.
