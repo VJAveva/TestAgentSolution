@@ -86,6 +86,62 @@ public static class PipelineBuilderFeatureExtensions
         return services;
     }
 
+    public const string AssistantKbRootKey = "PipelineAssistant:KbRoot";
+    public const string AssistantLearnStoreKey = "PipelineAssistant:LearnStorePath";
+
+    /// <summary>
+    /// Registers <see cref="Core.PipelineAssistant.PipelineAssistantService"/>. A knowledge base that fails to load is
+    /// logged and leaves the service unregistered (the API answers 404); the rest of the app is unaffected.
+    /// </summary>
+    public static IServiceCollection AddPipelineAssistantFeature(this IServiceCollection services)
+    {
+        services.TryAddSingleton<Core.PipelineAssistant.ILearnStore>(sp => new TestController.Persistence.PipelineAssistant.SqliteLearnStore(
+            Resolve(sp.GetRequiredService<IConfiguration>(), AssistantLearnStoreKey,
+                Path.Combine(TestController.Persistence.RunHistory.RunHistoryLocation.DefaultDataFolder, "pipeline-assistant.db"))));
+
+        services.TryAddSingleton(sp =>
+        {
+            var config = sp.GetRequiredService<IConfiguration>();
+            var logger = sp.GetRequiredService<IAppLogger>();
+            var watchList = config["VocabularyFile"];
+            if (string.IsNullOrWhiteSpace(watchList))
+            {
+                logger.Warn("PipelineAssistant", "VocabularyFile is not set; the assistant is off.");
+                return null!;
+            }
+
+            var kbRoot = Resolve(config, AssistantKbRootKey, BesideExe("pipelines", "kb"));
+            Core.PipelineAssistant.KnowledgeBase kb;
+            try
+            {
+                kb = Core.PipelineAssistant.KbLoader.Load(kbRoot);
+            }
+            catch (Core.PipelineAssistant.KbLoadException ex)
+            {
+                foreach (var error in ex.Errors) logger.Error("PipelineAssistant", $"knowledge base rejected - {error}");
+                return null!;
+            }
+
+            var parametersRoot = Resolve(config, ParametersRootKey, Path.Combine(ControllerRoot(config), "Parameters"));
+            var monitor = sp.GetRequiredService<IVocabularyMonitor>();
+            foreach (var finding in Core.PipelineAssistant.KbLiveCheck.Run(kb,
+                         (monitor.CurrentConfig ?? new WatchListConfig()).Templates.Select(t => t.ID), parametersRoot))
+                logger.Warn("PipelineAssistant", finding);
+            logger.Info("PipelineAssistant", $"kb={kbRoot} parameters={parametersRoot} watchlist={watchList}");
+
+            return new Core.PipelineAssistant.PipelineAssistantService(
+                kb,
+                () => monitor.CurrentConfig ?? new WatchListConfig(),
+                watchList,
+                parametersRoot,
+                sp.GetRequiredService<Core.PipelineAssistant.ILearnStore>(),
+                sp.GetRequiredService<IAuthorizationService>(),
+                sp.GetRequiredService<IAuditWriter>());
+        });
+
+        return services;
+    }
+
     private static string Resolve(IConfiguration config, string key, string fallback)
         => config[key] is { Length: > 0 } value ? value : fallback;
 

@@ -11,11 +11,12 @@ public static class FeatureKeys
     public const string CodeChurn = "CodeChurn";
     public const string ImpactMapping = "ImpactMapping";
     public const string PipelineBuilder = "PipelineBuilder";
+    public const string PipelineAssistant = "PipelineAssistant";
     public const string GlobalVariables = "GlobalVariables";
     public const string Reports = "Reports";
 
     public static readonly IReadOnlyList<string> All =
-        [Results, FirReport, CodeChurn, ImpactMapping, PipelineBuilder, GlobalVariables, Reports];
+        [Results, FirReport, CodeChurn, ImpactMapping, PipelineBuilder, PipelineAssistant, GlobalVariables, Reports];
 
     /// <summary>A feature is off whenever the feature it depends on is off.</summary>
     public static readonly IReadOnlyDictionary<string, string> DependsOn =
@@ -33,6 +34,7 @@ public static class FeatureKeys
             [CodeChurn] = "Code Churn: Azure DevOps changes per component and branch.",
             [ImpactMapping] = "Impacted test cases for each changed component (impact index).",
             [PipelineBuilder] = "Pipeline Builder wizard that generates new pipelines.",
+            [PipelineAssistant] = "Pipeline Assistant: describe a pipeline in one sentence and add it to the WatchList.",
             [GlobalVariables] = "Global Variables editor (GlobalVariables.json).",
             [Reports] = "Build Report Card and the consolidated run email.",
         };

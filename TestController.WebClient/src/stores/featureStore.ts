@@ -3,7 +3,7 @@ import { apiFetch } from '../lib/api';
 
 export type FeatureKey =
   | 'Results' | 'FirReport' | 'CodeChurn' | 'ImpactMapping'
-  | 'PipelineBuilder' | 'GlobalVariables' | 'Reports';
+  | 'PipelineBuilder' | 'PipelineAssistant' | 'GlobalVariables' | 'Reports';
 
 export interface FeatureInfo {
   key: FeatureKey;

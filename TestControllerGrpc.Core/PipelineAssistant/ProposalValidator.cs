@@ -70,30 +70,45 @@ public static class ProposalValidator
     }
 }
 
-/// <summary>Port of apply() in assistant-reference/pipeline_assistant.py: one change set, backups, text inserts only.</summary>
+public enum ApplyStatus { Applied, NothingNew, Blocked, Stale, Failed }
+
+/// <summary>One file the change set wrote: its pre-change backup and the SHA-256 of what was written.</summary>
+public sealed record ChangedFile(string Path, string BackupPath, string WrittenSha256);
+
+public sealed record AssistantChangeSet(string Id, DateTime At, IReadOnlyList<string> Tags, IReadOnlyList<ChangedFile> Files);
+
+public sealed record ApplyOutcome(ApplyStatus Status, string Message, AssistantChangeSet? ChangeSet = null);
+
+/// <summary>
+/// Port of apply() in assistant-reference/pipeline_assistant.py as one change set: every new text is built and
+/// parsed first, then each file is backed up and replaced. A failed write restores what was already written.
+/// </summary>
 public static class ProposalApplier
 {
-    public static string Apply(IReadOnlyList<PipelinePlan> plans, KnowledgeBase kb, string? paramsDir, string watchListPath,
+    public static ApplyOutcome Apply(IReadOnlyList<PipelinePlan> plans, KnowledgeBase kb, string? paramsDir, string watchListPath,
         IReadOnlyList<AssistantProblem> problems, bool force, DateTime now)
     {
         var fails = problems.Count(x => x.Level == "FAIL");
         if (fails > 0 && !force)
-            return $"Not applied: {fails} FAIL problem(s). Fix them or use force to save as disabled drafts.";
+            return new(ApplyStatus.Blocked, $"Not applied: {fails} FAIL problem(s). Fix them or use force to save as disabled drafts.");
 
-        var stamp = now.ToString("yyyyMMdd_HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+        var writes = new List<(string Path, string Text)>();
         var done = new List<string>();
+        var tags = new List<string>();
 
         var xml = File.ReadAllText(watchListPath);
         var existing = Regex.Matches(xml, "<WatchItem\\b[^>]*\\bTag=\"([^\"]*)\"").Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
-        var newItems = plans.Where(p => !existing.Contains(p.Tag)).Select(p => p.Xml).ToList();
-        if (newItems.Count > 0)
+        var newPlans = plans.Where(p => !existing.Contains(p.Tag)).ToList();
+        if (newPlans.Count > 0)
         {
-            File.Copy(watchListPath, $"{watchListPath}.bak-{stamp}", overwrite: true);
             var templates = xml.IndexOf("<Templates", StringComparison.Ordinal);
             var anchor = templates >= 0 ? xml.LastIndexOf('\n', templates) + 1 : xml.LastIndexOf("</WatchList>", StringComparison.Ordinal);
-            xml = xml[..anchor] + string.Join("\n", newItems) + "\n" + xml[anchor..];
-            File.WriteAllText(watchListPath, xml);
-            done.Add($"WatchList: +{newItems.Count} pipeline(s)");
+            xml = xml[..anchor] + Lines(string.Join("\n", newPlans.Select(p => p.Xml)) + "\n", xml) + xml[anchor..];
+            try { XDocument.Parse(xml); }
+            catch (System.Xml.XmlException ex) { return new(ApplyStatus.Failed, $"Not applied: the WatchList would not parse ({ex.Message}). Nothing was written."); }
+            writes.Add((watchListPath, xml));
+            done.Add($"WatchList: +{newPlans.Count} pipeline(s)");
+            tags.AddRange(newPlans.Select(p => p.Tag));
         }
 
         // parameter files: add the pipeline entry only; every other line, passwords included, stays as is
@@ -101,27 +116,110 @@ public static class ProposalApplier
         {
             var path = ParamFile(kb, p.Release, paramsDir);
             if (!File.Exists(path)) continue;
-            var text = File.ReadAllText(path);
+            var pending = writes.FindIndex(w => string.Equals(w.Path, path, StringComparison.OrdinalIgnoreCase));
+            var text = pending >= 0 ? writes[pending].Text : File.ReadAllText(path);
             if (HasEntry(text, p.Tag)) continue;
             var m = Regex.Match(text, "\"Pipelines\"\\s*:\\s*\\{");
             if (!m.Success) continue;
             var body = p.Patch ? "{\n      \"_PatchBuilds\": \"\",\n      \"_PatchDropLocation\": \"\"\n    }" : "{}";
             var empty = Regex.IsMatch(text[m.Index..][m.Length..], @"^\s*\}");
-            var updated = text[..(m.Index + m.Length)] + $"\n    \"{p.Tag}\": {body}" + (empty ? "" : ",") + text[(m.Index + m.Length)..];
-            using (System.Text.Json.JsonDocument.Parse(updated)) { }   // must still parse, else nothing is written
-            File.Copy(path, $"{path}.bak-{stamp}", overwrite: true);
-            File.WriteAllText(path, updated);
+            var updated = text[..(m.Index + m.Length)] + Lines($"\n    \"{p.Tag}\": {body}", text) + (empty ? "" : ",") + text[(m.Index + m.Length)..];
+            try { using (System.Text.Json.JsonDocument.Parse(updated, JsonRead)) { } }
+            catch (System.Text.Json.JsonException ex)
+            { return new(ApplyStatus.Failed, $"Not applied: {Path.GetFileName(path)} would not parse ({ex.Message}). Nothing was written."); }
+            if (pending >= 0) writes[pending] = (path, updated); else writes.Add((path, updated));
             done.Add($"{Path.GetFileName(path)}: + entry {p.Tag}");
+            if (!tags.Contains(p.Tag)) tags.Add(p.Tag);
         }
-        return done.Count > 0 ? "Applied: " + string.Join("; ", done) : "Nothing new to apply (all pipelines already exist).";
+        if (writes.Count == 0)
+            return new(ApplyStatus.NothingNew, "Nothing new to apply (all pipelines already exist).");
+
+        var files = new List<ChangedFile>();
+        try
+        {
+            foreach (var (path, text) in writes)
+            {
+                // the WatchList keeps the editor's rolling backups; parameter files keep the parameter grid's naming
+                var backup = string.Equals(path, watchListPath, StringComparison.OrdinalIgnoreCase)
+                    ? WatchListXmlParser.BackupExisting(path)
+                    : BackupParameterFile(path, now);
+                if (backup is null) throw new IOException($"could not back up {Path.GetFileName(path)}");
+                WriteAtomic(path, text);
+                files.Add(new ChangedFile(path, backup, Sha256(path)));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            foreach (var f in files) File.Copy(f.BackupPath, f.Path, overwrite: true);
+            return new(ApplyStatus.Failed, $"Not applied: {ex.Message}. Nothing was changed.");
+        }
+
+        var changeSet = new AssistantChangeSet(Guid.NewGuid().ToString("N"), now, tags, files);
+        return new(ApplyStatus.Applied, "Applied: " + string.Join("; ", done), changeSet);
     }
+
+    /// <summary>Restores every backup of the change set, or nothing when any file changed after the assistant wrote it.</summary>
+    public static string? Undo(AssistantChangeSet changeSet)
+    {
+        foreach (var f in changeSet.Files)
+        {
+            if (!File.Exists(f.Path) || Sha256(f.Path) != f.WrittenSha256)
+                return $"{Path.GetFileName(f.Path)} changed after the assistant wrote it. Nothing was undone.";
+            if (!File.Exists(f.BackupPath))
+                return $"The backup {Path.GetFileName(f.BackupPath)} is missing. Nothing was undone.";
+        }
+        foreach (var f in changeSet.Files)
+            WriteAtomic(f.Path, File.ReadAllBytes(f.BackupPath));
+        return null;
+    }
+
+    private static readonly System.Text.Json.JsonDocumentOptions JsonRead = new()
+    {
+        CommentHandling = System.Text.Json.JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+    };
+
+    private static string BackupParameterFile(string path, DateTime now)
+    {
+        var backup = $"{path}.bak-{now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture)}";
+        for (var i = 1; File.Exists(backup); i++)
+            backup = $"{path}.bak-{now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture)}-{i}";
+        File.Copy(path, backup);
+        return backup;
+    }
+
+    private static string Lines(string inserted, string file) =>
+        file.Contains("\r\n", StringComparison.Ordinal) ? inserted.Replace("\r\n", "\n").Replace("\n", "\r\n") : inserted;
+
+    private static void WriteAtomic(string path, string text)
+    {
+        var original = File.ReadAllBytes(path);
+        var bom = original.Length >= 3 && original[0] == 0xEF && original[1] == 0xBB && original[2] == 0xBF;
+        WriteAtomic(path, [.. (bom ? (byte[])[0xEF, 0xBB, 0xBF] : []), .. new System.Text.UTF8Encoding(false).GetBytes(text)]);
+    }
+
+    private static void WriteAtomic(string path, byte[] bytes)
+    {
+        var temp = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllBytes(temp, bytes);
+            File.Move(temp, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temp)) File.Delete(temp);
+        }
+    }
+
+    private static string Sha256(string path) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path)));
 
     internal static string ParamFile(KnowledgeBase kb, string release, string? paramsDir) =>
         Path.Combine(paramsDir ?? kb.Releases.ParamRoot, release, $"{release}-pipeline-config.json");
 
     private static bool HasEntry(string json, string tag)
     {
-        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        using var doc = System.Text.Json.JsonDocument.Parse(json, JsonRead);
         return doc.RootElement.TryGetProperty("Pipelines", out var p) && p.ValueKind == System.Text.Json.JsonValueKind.Object
                && p.TryGetProperty(tag, out _);
     }

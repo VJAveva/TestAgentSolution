@@ -206,11 +206,221 @@ public sealed class GoldenRequestTests : IDisposable
     {
         var wl = EmptyWatchList();
         var before = File.ReadAllText(wl);
-        var engine = new PipelineAssistantEngine(Kb, Library(), null) { Clock = () => new DateTime(2026, 1, 2, 3, 4, 5) };
 
-        engine.Run(new AssistantRequest("SP2023R2SP2 three nodes with patch", FixedParams(), wl, Apply: true));
+        var res = Engine().Run(new AssistantRequest("SP2023R2SP2 three nodes with patch", FixedParams(), wl, Apply: true));
 
-        Assert.Equal(before, File.ReadAllText(wl + ".bak-20260102_030405"));
+        var backup = Assert.Single(res.ChangeSet!.Files, f => f.Path == wl).BackupPath;
+        Assert.Equal(before, File.ReadAllText(backup));
+    }
+
+    // ── change set and undo ─────────────────────────────────────────────
+
+    private const string PatchRequest = "SP2023R2SP2 three nodes with patch";
+    private const string NewEntryRequest = "SP2023R2SP2 three nodes";
+
+    private static string ParamFile(string dir) => Path.Combine(dir, "SP2023R2SP2", "SP2023R2SP2-pipeline-config.json");
+
+    /// <summary>Fixed parameters without the SP2023R2SP2-Three Nodes entry, so Apply has one to add.</summary>
+    private string ParamsWithoutEntry()
+    {
+        var dir = FixedParams();
+        EditJson(ParamFile(dir), d => d["Pipelines"]!.AsObject().Remove("SP2023R2SP2-Three Nodes"));
+        return dir;
+    }
+
+    [Fact]
+    public void Apply_Should_OnlyInsertText_When_ItAddsTheParameterEntry()
+    {
+        var dir = ParamsWithoutEntry();
+        var original = File.ReadAllText(ParamFile(dir));
+
+        Engine().Run(new AssistantRequest(NewEntryRequest, dir, EmptyWatchList(), Apply: true));
+
+        var updated = File.ReadAllText(ParamFile(dir));
+        var prefix = 0;
+        while (prefix < original.Length && original[prefix] == updated[prefix]) prefix++;
+        Assert.True(updated.Length > original.Length);
+        Assert.EndsWith(original[prefix..], updated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Apply_Should_KeepTheBomAndCrlf_When_TheWatchListUsesThem()
+    {
+        var wl = Path.Combine(_tmp, "WatchList.xml");
+        File.WriteAllBytes(wl, [0xEF, 0xBB, 0xBF, .. System.Text.Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<WatchList>\r\n</WatchList>\r\n")]);
+
+        var res = Engine().Run(new AssistantRequest(PatchRequest, FixedParams(), wl, Apply: true));
+
+        Assert.Equal(ApplyStatus.Applied, res.Status);
+        var bytes = File.ReadAllBytes(wl);
+        Assert.Equal([0xEF, 0xBB, 0xBF], bytes[..3]);
+        var text = System.Text.Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3);
+        Assert.DoesNotMatch(@"(?<!\r)\n", text);
+    }
+
+    [Fact]
+    public void Apply_Should_WriteNothing_When_TheProposalChangedSinceItWasShown()
+    {
+        var wl = EmptyWatchList();
+        var before = File.ReadAllText(wl);
+
+        var res = Engine().Run(new AssistantRequest(PatchRequest, FixedParams(), wl, Apply: true,
+            Expected: [new ProposedPipeline("Other", "", "<WatchItem />")]));
+
+        Assert.Equal(ApplyStatus.Stale, res.Status);
+        Assert.Null(res.ChangeSet);
+        Assert.Equal(before, File.ReadAllText(wl));
+    }
+
+    [Fact]
+    public void Apply_Should_PutTheWatchListBack_When_AParameterFileCannotBeWritten()
+    {
+        var dir = ParamsWithoutEntry();
+        var wl = EmptyWatchList();
+        var before = File.ReadAllText(wl);
+        File.SetAttributes(ParamFile(dir), FileAttributes.ReadOnly);
+        try
+        {
+            var res = Engine().Run(new AssistantRequest(NewEntryRequest, dir, wl, Apply: true));
+
+            Assert.Equal(ApplyStatus.Failed, res.Status);
+            Assert.Equal(before, File.ReadAllText(wl));
+        }
+        finally
+        {
+            // the backup copies the read-only attribute too
+            foreach (var file in Directory.EnumerateFiles(Path.GetDirectoryName(ParamFile(dir))!))
+                File.SetAttributes(file, FileAttributes.Normal);
+        }
+    }
+
+    [Fact]
+    public void Undo_Should_RestoreEveryFile_When_NothingChangedSinceApply()
+    {
+        var dir = ParamsWithoutEntry();
+        var wl = EmptyWatchList();
+        var (wlBefore, paramBefore) = (File.ReadAllText(wl), File.ReadAllText(ParamFile(dir)));
+        var res = Engine().Run(new AssistantRequest(NewEntryRequest, dir, wl, Apply: true));
+        Assert.Equal(2, res.ChangeSet!.Files.Count);
+
+        Assert.Null(ProposalApplier.Undo(res.ChangeSet));
+
+        Assert.Equal(wlBefore, File.ReadAllText(wl));
+        Assert.Equal(paramBefore, File.ReadAllText(ParamFile(dir)));
+    }
+
+    [Fact]
+    public void Undo_Should_RefuseAndChangeNothing_When_AFileChangedAfterApply()
+    {
+        var dir = ParamsWithoutEntry();
+        var wl = EmptyWatchList();
+        var res = Engine().Run(new AssistantRequest(NewEntryRequest, dir, wl, Apply: true));
+        File.AppendAllText(ParamFile(dir), " ");
+        var applied = File.ReadAllText(wl);
+
+        var refused = ProposalApplier.Undo(res.ChangeSet!);
+
+        Assert.Contains("changed after the assistant wrote it", refused);
+        Assert.Equal(applied, File.ReadAllText(wl));
+    }
+
+    // ── host service ────────────────────────────────────────────────────
+
+    private sealed class Auth(bool allow) : TestControllerGrpc.Authorization.IAuthorizationService
+    {
+        public Task<TestControllerGrpc.Authorization.AuthDecision> CanAsync(TestControllerGrpc.Identity.IUserContext user,
+            TestControllerGrpc.Authorization.Permission permission, string? resourceId = null, CancellationToken ct = default) =>
+            Task.FromResult(allow ? TestControllerGrpc.Authorization.AuthDecision.Allow("test")
+                                  : TestControllerGrpc.Authorization.AuthDecision.Deny("test", "no Pipeline_Author"));
+    }
+
+    private sealed class Audit : TestControllerGrpc.Authorization.IAuditWriter
+    {
+        public List<TestControllerGrpc.Authorization.AuditEntry> Entries { get; } = [];
+        public void Enqueue(TestControllerGrpc.Authorization.AuditEntry entry) => Entries.Add(entry);
+    }
+
+    private static readonly TestControllerGrpc.Identity.IUserContext User =
+        TestControllerGrpc.Identity.DefaultUser.ForClient(TestControllerGrpc.Identity.ClientKind.Wpf);
+
+    private (PipelineAssistantService Service, string WatchList, Audit Audit) Service(bool allow = true)
+    {
+        var wl = EmptyWatchList();
+        var audit = new Audit();
+        var library = new WatchListConfig { Templates = Library().ToList() };
+        return (new PipelineAssistantService(Kb, () => library, wl, FixedParams(), null, new Auth(allow), audit), wl, audit);
+    }
+
+    [Fact]
+    public void Propose_Should_ReturnNoProposalId_When_TheAssistantAsksAQuestion()
+    {
+        var (service, _, _) = Service();
+
+        var (id, result) = service.Propose("five nodes", null);
+
+        Assert.Null(id);
+        Assert.NotEmpty(result.Questions);
+    }
+
+    [Fact]
+    public async Task ApplyAsync_Should_WriteOnceAndAudit_When_TheProposalIsApplied()
+    {
+        var (service, wl, audit) = Service();
+        var (id, _) = service.Propose(PatchRequest, null);
+
+        var first = await service.ApplyAsync(id!, User);
+        var second = await service.ApplyAsync(id!, User);
+
+        Assert.Equal(AssistantActionStatus.Applied, first.Status);
+        Assert.Contains("SP2023R2SP2P01-Three Nodes", File.ReadAllText(wl));
+        Assert.Equal(AssistantActionStatus.Expired, second.Status);
+        var entry = Assert.Single(audit.Entries);
+        Assert.Equal(("SP2023R2SP2P01-Three Nodes", "pipeline-assistant-applied"), (entry.ResourceId, entry.ReasonCode));
+    }
+
+    [Fact]
+    public async Task ApplyAsync_Should_WriteNothing_When_TheCallerLacksPipelineAuthor()
+    {
+        var (service, wl, audit) = Service(allow: false);
+        var before = File.ReadAllText(wl);
+        var (id, _) = service.Propose(PatchRequest, null);
+
+        var outcome = await service.ApplyAsync(id!, User);
+
+        Assert.Equal(AssistantActionStatus.Denied, outcome.Status);
+        Assert.Equal(before, File.ReadAllText(wl));
+        Assert.Empty(audit.Entries);
+    }
+
+    [Fact]
+    public async Task ApplyAsync_Should_WriteNothing_When_TheEditorHasUnsavedEdits()
+    {
+        var (service, wl, _) = Service();
+        var before = File.ReadAllText(wl);
+        service.HasUnsavedEdits = () => true;
+        var (id, _) = service.Propose(PatchRequest, null);
+
+        var outcome = await service.ApplyAsync(id!, User);
+
+        Assert.Equal(AssistantActionStatus.Busy, outcome.Status);
+        Assert.Equal(before, File.ReadAllText(wl));
+    }
+
+    [Fact]
+    public async Task UndoAsync_Should_UndoOnlyTheLastChange_When_CalledTwice()
+    {
+        var (service, wl, audit) = Service();
+        var before = File.ReadAllText(wl);
+        var (id, _) = service.Propose(PatchRequest, null);
+        await service.ApplyAsync(id!, User);
+
+        var first = await service.UndoAsync(User);
+        var second = await service.UndoAsync(User);
+
+        Assert.Equal(AssistantActionStatus.Undone, first.Status);
+        Assert.Equal(before, File.ReadAllText(wl));
+        Assert.Equal(AssistantActionStatus.NothingToUndo, second.Status);
+        Assert.Equal("pipeline-assistant-undone", audit.Entries[^1].ReasonCode);
     }
 
     [Fact]

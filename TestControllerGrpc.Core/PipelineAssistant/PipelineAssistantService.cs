@@ -1,0 +1,133 @@
+using System.Collections.Concurrent;
+using TestControllerGrpc.Authorization;
+using TestControllerGrpc.Identity;
+using TestControllerGrpc.Models;
+
+namespace TestControllerGrpc.Core.PipelineAssistant;
+
+public enum AssistantActionStatus { Applied, NothingNew, Undone, Blocked, Stale, Expired, Busy, NothingToUndo, Denied, Failed }
+
+public sealed record AssistantActionOutcome(AssistantActionStatus Status, string Message, IReadOnlyList<string> Tags);
+
+/// <summary>
+/// The assistant on the host that owns the WatchList and Parameters folder. A proposal is kept on the server, so Apply
+/// takes only its id and re-runs it against the current files. The last change set is the one undo (in memory only).
+/// </summary>
+public sealed class PipelineAssistantService(
+    KnowledgeBase kb,
+    Func<WatchListConfig> live,
+    string watchListPath,
+    string paramsDir,
+    ILearnStore? store,
+    IAuthorizationService authorization,
+    IAuditWriter audit)
+{
+    public static readonly TimeSpan ProposalLifetime = TimeSpan.FromMinutes(30);
+    private const int MaxProposals = 100;
+
+    private readonly ConcurrentDictionary<string, (AssistantRequest Request, IReadOnlyList<ProposedPipeline> Shown, DateTime At)> _proposals = new();
+    private readonly object _write = new();
+    private AssistantChangeSet? _last;
+
+    public KnowledgeBase Kb => kb;
+    public Func<DateTime> Clock { get; init; } = () => DateTime.Now;
+
+    /// <summary>Set by the WPF editor: a file write would reload the WatchList over its unsaved edits.</summary>
+    public Func<bool>? HasUnsavedEdits { get; set; }
+
+    public AssistantChangeSet? LastChange { get { lock (_write) return _last; } }
+
+    private PipelineAssistantEngine Engine() => new(kb, live().Templates, store) { Clock = Clock };
+
+    /// <summary>Questions, or pipelines with a proposal id when there is something to apply.</summary>
+    public (string? ProposalId, AssistantResult Result) Propose(string text, IReadOnlyDictionary<string, string>? answers)
+    {
+        var request = new AssistantRequest(text, paramsDir, watchListPath, answers);
+        var result = Engine().Run(request);
+        if (result.Pipelines.Count == 0) return (null, result);
+
+        var now = Clock();
+        foreach (var old in _proposals.Where(p => now - p.Value.At > ProposalLifetime).Select(p => p.Key).ToList())
+            _proposals.TryRemove(old, out _);
+        foreach (var extra in _proposals.OrderBy(p => p.Value.At).Take(Math.Max(0, _proposals.Count - MaxProposals + 1)).Select(p => p.Key).ToList())
+            _proposals.TryRemove(extra, out _);
+
+        var id = Guid.NewGuid().ToString("N");
+        _proposals[id] = (request with { Answers = answers is null ? null : new Dictionary<string, string>(answers) }, result.Pipelines, now);
+        return (id, result);
+    }
+
+    public async Task<AssistantActionOutcome> ApplyAsync(string proposalId, IUserContext caller, CancellationToken ct = default)
+    {
+        if (await Deny(caller, ct) is { } denied) return denied;
+        if (!_proposals.TryGetValue(proposalId, out var proposal) || Clock() - proposal.At > ProposalLifetime)
+            return new(AssistantActionStatus.Expired, "This proposal has expired or was already applied. Describe the pipeline again.", []);
+        if (HasUnsavedEdits?.Invoke() == true) return Busy();
+
+        AssistantResult result;
+        lock (_write)
+        {
+            result = Engine().Run(proposal.Request with { Apply = true, Expected = proposal.Shown });
+            if (result.ChangeSet is { } change)
+            {
+                _last = change;
+                _proposals.TryRemove(proposalId, out _);
+            }
+        }
+
+        var tags = result.ChangeSet?.Tags ?? result.Pipelines.Select(p => p.Tag).ToList();
+        var status = result.Status switch
+        {
+            ApplyStatus.Applied => AssistantActionStatus.Applied,
+            ApplyStatus.NothingNew => AssistantActionStatus.NothingNew,
+            ApplyStatus.Blocked => AssistantActionStatus.Blocked,
+            ApplyStatus.Stale => AssistantActionStatus.Stale,
+            _ => AssistantActionStatus.Failed,
+        };
+        if (status == AssistantActionStatus.Applied)
+            foreach (var tag in tags) Audit(caller, tag, "pipeline-assistant-applied");
+        return new(status, result.Applied ?? "Not applied.", tags);
+    }
+
+    public async Task<AssistantActionOutcome> UndoAsync(IUserContext caller, CancellationToken ct = default)
+    {
+        if (await Deny(caller, ct) is { } denied) return denied;
+        if (HasUnsavedEdits?.Invoke() == true) return Busy();
+
+        AssistantChangeSet change;
+        lock (_write)
+        {
+            if (_last is null)
+                return new(AssistantActionStatus.NothingToUndo, "There is no assistant change to undo.", []);
+            change = _last;
+            if (ProposalApplier.Undo(change) is { } refused)
+                return new(AssistantActionStatus.Stale, refused, change.Tags);
+            _last = null;
+        }
+
+        foreach (var tag in change.Tags) Audit(caller, tag, "pipeline-assistant-undone");
+        return new(AssistantActionStatus.Undone, $"Undone: {string.Join(", ", change.Tags)} removed; {change.Files.Count} file(s) restored from backup.", change.Tags);
+    }
+
+    private async Task<AssistantActionOutcome?> Deny(IUserContext caller, CancellationToken ct)
+    {
+        var decision = await authorization.CanAsync(caller, Permission.Pipeline_Author, resourceId: null, ct);
+        return decision.Allowed ? null
+            : new(AssistantActionStatus.Denied, decision.HumanReadable ?? "You do not have permission to author pipelines.", []);
+    }
+
+    private static AssistantActionOutcome Busy() => new(AssistantActionStatus.Busy,
+        "The WatchList editor in the controller app has unsaved changes. Save or discard them, then try again.", []);
+
+    private void Audit(IUserContext caller, string tag, string reason) => audit.Enqueue(new AuditEntry
+    {
+        UserId = caller.UserId,
+        GuestId = caller.GuestId,
+        RoleAtTime = Enum.TryParse<Role>(caller.Roles.FirstOrDefault(), ignoreCase: true, out var role) ? role : null,
+        ActionName = nameof(Permission.Pipeline_Author),
+        ResourceId = tag,
+        Allowed = true,
+        ReasonCode = reason,
+        ClientKind = caller.ClientKind,
+    });
+}

@@ -2,8 +2,8 @@
 feature: PipelineBuilder
 status: Implemented
 owner: Vinodkumar Javvadi
-code: [TestControllerGrpc.Core/PipelineBuilder, TestControllerGrpc.Core/PipelineAssistant, TestControllerGrpc.Core/Preflight/RuleIds.cs, TestController.Persistence/PipelineAssistant, TestControllerGrpc/ViewModels/PipelineBuilder/PipelineBuilderViewModel.cs, TestControllerGrpc/Views/Dialogs/PipelineBuilderWindow.xaml, TestControllerGrpc/Services/PipelineBuilderFeatureExtensions.cs, TestController.Api/Controllers/PipelineBuilderController.cs, TestController.WebApi/Services/PipelineBuilderForwardingMiddleware.cs, pipelines/recipes, pipelines/templates, pipelines/kb]
-tests: [TestControllerGrpc.Tests/PipelineBuilder, TestControllerGrpc.Tests/PipelineAssistant, TestControllerGrpc.Tests/Preflight/Fleet10ValidateAllTests.cs, TestController.WebApi.Tests/PipelineBuilder]
+code: [TestControllerGrpc.Core/PipelineBuilder, TestControllerGrpc.Core/PipelineAssistant, TestControllerGrpc.Core/Preflight/RuleIds.cs, TestController.Persistence/PipelineAssistant, TestControllerGrpc/ViewModels/PipelineBuilder/PipelineBuilderViewModel.cs, TestControllerGrpc/Views/Dialogs/PipelineBuilderWindow.xaml, TestControllerGrpc/Services/PipelineBuilderFeatureExtensions.cs, TestController.Api/Controllers/PipelineBuilderController.cs, TestController.Api/Controllers/PipelineAssistantController.cs, TestController.WebApi/Services/PipelineBuilderForwardingMiddleware.cs, pipelines/recipes, pipelines/templates, pipelines/kb]
+tests: [TestControllerGrpc.Tests/PipelineBuilder, TestControllerGrpc.Tests/PipelineAssistant, TestControllerGrpc.Tests/Preflight/Fleet10ValidateAllTests.cs, TestController.WebApi.Tests/PipelineBuilder, TestController.WebApi.Tests/PipelineAssistant]
 last-verified: 2026-12-07
 ---
 
@@ -14,7 +14,7 @@ last-verified: 2026-12-07
 - Previews the generated WatchItem and parameter config, validates tag, trigger and tokens, then writes a config file plus a WatchList **fragment**. The live WatchList is never edited and nothing runs; the user imports the fragment with the existing import option.
 - Gated by the `Pipeline_Author` permission (Administrator) and the `PipelineBuilder` feature toggle. Every create writes an audit entry (`Pipeline_Author`, resource = tag, reason `pipeline-fragment-created`).
 
-### Pipeline Assistant (in progress: Parts 1-2 of 5 done)
+### Pipeline Assistant (in progress: Parts 1-3 of 5 done)
 One sentence ("SP2026 five nodes with patch") becomes finished pipelines that Ref the Library templates and use the
 release parameter file. Design: [PipelineAssistant_KnowledgeBase.md](PipelineAssistant_KnowledgeBase.md); behaviour
 spec: [assistant-reference/pipeline_assistant.py](assistant-reference/pipeline_assistant.py) and
@@ -33,8 +33,16 @@ spec: [assistant-reference/pipeline_assistant.py](assistant-reference/pipeline_a
   difflib-style close matches in `Similarity`), `Assembler` (Refs in stage order; smoke skipped when the release has
   `smoke: false`), `ProposalValidator` (knowledge-base checks, then Validate All on a copy; only findings with a rule id
   are kept) and `ProposalApplier` (adds missing WatchItems before `<Templates>` and a pipeline entry to the release
-  parameter file; each changed file is backed up as `.bak-yyyyMMdd_HHmmss`; nothing is written while a FAIL remains
-  unless forced).
+  parameter file as one change set: every new text is built and parsed first, line endings and BOM are kept, nothing
+  is written while a FAIL remains, and a failed write puts back what was already written).
+- Backups: the WatchList through the editor's rolling `.bak-yyyyMMdd-HHmmss` (newest 10 kept), parameter files as
+  `.bak-yyyyMMdd-HHmmss` like the parameter grid. Undo restores both, but only if neither file changed since the
+  assistant wrote it (SHA-256 check). One undo: the last change set, held in memory, so a controller restart loses it
+  (the backups stay on disk).
+- `PipelineAssistantService` (controller app only) keeps each proposal for 30 minutes; Apply takes the proposal id and
+  re-runs it against the current files, refusing when the result differs from what was shown. Apply and Undo refuse
+  while the WPF editor has unsaved changes, because the file write reloads the WatchList. Each applied or undone tag is
+  audited (`Pipeline_Author`, reasons `pipeline-assistant-applied` / `pipeline-assistant-undone`).
 - Learning store `SqliteLearnStore` (`TestController.Persistence/PipelineAssistant`): tables `synonym` and `proposal`.
   A word is learned after `defaults.json` `learning.promote_after` identical answers and never when answers
   contradict. It holds words, slots and tags only.
@@ -43,6 +51,15 @@ spec: [assistant-reference/pipeline_assistant.py](assistant-reference/pipeline_a
   requests plus the 6 extra checks, against `reference/*.xml`. All pass.
 
 ## How to use
+- Pipeline Assistant REST (controller app; the standalone WebApi forwards `/api/pipeline-assistant/*` to it). Needs
+  `Pipeline_Author` and the `PipelineAssistant` feature (Features.json; missing = on). Apply and Undo are refused
+  (403) for the web client in Default mode, as Builder Create is.
+  - `POST /api/pipeline-assistant/propose` `{ "request": "SP2026 five nodes", "answers": { "pool": "..." } }` ->
+    `proposalId` (null when there are questions), questions with chips, confirmations, notes, pipelines
+    (`tag`, `summary`, `xml`), problems (`level`, `rule`, `pipeline`, `text`), `canApply`.
+  - `POST /api/pipeline-assistant/apply` `{ "proposalId": "..." }` -> `status`, `message`, `tags`, `canUndo`.
+    200 Applied / NothingNew, 422 Blocked (FAIL problems), 404 expired, 409 stale or editor busy.
+  - `POST /api/pipeline-assistant/undo` -> 200 Undone, 409 nothing to undo or a file changed since.
 - WPF: tree context menu **New Pipeline…** (hidden when the `PipelineBuilder` feature is off).
 - REST (served by the controller app; the standalone WebApi forwards `/api/pipeline-builder/*` to it):
   - `GET  /api/pipeline-builder/catalog` -> targets, recipes, agents with status, problems
@@ -57,6 +74,10 @@ spec: [assistant-reference/pipeline_assistant.py](assistant-reference/pipeline_a
 - Recipes: `pipelines/recipes/*.json`; templates: `pipelines/templates/*.xml` (copied to the build output).
 - Writes `<tag>-pipeline-config.json` beside the release config under `C:\TestControllerService\Parameters`, and `<tag>.watchitem.xml` under `PipelineBuilder:FragmentDir` (default `C:\TestControllerService\PipelineFragments`). Neither is ever overwritten: Create is refused if either exists.
 - Other keys: `PipelineBuilder:ParametersRoot`, `PipelineBuilder:RecipesRoot`, `PipelineBuilder:TemplatesRoot`, `PipelineBuilder:TriggerRoot` (default `C:\Triggers`).
+- Pipeline Assistant: `PipelineAssistant:KbRoot` (default `pipelines\kb` beside the exe),
+  `PipelineAssistant:LearnStorePath` (default `C:\TestControllerService\Data\pipeline-assistant.db`). It writes to the
+  `VocabularyFile` WatchList and `PipelineBuilder:ParametersRoot`. A knowledge base that fails to load is logged and
+  the API answers 404.
 
 ## How to test
 ```powershell
@@ -68,8 +89,9 @@ dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~Pip
 (10 fleet pipelines and the 12 templates they use; secret values replaced by `(fixture - not a real password)`).
 
 ## Known gaps
-- Pipeline Assistant: editor integration with one undo and the API (Part 3), the learning-store Admin card (Part 4)
-  and the optional LLM slot parser (Part 5) are not done. Nothing calls the engine yet outside the tests.
+- Pipeline Assistant: the WPF and web screens (Part 4), the learning-store Admin card (Part 5) and the optional LLM
+  slot parser are not done; the API has no client yet. The WPF unsaved-edits guard is wired in `MainViewModel` but
+  has no test of its own.
 - Live JVGR22 WatchList differs from the reference (not changed): SmokeSanity missing in SP2023R2SP2-Five Nodes,
   SP2023R2SP2P01-Five Nodes and SP2026-Five Nodes; SP2023R2SP2-Five Nodes mail body lacks the Drop Location line;
   only SP2026P01-Five Nodes sets `PatchBuildBasePath`.

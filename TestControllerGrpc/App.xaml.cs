@@ -333,6 +333,7 @@ public partial class App : Application
                 // own registration for the Detail pane to have a report service.
                 TestController.Api.FirFeatureExtensions.AddFirFeature(services);
                 services.AddPipelineBuilderFeature();
+                services.AddPipelineAssistantFeature();
                 services.TryAddSingleton<TestControllerGrpc.Services.IRegressionDataProvider, TestControllerGrpc.Services.MockRegressionDataProvider>();
                 services.AddSingleton<TestControllerGrpc.Services.IRegressionReportMailer, TestControllerGrpc.Services.RegressionReportMailer>();
                 services.AddTransient<TestControllerGrpc.ViewModels.Regression.AdoSignInViewModel>();

@@ -3,13 +3,14 @@ using TestControllerGrpc.Services;
 namespace TestController.WebApi.Services;
 
 /// <summary>
-/// Sends Pipeline Builder calls to the WPF controller, which owns the Parameters folder, the WatchList and
-/// the fragments folder. The controller re-checks the feature gate and Pipeline_Author with the same bearer
+/// Sends Pipeline Builder and Pipeline Assistant calls to the WPF controller, which owns the Parameters folder, the
+/// WatchList and the fragments folder. The controller re-checks the feature gate and Pipeline_Author with the same bearer
 /// token. Without a configured controller the request falls through and the local controller answers 404.
 /// </summary>
 public sealed class PipelineBuilderForwardingMiddleware
 {
     internal const string Prefix = "/api/pipeline-builder/";
+    internal const string AssistantPrefix = "/api/pipeline-assistant/";
 
     private readonly RequestDelegate _next;
 
@@ -47,7 +48,7 @@ public sealed class PipelineBuilderForwardingMiddleware
                 context.Response.StatusCode = StatusCodes.Status502BadGateway;
                 context.Response.ContentType = "application/json";
                 await context.Response.WriteAsync(
-                    "{\"error\":\"controller-unreachable\",\"detail\":\"The Pipeline Builder runs on the controller, which is not reachable. No files were written.\"}");
+                    "{\"error\":\"controller-unreachable\",\"detail\":\"Pipeline authoring runs on the controller, which is not reachable. No files were written.\"}");
                 return;
             }
 
@@ -63,5 +64,6 @@ public sealed class PipelineBuilderForwardingMiddleware
 
     internal static bool ShouldForward(HttpRequest request) =>
         (HttpMethods.IsGet(request.Method) || HttpMethods.IsPost(request.Method))
-        && (request.Path.Value ?? "").StartsWith(Prefix, StringComparison.OrdinalIgnoreCase);
+        && ((request.Path.Value ?? "").StartsWith(Prefix, StringComparison.OrdinalIgnoreCase)
+            || (request.Path.Value ?? "").StartsWith(AssistantPrefix, StringComparison.OrdinalIgnoreCase));
 }

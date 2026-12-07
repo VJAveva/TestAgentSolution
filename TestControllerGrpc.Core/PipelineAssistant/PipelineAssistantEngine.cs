@@ -11,7 +11,8 @@ public sealed record AssistantRequest(
     string? WatchListPath = null,
     IReadOnlyDictionary<string, string>? Answers = null,
     bool Apply = false,
-    bool Force = false);
+    bool Force = false,
+    IReadOnlyList<ProposedPipeline>? Expected = null);
 
 public sealed record AssistantQuestion(string Id, string Text, IReadOnlyList<string> Chips);
 
@@ -27,7 +28,11 @@ public sealed record AssistantResult(
     IReadOnlyList<string> Notes,
     IReadOnlyList<ProposedPipeline> Pipelines,
     IReadOnlyList<AssistantProblem> Problems,
-    string? Applied);
+    string? Applied)
+{
+    public ApplyStatus? Status { get; init; }
+    public AssistantChangeSet? ChangeSet { get; init; }
+}
 
 /// <summary>What the assistant learns: words and structure only, never values, paths or secrets.</summary>
 public interface ILearnStore
@@ -67,9 +72,13 @@ public sealed class PipelineAssistantEngine(KnowledgeBase kb, IReadOnlyList<Temp
 
         var plans = Assembler.Assemble(u, Kb);
         var problems = ProposalValidator.Validate(plans, Kb, Library, request.ParamsDir, request.WatchListPath);
-        var applied = request.Apply && request.WatchListPath is not null
-            ? ProposalApplier.Apply(plans, Kb, request.ParamsDir, request.WatchListPath, problems, request.Force, Clock())
-            : null;
+        var proposed = plans.Select(p => new ProposedPipeline(p.Tag, p.Summary, p.Xml)).ToList();
+        ApplyOutcome? outcome = null;
+        if (request.Apply && request.WatchListPath is not null)
+            outcome = request.Expected is { } expected && !expected.SequenceEqual(proposed)
+                ? new(ApplyStatus.Stale, "Not applied: the proposal changed since it was shown (Library or parameter files were edited). Review it again.")
+                : ProposalApplier.Apply(plans, Kb, request.ParamsDir, request.WatchListPath, problems, request.Force, Clock());
+        var applied = outcome?.Message;
 
         if (Store is not null)
         {
@@ -81,11 +90,14 @@ public sealed class PipelineAssistantEngine(KnowledgeBase kb, IReadOnlyList<Temp
                 ["variants"] = new JsonArray(u.Variants.Select(v => (JsonNode)new JsonArray(v.Release, v.Patch)).ToArray()),
             };
             Store.Record(text, slots.ToJsonString(), plans.Select(p => p.Tag).ToList(),
-                accepted: applied?.StartsWith("Applied", StringComparison.Ordinal) == true,
+                accepted: outcome?.Status == ApplyStatus.Applied,
                 problems: problems.Count(x => x.Level == "FAIL"));
         }
 
-        return new AssistantResult(text, [], u.Confirmations, u.Notes,
-            plans.Select(p => new ProposedPipeline(p.Tag, p.Summary, p.Xml)).ToList(), problems, applied);
+        return new AssistantResult(text, [], u.Confirmations, u.Notes, proposed, problems, applied)
+        {
+            Status = outcome?.Status,
+            ChangeSet = outcome?.ChangeSet,
+        };
     }
 }

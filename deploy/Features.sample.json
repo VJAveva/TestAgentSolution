@@ -6,6 +6,7 @@
     "CodeChurn": true,
     "ImpactMapping": true,
     "PipelineBuilder": true,
+    "PipelineAssistant": true,
     "GlobalVariables": true,
     "Reports": true
   },
