@@ -41,6 +41,12 @@ public static class FeatureKeys
 
     public static readonly IReadOnlySet<string> Core =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Pipelines", "Agents", "Library", "Preflight", "Pre-flight", "Admin" };
+
+    /// <summary>Off until Features.json sets them true: they write the live WatchList.</summary>
+    public static readonly IReadOnlySet<string> OffByDefault =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { PipelineAssistant };
+
+    public static bool DefaultOn(string key) => !OffByDefault.Contains(key);
 }
 
 /// <summary>Resolved state of one feature for display and the API.</summary>
@@ -192,7 +198,7 @@ public sealed class FeatureGate : IFeatureGate, IDisposable
 
     private static FeatureState Resolve(string key, IReadOnlyDictionary<string, bool> configured)
     {
-        var configuredOn = !configured.TryGetValue(key, out var value) || value;
+        var configuredOn = configured.TryGetValue(key, out var value) ? value : FeatureKeys.DefaultOn(key);
         FeatureKeys.DependsOn.TryGetValue(key, out var parent);
         FeatureKeys.Descriptions.TryGetValue(key, out var description);
 

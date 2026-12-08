@@ -30,8 +30,21 @@ public sealed class FeatureGateTests : IDisposable
     public void IsEnabled_Should_BeTrueForEveryFeature_When_FileMissing()
     {
         using var gate = Gate();
-        Assert.All(FeatureKeys.All, key => Assert.True(gate.IsEnabled(key)));
+        Assert.All(FeatureKeys.All.Except(FeatureKeys.OffByDefault), key => Assert.True(gate.IsEnabled(key)));
         Assert.Null(gate.LastError);
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("""{ "Features": { "CodeChurn": false } }""", false)]
+    [InlineData("""{ "Features": { "PipelineAssistant": true } }""", true)]
+    [InlineData("""{ "Features": { "PipelineAssistant": false } }""", false)]
+    public void PipelineAssistant_Should_BeOffUnlessTheFileTurnsItOn(string? json, bool expected)
+    {
+        using var gate = Gate(json);
+
+        Assert.Equal(expected, gate.IsEnabled(FeatureKeys.PipelineAssistant));
+        Assert.Equal(expected, gate.All().Single(f => f.Key == FeatureKeys.PipelineAssistant).ConfiguredOn);
     }
 
     [Fact]
@@ -81,7 +94,7 @@ public sealed class FeatureGateTests : IDisposable
 
         Assert.Contains(_log.Warnings, w => w.Contains("Unknown feature key 'Bogus'"));
         Assert.Contains(_log.Warnings, w => w.Contains("'Pipelines' is a core feature"));
-        Assert.All(FeatureKeys.All, key => Assert.True(gate.IsEnabled(key)));
+        Assert.All(FeatureKeys.All.Except(FeatureKeys.OffByDefault), key => Assert.True(gate.IsEnabled(key)));
     }
 
     [Fact]

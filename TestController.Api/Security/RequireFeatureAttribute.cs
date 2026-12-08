@@ -36,9 +36,9 @@ public static class FeatureGuard
     public static ProblemDetails? Disabled(HttpContext http, string feature)
     {
         var gate = http.RequestServices.GetService<IFeatureGate>();
-        if (gate is null || gate.IsEnabled(feature)) return null;
+        if (gate is null ? FeatureKeys.DefaultOn(feature) : gate.IsEnabled(feature)) return null;
 
-        var state = gate.All().FirstOrDefault(s => string.Equals(s.Key, feature, StringComparison.OrdinalIgnoreCase));
+        var state = gate?.All().FirstOrDefault(s => string.Equals(s.Key, feature, StringComparison.OrdinalIgnoreCase));
         return new ProblemDetails
         {
             Status = StatusCodes.Status404NotFound,

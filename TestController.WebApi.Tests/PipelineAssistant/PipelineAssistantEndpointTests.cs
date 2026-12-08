@@ -62,8 +62,10 @@ public sealed class PipelineAssistantEndpointTests : IClassFixture<TestWebAppFac
         Kb, () => new WatchListConfig { Templates = Library.ToList() }, _watchList, Path.Combine(_root, "Parameters"),
         null, new AllowAll(), _audit);
 
+    private const string FeatureOn = """{ "Features": { "PipelineAssistant": true } }""";
+
     private HttpClient Client(PipelineAssistantService? assistant = null, bool withAssistant = true,
-        string? featuresJson = null, string[]? securedCapabilities = null) =>
+        string? featuresJson = FeatureOn, string[]? securedCapabilities = null) =>
         _factory.WithWebHostBuilder(builder =>
         {
             if (securedCapabilities is not null) builder.UseSetting("RBAC:Enabled", "true");
@@ -167,6 +169,15 @@ public sealed class PipelineAssistantEndpointTests : IClassFixture<TestWebAppFac
     public async Task Endpoint_Should_Return404_When_PipelineAssistantFeatureIsOff(string route)
     {
         var response = await Call(AsWpf(Client(featuresJson: """{ "Features": { "PipelineAssistant": false } }""")), route);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Contains("Feature disabled", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Propose_Should_Return404_When_FeaturesJsonDoesNotMentionTheAssistant()
+    {
+        var response = await Propose(AsWpf(Client(featuresJson: """{ "Features": { } }""")));
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Contains("Feature disabled", await response.Content.ReadAsStringAsync());

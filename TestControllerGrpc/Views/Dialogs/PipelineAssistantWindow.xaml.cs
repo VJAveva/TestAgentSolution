@@ -10,14 +10,17 @@ namespace TestControllerGrpc.Views.Dialogs;
 /// <summary>Describe a pipeline in one sentence; Accept adds it to the WatchList, which then reloads and is re-validated.</summary>
 public partial class PipelineAssistantWindow : Window
 {
-    public PipelineAssistantWindow()
+    public PipelineAssistantWindow() : this(new PipelineAssistantViewModel(
+        App.Services.GetRequiredService<PipelineAssistantService>(),
+        App.Services.GetRequiredService<CapabilityChecker>(),
+        App.Services.GetRequiredService<CurrentUserHolder>(),
+        App.Services.GetRequiredService<MainViewModel>().RevalidateAfterNextReload))
     {
-        var main = App.Services.GetRequiredService<MainViewModel>();
-        DataContext = new PipelineAssistantViewModel(
-            App.Services.GetRequiredService<PipelineAssistantService>(),
-            App.Services.GetRequiredService<CapabilityChecker>(),
-            App.Services.GetRequiredService<CurrentUserHolder>(),
-            main.RevalidateAfterNextReload);
+    }
+
+    public PipelineAssistantWindow(PipelineAssistantViewModel viewModel)
+    {
+        DataContext = viewModel;
         InitializeComponent();
         Loaded += (_, _) => RequestBox.Focus();
     }

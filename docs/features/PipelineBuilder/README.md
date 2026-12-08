@@ -60,7 +60,7 @@ spec: [assistant-reference/pipeline_assistant.py](assistant-reference/pipeline_a
   sentence), **Undo last** or **Cancel**. Accept writes the change set; the WatchList then reloads and Validate All
   re-checks it (WPF: quietly, badges in the tree; web: the Validate All window opens).
 - Pipeline Assistant REST (controller app; the standalone WebApi forwards `/api/pipeline-assistant/*` to it). Needs
-  `Pipeline_Author` and the `PipelineAssistant` feature (Features.json; missing = on). Apply and Undo are refused
+  `Pipeline_Author` and the `PipelineAssistant` feature (Features.json; off unless set to true). Apply and Undo are refused
   (403) for the web client in Default mode, as Builder Create is.
   - `POST /api/pipeline-assistant/propose` `{ "request": "SP2026 five nodes", "answers": { "pool": "..." } }` ->
     `proposalId` (null when there are questions), questions with chips, confirmations, notes, pipelines
@@ -110,9 +110,7 @@ dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~Pip
 (10 fleet pipelines and the 12 templates they use; secret values replaced by `(fixture - not a real password)`).
 
 ## Known gaps
-- Pipeline Assistant: the optional LLM slot parser is not built. The WPF
-  unsaved-edits guard and the re-check after the reload are wired in `MainViewModel` without tests of their own (the
-  view model is too heavy to build in a test); the window XAML has no load test. Accept writes the file and the tree
+- Pipeline Assistant: the optional LLM slot parser is not built. Accept writes the file and the tree
   follows through the file watcher, so the tree's own Ctrl+Z history is cleared; Undo last is the way back.
 - Live JVGR22 WatchList differs from the reference (not changed): SmokeSanity missing in SP2023R2SP2-Five Nodes,
   SP2023R2SP2P01-Five Nodes and SP2026-Five Nodes; SP2023R2SP2-Five Nodes mail body lacks the Drop Location line;

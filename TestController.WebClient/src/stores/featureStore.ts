@@ -70,11 +70,14 @@ export const useFeatureStore = create<FeatureState>((set) => ({
   },
 }));
 
-/** Unknown or not-yet-loaded features count as on, matching the server's default. */
+/** Mirrors FeatureKeys.OffByDefault on the server: off until Features.json sets them true. */
+export const OFF_BY_DEFAULT: readonly FeatureKey[] = ['PipelineAssistant'];
+
+/** Unknown or not-yet-loaded features use the server's default (on, except OFF_BY_DEFAULT). */
 export function isFeatureOn(map: Partial<Record<FeatureKey, boolean>>, key: FeatureKey): boolean {
-  return map[key] !== false;
+  return map[key] ?? !OFF_BY_DEFAULT.includes(key);
 }
 
 export function useFeature(key: FeatureKey): boolean {
-  return useFeatureStore((s) => s.map[key] !== false);
+  return useFeatureStore((s) => isFeatureOn(s.map, key));
 }

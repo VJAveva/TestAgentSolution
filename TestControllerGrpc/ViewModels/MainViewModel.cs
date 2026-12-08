@@ -365,8 +365,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         TestControllerGrpc.Features.IFeatureGate? featureGate = null,
         TestControllerGrpc.Core.PipelineAssistant.PipelineAssistantService? pipelineAssistant = null)
     {
-        // an assistant write reloads the WatchList from disk, which would drop unsaved tree edits
-        if (pipelineAssistant is not null) pipelineAssistant.HasUnsavedEdits = () => IsDirty;
+        if (pipelineAssistant is not null) AttachAssistant(pipelineAssistant);
         Features = new FeatureFlagsViewModel(featureGate);
         Features.Changed += RefreshToolsPermissions;
         _vocabMonitor = vocabMonitor;

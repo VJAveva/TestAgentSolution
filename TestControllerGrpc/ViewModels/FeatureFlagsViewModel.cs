@@ -17,7 +17,7 @@ public sealed partial class FeatureFlagsViewModel : ObservableObject
     [ObservableProperty] private bool _codeChurn = true;
     [ObservableProperty] private bool _impactMapping = true;
     [ObservableProperty] private bool _pipelineBuilder = true;
-    [ObservableProperty] private bool _pipelineAssistant = true;
+    [ObservableProperty] private bool _pipelineAssistant;
     [ObservableProperty] private bool _globalVariables = true;
     [ObservableProperty] private bool _reports = true;
 
@@ -37,7 +37,7 @@ public sealed partial class FeatureFlagsViewModel : ObservableObject
             _gate.Changed += OnGateChanged;
     }
 
-    public bool IsEnabled(string key) => _gate?.IsEnabled(key) ?? true;
+    public bool IsEnabled(string key) => _gate?.IsEnabled(key) ?? FeatureKeys.DefaultOn(key);
 
     private void OnGateChanged() => _toUiThread(Refresh);
 

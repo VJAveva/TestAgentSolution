@@ -23,12 +23,17 @@ public sealed partial class MainViewModel
         new Views.Dialogs.PipelineAssistantAdminWindow(vm) { Owner = FindOwnerWindow() }.ShowDialog();
     }
 
+    /// <summary>An assistant write reloads the WatchList from disk, which would drop unsaved tree edits.</summary>
+    internal void AttachAssistant(PipelineAssistantService assistant) => assistant.HasUnsavedEdits = () => IsDirty;
+
     /// <summary>The assistant wrote the WatchList; the file watcher reloads it, then Validate All re-checks the new tree.</summary>
     internal void RevalidateAfterNextReload(string reason) => Interlocked.Exchange(ref _revalidateAfterReload, reason);
 
+    internal string? TakeRevalidationRequest() => Interlocked.Exchange(ref _revalidateAfterReload, null);
+
     private void RevalidateIfRequested()
     {
-        if (Interlocked.Exchange(ref _revalidateAfterReload, null) is not { } reason) return;
+        if (TakeRevalidationRequest() is not { } reason) return;
         // Background runs after the Normal-priority tree rebuild the reload queued.
         Application.Current?.Dispatcher.InvokeAsync(() => RevalidateQuietly(reason), DispatcherPriority.Background);
     }

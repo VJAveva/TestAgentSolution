@@ -23,7 +23,7 @@ public class FeaturesController : ControllerBase
     {
         var gate = HttpContext.RequestServices.GetService<IFeatureGate>();
         var features = gate?.All()
-            ?? FeatureKeys.All.Select(k => new FeatureState(k, true, true, null,
+            ?? FeatureKeys.All.Select(k => new FeatureState(k, FeatureKeys.DefaultOn(k), FeatureKeys.DefaultOn(k), null,
                 FeatureKeys.Descriptions.TryGetValue(k, out var d) ? d : "",
                 FeatureKeys.DependsOn.TryGetValue(k, out var p) ? p : null)).ToList();
 
