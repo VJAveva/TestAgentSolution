@@ -1,0 +1,79 @@
+<Window x:Class="TestControllerGrpc.Views.Dialogs.PipelineAssistantAdminWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Pipeline Assistant"
+        WindowStartupLocation="CenterOwner"
+        Width="820" Height="600" MinWidth="620" MinHeight="420"
+        Background="{DynamicResource WindowBg}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Pipeline Assistant" FontSize="{StaticResource FontSize15}" FontWeight="SemiBold"
+                   Foreground="{DynamicResource TextP}" />
+
+        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Margin="0,10,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Questions per pipeline" Margin="0,0,16,2" Foreground="{DynamicResource TextS}" FontSize="{StaticResource FontSize10}" />
+                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding QuestionsPerPipeline}" Foreground="{DynamicResource TextP}" FontSize="{StaticResource FontSize10}" />
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Edits after proposal" Margin="0,0,16,2" Foreground="{DynamicResource TextS}" FontSize="{StaticResource FontSize10}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding EditsAfterProposal}" Foreground="{DynamicResource TextP}" FontSize="{StaticResource FontSize10}" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Text="First-run pass rate" Margin="0,0,16,2" Foreground="{DynamicResource TextS}" FontSize="{StaticResource FontSize10}" />
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding FirstRunPassRate}" Foreground="{DynamicResource TextP}" FontSize="{StaticResource FontSize10}" />
+                <TextBlock Grid.Row="3" Grid.Column="0" Text="Request to accepted (median)" Margin="0,0,16,2" Foreground="{DynamicResource TextS}" FontSize="{StaticResource FontSize10}" />
+                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding RequestToAccepted}" Foreground="{DynamicResource TextP}" FontSize="{StaticResource FontSize10}" />
+                <TextBlock Grid.Row="4" Grid.ColumnSpan="2" Text="{Binding Totals}" Margin="0,4,0,0" Foreground="{DynamicResource TextS}" FontSize="{StaticResource FontSize9}" />
+            </Grid>
+        </Border>
+
+        <TextBlock Grid.Row="2" Margin="0,0,0,6" TextWrapping="Wrap" FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource TextS}"
+                   Text="{Binding PromoteAfter, StringFormat=Learned words: a phrase is used without asking after {0} identical answers and never while answers disagree. Revert forgets it.}" />
+
+        <ListView Grid.Row="3" ItemsSource="{Binding Words}" AutomationProperties.Name="Learned words"
+                  Background="{DynamicResource BgCard}" Foreground="{DynamicResource TextP}" BorderBrush="{DynamicResource Bdr}">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Header="Phrase" Width="160" DisplayMemberBinding="{Binding Phrase}" />
+                    <GridViewColumn Header="Slot" Width="70" DisplayMemberBinding="{Binding Slot}" />
+                    <GridViewColumn Header="Status" Width="100" DisplayMemberBinding="{Binding Status}" />
+                    <GridViewColumn Header="Evidence" Width="300" DisplayMemberBinding="{Binding Evidence}" />
+                    <GridViewColumn Header="" Width="90">
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button Content="Revert" Style="{StaticResource SmBtn}"
+                                        AutomationProperties.Name="{Binding Phrase, StringFormat=Revert {0}}"
+                                        Command="{Binding DataContext.RevertCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                    </GridViewColumn>
+                </GridView>
+            </ListView.View>
+        </ListView>
+
+        <DockPanel Grid.Row="4" Margin="0,10,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="Refresh" Command="{Binding RefreshCommand}" Style="{StaticResource SmBtn}" Margin="0,0,6,0" />
+                <Button Content="Close" Style="{StaticResource SmBtn}" IsCancel="True" Click="OnClose" />
+            </StackPanel>
+            <TextBlock Text="{Binding Status}" VerticalAlignment="Center" TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource TextS}" />
+        </DockPanel>
+    </Grid>
+</Window>

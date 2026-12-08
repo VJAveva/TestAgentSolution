@@ -129,7 +129,7 @@ public static class PipelineBuilderFeatureExtensions
                 logger.Warn("PipelineAssistant", finding);
             logger.Info("PipelineAssistant", $"kb={kbRoot} parameters={parametersRoot} watchlist={watchList}");
 
-            return new Core.PipelineAssistant.PipelineAssistantService(
+            var service = new Core.PipelineAssistant.PipelineAssistantService(
                 kb,
                 () => monitor.CurrentConfig ?? new WatchListConfig(),
                 watchList,
@@ -137,6 +137,15 @@ public static class PipelineBuilderFeatureExtensions
                 sp.GetRequiredService<Core.PipelineAssistant.ILearnStore>(),
                 sp.GetRequiredService<IAuthorizationService>(),
                 sp.GetRequiredService<IAuditWriter>());
+
+            // first-run pass rate; SQLite write kept off the run-completion path
+            if (sp.GetService<ExecutionSessionManager>() is { } sessions)
+                sessions.SessionArchived += run => Task.Run(() =>
+                {
+                    try { service.OnRunArchived(run); }
+                    catch (Exception ex) { logger.Warn("PipelineAssistant", $"first-run record failed: {ex.Message}"); }
+                });
+            return service;
         });
 
         return services;

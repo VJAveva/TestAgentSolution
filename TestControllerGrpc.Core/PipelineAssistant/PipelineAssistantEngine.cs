@@ -34,12 +34,29 @@ public sealed record AssistantResult(
     public AssistantChangeSet? ChangeSet { get; init; }
 }
 
+/// <summary>Every answer behind one (phrase, slot, value): how often and when.</summary>
+public sealed record SynonymEvidence(string Phrase, string Slot, string Value, int Count, DateTime First, DateTime Last);
+
+/// <summary>One propose or apply: no request text, only what the metrics need.</summary>
+public sealed record ProposalRecord(long Id, DateTime At, IReadOnlyList<string> Tags, bool Accepted, int Problems, int Questions);
+
 /// <summary>What the assistant learns: words and structure only, never values, paths or secrets.</summary>
 public interface ILearnStore
 {
     void ObserveSynonym(string phrase, string slot, string value);
     IReadOnlyDictionary<string, string> Learned(string slot, int promoteAfter);
-    void Record(string request, string slotsJson, IReadOnlyList<string> tags, bool accepted, int problems);
+    void Record(string request, string slotsJson, IReadOnlyList<string> tags, bool accepted, int problems, int questions = 0);
+    IReadOnlyList<SynonymEvidence> Synonyms();
+
+    /// <summary>Forgets every answer for the phrase in that slot; returns how many were removed.</summary>
+    int Forget(string phrase, string slot);
+
+    IReadOnlyList<ProposalRecord> Proposals();
+
+    /// <summary>Keeps the first run of a pipeline the assistant added; later runs and other pipelines are ignored.</summary>
+    void RecordFirstRun(string tag, bool passed, DateTime startedLocal);
+
+    IReadOnlyDictionary<string, bool> FirstRuns();
     string? LastAcceptedSlotsJson();
 }
 
@@ -68,7 +85,10 @@ public sealed class PipelineAssistantEngine(KnowledgeBase kb, IReadOnlyList<Temp
 
         var u = Understander.Understand(text, Kb, Store, answers);
         if (u.Questions.Count > 0)
+        {
+            Store?.Record(text, "{}", [], accepted: false, problems: 0, questions: u.Questions.Count);
             return new AssistantResult(text, u.Questions, u.Confirmations, u.Notes, [], [], null);
+        }
 
         var plans = Assembler.Assemble(u, Kb);
         var problems = ProposalValidator.Validate(plans, Kb, Library, request.ParamsDir, request.WatchListPath);

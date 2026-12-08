@@ -1954,6 +1954,15 @@
                                                     <TextBlock Text="Features" FontSize="{StaticResource FontSize9}" HorizontalAlignment="Center" Margin="0,1,0,0" />
                                                 </StackPanel>
                                             </Button>
+                                            <Button Style="{StaticResource RibbonBtnMauve}" Command="{Binding OpenAssistantAdminCommand}"
+                                                    Visibility="{Binding Features.PipelineAssistant, Converter={StaticResource BoolVis}}"
+                                                    ToolTip="What the Pipeline Assistant learned, with Revert, and how its proposals do (Administrator only)"
+                                                    ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Pipeline Assistant">
+                                                <StackPanel HorizontalAlignment="Center">
+                                                    <TextBlock Style="{StaticResource RibbonIconText}" Text="&#xE8BD;" Foreground="{DynamicResource AccMauve}" />
+                                                    <TextBlock Text="Assistant" FontSize="{StaticResource FontSize9}" HorizontalAlignment="Center" Margin="0,1,0,0" />
+                                                </StackPanel>
+                                            </Button>
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>

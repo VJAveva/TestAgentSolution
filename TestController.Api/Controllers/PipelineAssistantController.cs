@@ -87,6 +87,51 @@ public partial class PipelineAssistantController : ControllerBase
         return Result(await service.UndoAsync(caller, ct), service);
     }
 
+    public sealed record ForgetBody(string? Phrase, string? Slot);
+
+    /// <summary>GET /api/pipeline-assistant/admin — learned words with their evidence, and the metrics.</summary>
+    [HttpGet("admin")]
+    public IActionResult Admin()
+    {
+        if (Service() is not { } service) return NotHosted();
+        var (words, m) = service.Admin();
+        return Ok(new
+        {
+            promoteAfter = service.Kb.Defaults.Learning.PromoteAfter,
+            words = words.Select(w => new { phrase = w.Phrase, slot = w.Slot, status = w.Status.ToString(), value = w.Value, evidence = w.Evidence }),
+            metrics = new
+            {
+                requests = m.Requests,
+                accepts = m.Accepts,
+                pipelinesAdded = m.PipelinesAdded,
+                questionsPerPipeline = m.QuestionsPerPipeline,
+                editsAfterProposal = m.EditsAfterProposal,
+                firstRunPassRate = m.FirstRunPassRate,
+                firstRunsKnown = m.FirstRunsKnown,
+                medianRequestToAcceptedSeconds = m.MedianRequestToAccepted?.TotalSeconds,
+            },
+        });
+    }
+
+    /// <summary>POST /api/pipeline-assistant/admin/forget — Revert one learned word.</summary>
+    [HttpPost("admin/forget")]
+    public async Task<IActionResult> Forget([FromBody] ForgetBody? body, CancellationToken ct)
+    {
+        if (Service() is not { } service) return NotHosted();
+        if (body?.Phrase is not { } phrase || !IsText(phrase, MaxAnswerLength) || body.Slot is not { } slot || !AnswerKey().IsMatch(slot))
+            return BadRequest(ApiErrorFactory.BadRequest("Body must be { \"phrase\": \"...\", \"slot\": \"pool\" }."));
+        if (await Caller(ct) is not { } caller) return WriteForbidden();
+
+        var outcome = await service.ForgetAsync(phrase, slot, caller, ct);
+        var result = new { status = outcome.Status.ToString(), message = Clean(outcome.Message) };
+        return outcome.Status switch
+        {
+            AssistantActionStatus.Undone => Ok(result),
+            AssistantActionStatus.Denied => StatusCode(StatusCodes.Status403Forbidden, result),
+            _ => NotFound(result),
+        };
+    }
+
     private IActionResult Result(AssistantActionOutcome outcome, PipelineAssistantService service)
     {
         var body = new

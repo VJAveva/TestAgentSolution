@@ -30,6 +30,7 @@ public sealed partial class MainViewModel
         OpenRegressionCommand.NotifyCanExecuteChanged();
         OpenReportCardCommand.NotifyCanExecuteChanged();
         OpenFeatureSettingsCommand.NotifyCanExecuteChanged();
+        OpenAssistantAdminCommand.NotifyCanExecuteChanged();
     }
 
     [RelayCommand(CanExecute = nameof(CanOpenRegression))]

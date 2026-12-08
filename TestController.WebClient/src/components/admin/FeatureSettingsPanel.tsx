@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../../lib/api';
-import { useFeatureStore, type CodeChurnRepository, type FeatureKey } from '../../stores/featureStore';
+import { useFeatureStore, useFeature, type CodeChurnRepository, type FeatureKey } from '../../stores/featureStore';
+import { useCan } from '../../hooks/useCapabilities';
+import PipelineAssistantAdminCard from './PipelineAssistantAdminCard';
 
 interface SaveResponse { saved: boolean; message: string; changes: string[] }
 
@@ -49,6 +51,8 @@ export default function FeatureSettingsPanel() {
   const [repos, setRepos] = useState<RepoRow[]>([]);
   const [status, setStatus] = useState<{ text: string; error: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
+  const assistantOn = useFeature('PipelineAssistant');
+  const canAuthor = useCan('Pipeline_Author');
 
   useEffect(() => {
     setDraft(Object.fromEntries(features.map(f => [f.key, f.configuredOn])) as Partial<Record<FeatureKey, boolean>>);
@@ -212,6 +216,8 @@ export default function FeatureSettingsPanel() {
             </span>
           )}
         </div>
+
+        {assistantOn && <PipelineAssistantAdminCard canRevert={canAuthor} />}
       </div>
     </main>
   );

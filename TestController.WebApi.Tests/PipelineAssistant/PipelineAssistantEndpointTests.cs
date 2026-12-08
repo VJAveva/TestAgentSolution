@@ -106,8 +106,41 @@ public sealed class PipelineAssistantEndpointTests : IClassFixture<TestWebAppFac
     {
         "propose" => Propose(client),
         "apply" => client.PostAsJsonAsync("/api/pipeline-assistant/apply", new { proposalId = new string('a', 32) }),
+        "admin" => client.GetAsync("/api/pipeline-assistant/admin"),
+        "forget" => client.PostAsJsonAsync("/api/pipeline-assistant/admin/forget", new { phrase = "big box", slot = "pool" }),
         _ => client.PostAsync("/api/pipeline-assistant/undo", null),
     };
+
+    // ── admin card ──────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Admin_Should_ReturnWordsAndMetrics_When_CalledByAnAuthor()
+    {
+        var response = await Call(Client(securedCapabilities: ["Pipeline_Author"]), "admin");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(JsonValueKind.Array, doc.RootElement.GetProperty("words").ValueKind);
+        Assert.Equal(0, doc.RootElement.GetProperty("metrics").GetProperty("pipelinesAdded").GetInt32());
+        Assert.True(doc.RootElement.GetProperty("promoteAfter").GetInt32() > 0);
+    }
+
+    [Fact]
+    public async Task Forget_Should_Return403_When_DefaultModeWebClient()
+    {
+        Assert.Equal(HttpStatusCode.Forbidden, (await Call(Client(), "forget")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("""{ "phrase": "big box", "slot": "Pool!" }""")]
+    [InlineData("""{ "phrase": "", "slot": "pool" }""")]
+    public async Task Forget_Should_Return400_When_TheBodyIsInvalid(string json)
+    {
+        var response = await AsWpf(Client()).PostAsync("/api/pipeline-assistant/admin/forget",
+            new StringContent(json, System.Text.Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 
     // ── permission and feature gate ─────────────────────────────────────
 
@@ -115,6 +148,8 @@ public sealed class PipelineAssistantEndpointTests : IClassFixture<TestWebAppFac
     [InlineData("propose")]
     [InlineData("apply")]
     [InlineData("undo")]
+    [InlineData("admin")]
+    [InlineData("forget")]
     public async Task Endpoint_Should_Return403_When_SecuredCallerLacksPipelineAuthor(string route)
     {
         var before = File.ReadAllText(_watchList);

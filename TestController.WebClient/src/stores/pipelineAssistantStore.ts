@@ -21,6 +21,24 @@ export interface AssistantProposalDto {
 /** POST /api/pipeline-assistant/apply and /undo */
 export interface AssistantActionDto { status: string; message: string; tags: string[]; canUndo: boolean }
 
+export interface LearnedWordDto { phrase: string; slot: string; status: 'Learned' | 'Candidate' | 'Contradicted'; value: string | null; evidence: string }
+
+/** GET /api/pipeline-assistant/admin */
+export interface AssistantAdminDto {
+  promoteAfter: number;
+  words: LearnedWordDto[];
+  metrics: {
+    requests: number;
+    accepts: number;
+    pipelinesAdded: number;
+    questionsPerPipeline: number | null;
+    editsAfterProposal: number | null;
+    firstRunPassRate: number | null;
+    firstRunsKnown: number;
+    medianRequestToAcceptedSeconds: number | null;
+  };
+}
+
 interface PipelineAssistantState {
   open: boolean;
   request: string;
@@ -39,6 +57,11 @@ interface PipelineAssistantState {
   /** Resolves true when the pipelines were added, so the caller can reload the tree and re-validate. */
   accept: () => Promise<boolean>;
   undo: () => Promise<boolean>;
+  admin: AssistantAdminDto | null;
+  adminMessage: string | null;
+  adminError: string | null;
+  loadAdmin: () => Promise<void>;
+  forget: (phrase: string, slot: string) => Promise<void>;
 }
 
 /** The action endpoints answer 409/422/404 with the same body as 200; show its message, not the HTTP text. */
@@ -96,6 +119,25 @@ export const usePipelineAssistantStore = create<PipelineAssistantState>((set, ge
       set({ busy: false, error: actionError(e, 'Undo failed') });
       return false;
     }
+  },
+  admin: null,
+  adminMessage: null,
+  adminError: null,
+  loadAdmin: async () => {
+    try {
+      set({ admin: await apiFetch<AssistantAdminDto>('/api/pipeline-assistant/admin'), adminError: null });
+    } catch (e) {
+      set({ adminError: apiErrorMessage(e, 'Could not load the Pipeline Assistant') });
+    }
+  },
+  forget: async (phrase, slot) => {
+    try {
+      const result = await post<{ status: string; message: string }>('/api/pipeline-assistant/admin/forget', { phrase, slot });
+      set({ adminMessage: result.message, adminError: null });
+    } catch (e) {
+      set({ adminError: actionError(e, 'Revert failed') });
+    }
+    await get().loadAdmin();
   },
 }));
 

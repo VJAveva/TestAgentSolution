@@ -121,6 +121,30 @@ public sealed class PipelineAssistantService(
         return new(AssistantActionStatus.Undone, $"Undone: {string.Join(", ", change.Tags)} removed; {change.Files.Count} file(s) restored from backup.", change.Tags);
     }
 
+    /// <summary>Learned words with evidence and the metrics; empty when there is no learning store.</summary>
+    public (IReadOnlyList<LearnedWord> Words, AssistantMetrics Metrics) Admin() => store is null
+        ? ([], AssistantAdmin.Metrics([], new Dictionary<string, bool>()))
+        : (AssistantAdmin.LearnedWords(store.Synonyms(), kb.Defaults.Learning.PromoteAfter),
+           AssistantAdmin.Metrics(store.Proposals(), store.FirstRuns()));
+
+    /// <summary>Revert: the phrase is no longer read as that slot until it is answered again often enough.</summary>
+    public async Task<AssistantActionOutcome> ForgetAsync(string phrase, string slot, IUserContext caller, CancellationToken ct = default)
+    {
+        if (await Deny(caller, ct) is { } denied) return denied;
+        var removed = store?.Forget(phrase, slot) ?? 0;
+        if (removed == 0)
+            return new(AssistantActionStatus.NothingToUndo, $"Nothing learned for \"{phrase}\" ({slot}).", []);
+        Audit(caller, $"{slot}:{phrase}", "pipeline-assistant-word-reverted");
+        return new(AssistantActionStatus.Undone, $"Forgot \"{phrase}\" ({slot}): {removed} answer(s) removed.", []);
+    }
+
+    /// <summary>Called when a run is archived: the first run of a pipeline the assistant added is kept for the pass rate.</summary>
+    public void OnRunArchived(ExecutionSession session)
+    {
+        if (store is null || session.IsCancellationRequested || string.IsNullOrEmpty(session.WatchItemTag)) return;
+        store.RecordFirstRun(session.WatchItemTag, session.State == SessionState.Completed, session.StartedUtc.ToLocalTime());
+    }
+
     private async Task<AssistantActionOutcome?> Deny(IUserContext caller, CancellationToken ct)
     {
         var decision = await authorization.CanAsync(caller, Permission.Pipeline_Author, resourceId: null, ct);

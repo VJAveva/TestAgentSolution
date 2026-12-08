@@ -14,7 +14,7 @@ last-verified: 2026-12-07
 - Previews the generated WatchItem and parameter config, validates tag, trigger and tokens, then writes a config file plus a WatchList **fragment**. The live WatchList is never edited and nothing runs; the user imports the fragment with the existing import option.
 - Gated by the `Pipeline_Author` permission (Administrator) and the `PipelineBuilder` feature toggle. Every create writes an audit entry (`Pipeline_Author`, resource = tag, reason `pipeline-fragment-created`).
 
-### Pipeline Assistant (in progress: Parts 1-4 of 5 done)
+### Pipeline Assistant (Parts 1-5 done)
 One sentence ("SP2026 five nodes with patch") becomes finished pipelines that Ref the Library templates and use the
 release parameter file. Design: [PipelineAssistant_KnowledgeBase.md](PipelineAssistant_KnowledgeBase.md); behaviour
 spec: [assistant-reference/pipeline_assistant.py](assistant-reference/pipeline_assistant.py) and
@@ -43,7 +43,8 @@ spec: [assistant-reference/pipeline_assistant.py](assistant-reference/pipeline_a
   re-runs it against the current files, refusing when the result differs from what was shown. Apply and Undo refuse
   while the WPF editor has unsaved changes, because the file write reloads the WatchList. Each applied or undone tag is
   audited (`Pipeline_Author`, reasons `pipeline-assistant-applied` / `pipeline-assistant-undone`).
-- Learning store `SqliteLearnStore` (`TestController.Persistence/PipelineAssistant`): tables `synonym` and `proposal`.
+- Learning store `SqliteLearnStore` (`TestController.Persistence/PipelineAssistant`): tables `synonym`, `proposal`
+  (one row per propose, question round or apply) and `first_run`.
   A word is learned after `defaults.json` `learning.promote_after` identical answers and never when answers
   contradict. It holds words, slots and tags only.
 - `pipelines/kb/*.json` is copied to the build and publish output of both hosts (`pipelines\kb`).
@@ -68,6 +69,18 @@ spec: [assistant-reference/pipeline_assistant.py](assistant-reference/pipeline_a
   - `POST /api/pipeline-assistant/apply` `{ "proposalId": "..." }` -> `status`, `message`, `tags`, `canUndo`.
     200 Applied / NothingNew, 422 Blocked (FAIL problems), 404 expired, 409 stale or editor busy.
   - `POST /api/pipeline-assistant/undo` -> 200 Undone, 409 nothing to undo or a file changed since.
+  - `GET  /api/pipeline-assistant/admin` -> `promoteAfter`, `words` (`phrase`, `slot`, `status` Learned / Candidate /
+    Contradicted, `value`, `evidence`), `metrics` (below).
+  - `POST /api/pipeline-assistant/admin/forget` `{ "phrase": "...", "slot": "pool" }` -> Revert (403 for the web
+    client in Default mode; audited as `pipeline-assistant-word-reverted`, resource `slot:phrase`).
+- Admin card. WPF: ribbon Admin > **Assistant**. Web: Admin > Features, below the switches. Learned words with their
+  evidence (each answer, how often, first and last date) and **Revert**, plus:
+  - questions per pipeline: questions asked on the way to each pipeline that was added;
+  - edits after proposal: extra proposals shown before an Accept (0 = the first one was accepted);
+  - first-run pass rate: added pipelines whose first run completed without a failed step, among those that ran;
+  - request to accepted: middle value of the time from the first propose or question to Accept.
+  The first run of each added pipeline is saved in `pipeline-assistant.db` when the run is archived (cancelled runs
+  are skipped), so the rate survives restarts and the 50-run session history.
 - WPF: tree context menu **New Pipeline…** (hidden when the `PipelineBuilder` feature is off).
 - REST (served by the controller app; the standalone WebApi forwards `/api/pipeline-builder/*` to it):
   - `GET  /api/pipeline-builder/catalog` -> targets, recipes, agents with status, problems
@@ -97,7 +110,7 @@ dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~Pip
 (10 fleet pipelines and the 12 templates they use; secret values replaced by `(fixture - not a real password)`).
 
 ## Known gaps
-- Pipeline Assistant: the learning-store Admin card (Part 5) and the optional LLM slot parser are not done. The WPF
+- Pipeline Assistant: the optional LLM slot parser is not built. The WPF
   unsaved-edits guard and the re-check after the reload are wired in `MainViewModel` without tests of their own (the
   view model is too heavy to build in a test); the window XAML has no load test. Accept writes the file and the tree
   follows through the file watcher, so the tree's own Ctrl+Z history is cleared; Undo last is the way back.
