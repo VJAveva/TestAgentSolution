@@ -54,6 +54,7 @@ public sealed record NodeMenuContext
     public bool CanAuthorPipelines { get; init; }
 
     public bool PipelineBuilderEnabled { get; init; }
+    public bool PipelineAssistantEnabled { get; init; }
     public bool GlobalVariablesEnabled { get; init; }
 
     /// <summary>Why the user cannot edit this node now (rule 4/5); null when edits are allowed.</summary>

@@ -42,6 +42,7 @@ public sealed class PipelineAssistantService(
     /// <summary>Questions, or pipelines with a proposal id when there is something to apply.</summary>
     public (string? ProposalId, AssistantResult Result) Propose(string text, IReadOnlyDictionary<string, string>? answers)
     {
+        answers = answers?.ToDictionary(a => a.Key, a => AnswerValue(a.Key, a.Value));
         var request = new AssistantRequest(text, paramsDir, watchListPath, answers);
         var result = Engine().Run(request);
         if (result.Pipelines.Count == 0) return (null, result);
@@ -56,6 +57,17 @@ public sealed class PipelineAssistantService(
         _proposals[id] = (request with { Answers = answers is null ? null : new Dictionary<string, string>(answers) }, result.Pipelines, now);
         return (id, result);
     }
+
+    /// <summary>A chip as the engine reads it: "Five Nodes (5 nodes)" is pool Five Nodes, "All releases" is every release.</summary>
+    public string AnswerValue(string questionId, string chip) => questionId switch
+    {
+        "pool" => System.Text.RegularExpressions.Regex.Replace(chip, @"\s*\(\d+ nodes?\)$", ""),
+        "release" when chip == "All releases" => string.Join("+", kb.Releases.Releases.Select(r => r.Name)),
+        _ => chip,
+    };
+
+    /// <summary>What to do about a problem: the knowledge-base text of its rule.</summary>
+    public string FixFor(string ruleId) => kb.Rules.FirstOrDefault(r => r.Id == ruleId)?.Text ?? "";
 
     public async Task<AssistantActionOutcome> ApplyAsync(string proposalId, IUserContext caller, CancellationToken ct = default)
     {

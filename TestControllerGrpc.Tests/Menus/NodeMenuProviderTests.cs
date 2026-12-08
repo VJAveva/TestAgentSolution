@@ -21,6 +21,7 @@ public class NodeMenuProviderTests
         CanToggleThisPipeline = true,
         CanAuthorPipelines = true,
         PipelineBuilderEnabled = true,
+        PipelineAssistantEnabled = true,
         GlobalVariablesEnabled = true,
         CanRetry = true,
         CalledTemplateExists = true,
@@ -36,9 +37,9 @@ public class NodeMenuProviderTests
     public static TheoryData<string, NodeMenuContext, string[]> Rows => new()
     {
         { "Root", Ctx(NodeKinds.WatchList),
-            [ValidateAll, EnableAllWatchItems, DisableAllWatchItems, AddWatchItem, NewPipeline, ImportWatchItems,
+            [ValidateAll, EnableAllWatchItems, DisableAllWatchItems, AddWatchItem, NewPipeline, DescribePipeline, ImportWatchItems,
              ExportAllWatchItems, EditWatchListXml, EditGlobalVariables] },
-        { "Root, features off", Ctx(NodeKinds.WatchList) with { PipelineBuilderEnabled = false, GlobalVariablesEnabled = false },
+        { "Root, features off", Ctx(NodeKinds.WatchList) with { PipelineBuilderEnabled = false, PipelineAssistantEnabled = false, GlobalVariablesEnabled = false },
             [ValidateAll, EnableAllWatchItems, DisableAllWatchItems, AddWatchItem, ImportWatchItems, ExportAllWatchItems, EditWatchListXml] },
         { "WatchItem", Ctx(NodeKinds.WatchItem) with { RetryFailedCount = 2 },
             [TriggerAllEvents, CheckOnly, RetryFailed, AddEvent, AddActionGroup, ExportWatchItem,
@@ -80,6 +81,16 @@ public class NodeMenuProviderTests
         var ids = NodeMenuProvider.Build(context).Select(i => i.Id).ToArray();
 
         Assert.True(expected.SequenceEqual(ids), $"{row}: expected [{string.Join(", ", expected)}] but got [{string.Join(", ", ids)}]");
+    }
+
+    [Fact]
+    public void Build_Should_DisableDescribePipelineWithTheReason_When_TheUserCannotAuthor()
+    {
+        var item = NodeMenuProvider.Build(Ctx(NodeKinds.WatchList) with { CanAuthorPipelines = false })
+            .Single(i => i.Id == DescribePipeline);
+
+        Assert.False(item.IsEnabled);
+        Assert.Equal(NodeMenuProvider.AdminOnly, item.ToolTip);
     }
 
     [Fact]

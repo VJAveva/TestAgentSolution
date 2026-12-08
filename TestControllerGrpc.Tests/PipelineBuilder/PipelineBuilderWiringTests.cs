@@ -146,7 +146,7 @@ public class PipelineBuilderWiringTests
     {
         var text = File.ReadAllText(Path.Combine(RepoRoot(), project, csproj));
 
-        foreach (var folder in new[] { @"pipelines\recipes", @"pipelines\templates" })
+        foreach (var folder in new[] { @"pipelines\recipes", @"pipelines\templates", @"pipelines\kb" })
         {
             var line = text.Split('\n').FirstOrDefault(l => l.Contains(folder, StringComparison.OrdinalIgnoreCase));
             Assert.True(line is not null, $"{csproj} does not ship {folder}.");

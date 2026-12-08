@@ -10,6 +10,7 @@ public static class NodeMenuIds
     public const string DisableAllWatchItems = "DisableAllWatchItems";
     public const string AddWatchItem = "AddWatchItem";
     public const string NewPipeline = "NewPipeline";
+    public const string DescribePipeline = "DescribePipeline";
     public const string ImportWatchItems = "ImportWatchItems";
     public const string ExportAllWatchItems = "ExportAllWatchItems";
     public const string EditWatchListXml = "EditWatchListXml";
@@ -113,7 +114,7 @@ public static class NodeMenuProvider
     /// <summary>Items that change the WatchList; shown disabled with the reason when editing is not allowed.</summary>
     public static readonly IReadOnlySet<string> EditIds = new HashSet<string>
     {
-        NodeMenuIds.AddWatchItem, NodeMenuIds.ImportWatchItems, NodeMenuIds.EditWatchListXml,
+        NodeMenuIds.AddWatchItem, NodeMenuIds.DescribePipeline, NodeMenuIds.ImportWatchItems, NodeMenuIds.EditWatchListXml,
         NodeMenuIds.AddEvent, NodeMenuIds.AddActionGroup, NodeMenuIds.AddAction, NodeMenuIds.AddRef,
         NodeMenuIds.AddInitialize, NodeMenuIds.Delete, NodeMenuIds.ExecutionType, NodeMenuIds.ExecutionSequential,
         NodeMenuIds.ExecutionParallel, NodeMenuIds.Skip, NodeMenuIds.Include, NodeMenuIds.MoveUp, NodeMenuIds.MoveDown,
@@ -239,6 +240,12 @@ public static class NodeMenuProvider
         m.Add(Item(NodeMenuIds.AddWatchItem, "Add WatchItem", NodeMenuGroup.Add));
         if (c.PipelineBuilderEnabled)
             m.Add(Item(NodeMenuIds.NewPipeline, "New Pipeline\u2026", NodeMenuGroup.Add) with
+            {
+                IsEnabled = c.CanAuthorPipelines,
+                ToolTip = c.CanAuthorPipelines ? null : AdminOnly,
+            });
+        if (c.PipelineAssistantEnabled)
+            m.Add(Item(NodeMenuIds.DescribePipeline, "Describe a Pipeline\u2026", NodeMenuGroup.Add) with
             {
                 IsEnabled = c.CanAuthorPipelines,
                 ToolTip = c.CanAuthorPipelines ? null : AdminOnly,

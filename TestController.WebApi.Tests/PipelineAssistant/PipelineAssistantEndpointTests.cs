@@ -160,6 +160,23 @@ public sealed class PipelineAssistantEndpointTests : IClassFixture<TestWebAppFac
         Assert.True(doc.RootElement.GetProperty("canApply").GetBoolean());
     }
 
+    [Fact]
+    public async Task Propose_Should_AcceptChipLabelsAsAnswersAndExplainFails_When_Called()
+    {
+        var client = AsWpf(Client());
+
+        var chips = await client.PostAsJsonAsync("/api/pipeline-assistant/propose",
+            new { request = "SP2026", answers = new Dictionary<string, string> { ["pool"] = "Sanity (5 nodes)" } });
+        var fail = await Propose(client, "SP2026R2 five nodes with patch");
+
+        using var proposed = JsonDocument.Parse(await chips.Content.ReadAsStringAsync());
+        Assert.Equal("SP2026-Five Nodes", proposed.RootElement.GetProperty("pipelines")[0].GetProperty("tag").GetString());
+        using var failed = JsonDocument.Parse(await fail.Content.ReadAsStringAsync());
+        var problem = failed.RootElement.GetProperty("problems").EnumerateArray().First(p => p.GetProperty("level").GetString() == "FAIL");
+        Assert.False(string.IsNullOrEmpty(problem.GetProperty("fix").GetString()));
+        Assert.False(failed.RootElement.GetProperty("canApply").GetBoolean());
+    }
+
     [Theory]
     [InlineData("""{ "request": "" }""")]
     [InlineData("""{ "request": "SP2026 five nodes\u0007" }""")]

@@ -59,8 +59,9 @@ public partial class PipelineAssistantController : ControllerBase
             confirmations = result.Confirmations.Select(Clean),
             notes = result.Notes.Select(Clean),
             pipelines = result.Pipelines.Select(p => new { tag = p.Tag, summary = Clean(p.Summary), xml = p.Xml }),
-            problems = result.Problems.Select(p => new { level = p.Level, rule = p.Rule, pipeline = p.Pipeline, text = Clean(p.Text) }),
+            problems = result.Problems.Select(p => new { level = p.Level, rule = p.Rule, pipeline = p.Pipeline, text = Clean(p.Text), fix = service.FixFor(p.Rule) }),
             canApply = id is not null && result.Problems.All(p => p.Level != "FAIL"),
+            canUndo = service.LastChange is not null,
         });
     }
 

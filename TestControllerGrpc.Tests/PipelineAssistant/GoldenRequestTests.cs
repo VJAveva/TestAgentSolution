@@ -351,6 +351,18 @@ public sealed class GoldenRequestTests : IDisposable
         return (new PipelineAssistantService(Kb, () => library, wl, FixedParams(), null, new Auth(allow), audit), wl, audit);
     }
 
+    [Theory]
+    [InlineData("pool", "Sanity (5 nodes)", "Sanity")]
+    [InlineData("release", "All releases", "SP2023R2SP2+SP2026R2+SP2026")]
+    [InlineData("release", "SP2026", "SP2026")]
+    [InlineData("patch_release", "None", "None")]
+    public void AnswerValue_Should_TurnTheChipIntoWhatTheEngineReads_When_AChipIsClicked(string id, string chip, string expected)
+    {
+        var (service, _, _) = Service();
+
+        Assert.Equal(expected, service.AnswerValue(id, chip));
+    }
+
     [Fact]
     public void Propose_Should_ReturnNoProposalId_When_TheAssistantAsksAQuestion()
     {

@@ -1,0 +1,164 @@
+<Window x:Class="TestControllerGrpc.Views.Dialogs.PipelineAssistantWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Describe a pipeline"
+        WindowStartupLocation="CenterOwner"
+        Width="860" Height="640" MinWidth="640" MinHeight="460"
+        Background="{DynamicResource WindowBg}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock Text="Describe the pipeline" FontSize="{StaticResource FontSize15}" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextP}" />
+            <TextBlock Text="For example: SP2026 five nodes with patch. The assistant uses the Library templates and the release parameter file."
+                       FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource TextS}" Margin="0,2,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="RequestBox" Grid.Column="0" Text="{Binding RequestText, UpdateSourceTrigger=PropertyChanged}"
+                     AutomationProperties.Name="Describe the pipeline" MaxLength="500"
+                     FontSize="{StaticResource FontSize11}" Padding="6,4" Margin="0,0,8,0"
+                     Background="{DynamicResource FieldBg}" Foreground="{DynamicResource TextP}" BorderBrush="{DynamicResource Bdr}">
+                <TextBox.InputBindings>
+                    <KeyBinding Key="Enter" Command="{Binding DescribeCommand}" />
+                </TextBox.InputBindings>
+            </TextBox>
+            <Button Grid.Column="1" Content="Propose" Command="{Binding DescribeCommand}" IsDefault="True"
+                    AutomationProperties.Name="Propose pipelines" Style="{StaticResource SmBtn}" />
+        </Grid>
+
+        <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <!-- Questions: one chip answers one question -->
+                    <ItemsControl ItemsSource="{Binding Questions}" AutomationProperties.Name="Questions">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,0,8">
+                                    <TextBlock Text="{Binding Text}" FontWeight="SemiBold" FontSize="{StaticResource FontSize11}"
+                                               Foreground="{DynamicResource TextP}" Margin="0,0,0,4" />
+                                    <ItemsControl ItemsSource="{Binding Chips}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Content="{Binding Label}" Style="{StaticResource SmBtn}" Margin="0,0,6,6"
+                                                        AutomationProperties.Name="{Binding Label}"
+                                                        Command="{Binding DataContext.AnswerCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <ItemsControl ItemsSource="{Binding Confirmations}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding StringFormat=Check: {0}}" TextWrapping="Wrap"
+                                           FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource AccPeach}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ItemsControl ItemsSource="{Binding Notes}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding StringFormat=Note: {0}}" TextWrapping="Wrap"
+                                           FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource TextS}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Proposal card: plain summary per pipeline, XML collapsed -->
+                    <ItemsControl ItemsSource="{Binding Pipelines}" AutomationProperties.Name="Proposed pipelines">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource CardBorderStyle}" Padding="10" Margin="0,6,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Tag}" FontWeight="SemiBold" FontSize="{StaticResource FontSize11}"
+                                                   Foreground="{DynamicResource TextP}" />
+                                        <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" Margin="0,2,0,4"
+                                                   FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource TextS}" />
+                                        <Expander Header="WatchItem XML (added)" IsExpanded="{Binding ShowXml}"
+                                                  Foreground="{DynamicResource TextS}" FontSize="{StaticResource FontSize10}">
+                                            <TextBox Text="{Binding Xml, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas"
+                                                     FontSize="{StaticResource FontSize10}" MaxHeight="260" TextWrapping="NoWrap"
+                                                     HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                                     AutomationProperties.Name="WatchItem XML"
+                                                     Background="{DynamicResource FieldBg}" Foreground="{DynamicResource TextP}"
+                                                     BorderBrush="{DynamicResource Bdr}" />
+                                        </Expander>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Problems found before saving; FAIL in red with the fix -->
+                    <ItemsControl ItemsSource="{Binding Problems}" Margin="0,8,0,0" AutomationProperties.Name="Problems">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,0,6">
+                                    <TextBlock TextWrapping="Wrap" FontSize="{StaticResource FontSize10}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource AccYellow}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsFail}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource AccRed}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                        <Run Text="{Binding Level, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Pipeline, Mode=OneWay}" /><Run Text=": " /><Run Text="{Binding Text, Mode=OneWay}" /><Run Text="  [" /><Run Text="{Binding Rule, Mode=OneWay}" /><Run Text="]" />
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding Fix, StringFormat=Fix: {0}}" TextWrapping="Wrap" Margin="12,1,0,0"
+                                               FontSize="{StaticResource FontSize10}" Foreground="{DynamicResource TextS}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <TextBlock Grid.Row="3" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,8,0,0"
+                   AutomationProperties.LiveSetting="Polite" FontSize="{StaticResource FontSize10}">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="{DynamicResource TextS}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding StatusIsError}" Value="True">
+                            <Setter Property="Foreground" Value="{DynamicResource AccRed}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button Content="Accept" Command="{Binding AcceptCommand}" Style="{StaticResource SmBtn}" Margin="0,0,6,0"
+                    AutomationProperties.Name="Accept and add to the WatchList" />
+            <Button Content="Edit" Command="{Binding EditCommand}" Style="{StaticResource SmBtn}" Margin="0,0,6,0"
+                    AutomationProperties.Name="Edit the description" Click="OnEdit" />
+            <Button Content="Undo last" Command="{Binding UndoCommand}" Style="{StaticResource SmBtn}" Margin="0,0,6,0"
+                    AutomationProperties.Name="Undo the last assistant change" />
+            <Button Content="Cancel" Style="{StaticResource SmBtn}" IsCancel="True" Click="OnClose"
+                    AutomationProperties.Name="Close" />
+        </StackPanel>
+    </Grid>
+</Window>

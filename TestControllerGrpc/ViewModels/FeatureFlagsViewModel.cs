@@ -17,6 +17,7 @@ public sealed partial class FeatureFlagsViewModel : ObservableObject
     [ObservableProperty] private bool _codeChurn = true;
     [ObservableProperty] private bool _impactMapping = true;
     [ObservableProperty] private bool _pipelineBuilder = true;
+    [ObservableProperty] private bool _pipelineAssistant = true;
     [ObservableProperty] private bool _globalVariables = true;
     [ObservableProperty] private bool _reports = true;
 
@@ -54,6 +55,7 @@ public sealed partial class FeatureFlagsViewModel : ObservableObject
         CodeChurn = IsEnabled(FeatureKeys.CodeChurn);
         ImpactMapping = IsEnabled(FeatureKeys.ImpactMapping);
         PipelineBuilder = IsEnabled(FeatureKeys.PipelineBuilder);
+        PipelineAssistant = IsEnabled(FeatureKeys.PipelineAssistant);
         GlobalVariables = IsEnabled(FeatureKeys.GlobalVariables);
         Reports = IsEnabled(FeatureKeys.Reports);
         AnyResultsGroup = Results || Reports;

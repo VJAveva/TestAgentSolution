@@ -21,7 +21,19 @@ public sealed class FeatureFlagsViewModelTests : IDisposable
     public void Flags_Should_AllBeOn_When_NoGate()
     {
         var vm = new FeatureFlagsViewModel(null);
-        Assert.True(vm.Results && vm.FirReport && vm.CodeChurn && vm.Reports && vm.GlobalVariables && vm.PipelineBuilder);
+        Assert.True(vm.Results && vm.FirReport && vm.CodeChurn && vm.Reports && vm.GlobalVariables && vm.PipelineBuilder && vm.PipelineAssistant);
+    }
+
+    [Fact]
+    public void PipelineAssistant_Should_BeOff_When_TheFileTurnsItOff()
+    {
+        File.WriteAllText(_file, """{ "Features": { "PipelineAssistant": false } }""");
+        using var gate = new FeatureGate(_file, watch: false);
+
+        var vm = new FeatureFlagsViewModel(gate, run => run());
+
+        Assert.False(vm.PipelineAssistant);
+        Assert.True(vm.PipelineBuilder);
     }
 
     [Fact]

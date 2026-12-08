@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { PlayCircle, XCircle, Upload, Download, RefreshCw, RotateCcw, ListChecks } from 'lucide-react';
+import { PlayCircle, XCircle, Upload, Download, RefreshCw, RotateCcw, ListChecks, MessageSquarePlus } from 'lucide-react';
 import { useWatchList } from '../../hooks/useWatchList';
 import { useExecution } from '../../hooks/useExecution';
 import { useWatchListStore } from '../../stores/watchlistStore';
@@ -9,6 +9,9 @@ import TriggerDialog from '../execution/TriggerDialog';
 import LockConflictModal from '../dialogs/LockConflictModal';
 import ValidateAllModal from './ValidateAllModal';
 import { useValidationStore } from '../../stores/validationStore';
+import PipelineAssistantModal from './PipelineAssistantModal';
+import { usePipelineAssistantStore } from '../../stores/pipelineAssistantStore';
+import { useFeature } from '../../stores/featureStore';
 import type { PipelineLockDto } from '../../stores/lockStore';
 
 export default function WatchListToolbar() {
@@ -42,6 +45,8 @@ export default function WatchListToolbar() {
   const importTitle = canImport
     ? undefined
     : 'Importing pipelines needs an Administrator in Secured mode.';
+  const assistantOn = useFeature('PipelineAssistant');
+  const showAssistant = usePipelineAssistantStore(s => s.show);
 
   // Single-run gate for the Trigger button: while the selected pipeline is locked
   // (running) NOBODY may trigger a second run — the path forward is Cancel. Also
@@ -148,6 +153,10 @@ export default function WatchListToolbar() {
       <ToolBtn icon={<RefreshCw size={14} />} label="Refresh" onClick={wrap(refresh)} disabled={busy} />
       <ToolBtn icon={<ListChecks size={14} />} label="Validate all" onClick={() => void openValidation()} disabled={validating}
                title="Check every pipeline's parameters and structure without running anything" />
+      {assistantOn && (
+        <ToolBtn icon={<MessageSquarePlus size={14} />} label="Describe" onClick={showAssistant} disabled={busy}
+                 title="Describe a pipeline in one sentence; the assistant proposes it from the Library templates" />
+      )}
 
       {showRetry && (
         <ToolBtn
@@ -178,6 +187,9 @@ export default function WatchListToolbar() {
       )}
 
       <ValidateAllModal />
+      {assistantOn && (
+        <PipelineAssistantModal canAuthor={canImport} onChanged={async () => { await refresh(); await openValidation(); }} />
+      )}
     </div>
   );
 }

@@ -637,6 +637,7 @@ public sealed partial class MainViewModel
             AddLog("Hot-reloaded");
             ApplyConfig(config);
         }
+        RevalidateIfRequested();
     }
 
     private void OnLogEntry(PipelineLogEntry e)

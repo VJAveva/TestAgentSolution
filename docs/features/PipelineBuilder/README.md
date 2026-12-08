@@ -2,7 +2,7 @@
 feature: PipelineBuilder
 status: Implemented
 owner: Vinodkumar Javvadi
-code: [TestControllerGrpc.Core/PipelineBuilder, TestControllerGrpc.Core/PipelineAssistant, TestControllerGrpc.Core/Preflight/RuleIds.cs, TestController.Persistence/PipelineAssistant, TestControllerGrpc/ViewModels/PipelineBuilder/PipelineBuilderViewModel.cs, TestControllerGrpc/Views/Dialogs/PipelineBuilderWindow.xaml, TestControllerGrpc/Services/PipelineBuilderFeatureExtensions.cs, TestController.Api/Controllers/PipelineBuilderController.cs, TestController.Api/Controllers/PipelineAssistantController.cs, TestController.WebApi/Services/PipelineBuilderForwardingMiddleware.cs, pipelines/recipes, pipelines/templates, pipelines/kb]
+code: [TestControllerGrpc.Core/PipelineBuilder, TestControllerGrpc.Core/PipelineAssistant, TestControllerGrpc.Core/Preflight/RuleIds.cs, TestController.Persistence/PipelineAssistant, TestControllerGrpc/ViewModels/PipelineBuilder/PipelineBuilderViewModel.cs, TestControllerGrpc/ViewModels/PipelineAssistant/PipelineAssistantViewModel.cs, TestControllerGrpc/Views/Dialogs/PipelineBuilderWindow.xaml, TestControllerGrpc/Views/Dialogs/PipelineAssistantWindow.xaml, TestController.WebClient/src/components/watchlist/PipelineAssistantModal.tsx, TestController.WebClient/src/stores/pipelineAssistantStore.ts, TestControllerGrpc/Services/PipelineBuilderFeatureExtensions.cs, TestController.Api/Controllers/PipelineBuilderController.cs, TestController.Api/Controllers/PipelineAssistantController.cs, TestController.WebApi/Services/PipelineBuilderForwardingMiddleware.cs, pipelines/recipes, pipelines/templates, pipelines/kb]
 tests: [TestControllerGrpc.Tests/PipelineBuilder, TestControllerGrpc.Tests/PipelineAssistant, TestControllerGrpc.Tests/Preflight/Fleet10ValidateAllTests.cs, TestController.WebApi.Tests/PipelineBuilder, TestController.WebApi.Tests/PipelineAssistant]
 last-verified: 2026-12-07
 ---
@@ -14,7 +14,7 @@ last-verified: 2026-12-07
 - Previews the generated WatchItem and parameter config, validates tag, trigger and tokens, then writes a config file plus a WatchList **fragment**. The live WatchList is never edited and nothing runs; the user imports the fragment with the existing import option.
 - Gated by the `Pipeline_Author` permission (Administrator) and the `PipelineBuilder` feature toggle. Every create writes an audit entry (`Pipeline_Author`, resource = tag, reason `pipeline-fragment-created`).
 
-### Pipeline Assistant (in progress: Parts 1-3 of 5 done)
+### Pipeline Assistant (in progress: Parts 1-4 of 5 done)
 One sentence ("SP2026 five nodes with patch") becomes finished pipelines that Ref the Library templates and use the
 release parameter file. Design: [PipelineAssistant_KnowledgeBase.md](PipelineAssistant_KnowledgeBase.md); behaviour
 spec: [assistant-reference/pipeline_assistant.py](assistant-reference/pipeline_assistant.py) and
@@ -51,12 +51,20 @@ spec: [assistant-reference/pipeline_assistant.py](assistant-reference/pipeline_a
   requests plus the 6 extra checks, against `reference/*.xml`. All pass.
 
 ## How to use
+- Pipeline Assistant, WPF: right-click the WatchList root > **Describe a Pipeline…** (hidden when the
+  `PipelineAssistant` feature is off or the knowledge base did not load; disabled without `Pipeline_Author`).
+  Web: WatchList toolbar **Describe** (Accept and Undo disabled without `Pipeline_Author`).
+  Both: type one sentence, click a chip to answer a question, read the proposal card (summary per pipeline, problems
+  in red or amber with the fix from `rules.json`, WatchItem XML collapsed), then **Accept**, **Edit** (back to the
+  sentence), **Undo last** or **Cancel**. Accept writes the change set; the WatchList then reloads and Validate All
+  re-checks it (WPF: quietly, badges in the tree; web: the Validate All window opens).
 - Pipeline Assistant REST (controller app; the standalone WebApi forwards `/api/pipeline-assistant/*` to it). Needs
   `Pipeline_Author` and the `PipelineAssistant` feature (Features.json; missing = on). Apply and Undo are refused
   (403) for the web client in Default mode, as Builder Create is.
   - `POST /api/pipeline-assistant/propose` `{ "request": "SP2026 five nodes", "answers": { "pool": "..." } }` ->
     `proposalId` (null when there are questions), questions with chips, confirmations, notes, pipelines
-    (`tag`, `summary`, `xml`), problems (`level`, `rule`, `pipeline`, `text`), `canApply`.
+    (`tag`, `summary`, `xml`), problems (`level`, `rule`, `pipeline`, `text`, `fix`), `canApply`, `canUndo`.
+    Answers may be the chip labels: `Sanity (5 nodes)` is read as pool `Sanity`, `All releases` as every release.
   - `POST /api/pipeline-assistant/apply` `{ "proposalId": "..." }` -> `status`, `message`, `tags`, `canUndo`.
     200 Applied / NothingNew, 422 Blocked (FAIL problems), 404 expired, 409 stale or editor busy.
   - `POST /api/pipeline-assistant/undo` -> 200 Undone, 409 nothing to undo or a file changed since.
@@ -89,9 +97,10 @@ dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~Pip
 (10 fleet pipelines and the 12 templates they use; secret values replaced by `(fixture - not a real password)`).
 
 ## Known gaps
-- Pipeline Assistant: the WPF and web screens (Part 4), the learning-store Admin card (Part 5) and the optional LLM
-  slot parser are not done; the API has no client yet. The WPF unsaved-edits guard is wired in `MainViewModel` but
-  has no test of its own.
+- Pipeline Assistant: the learning-store Admin card (Part 5) and the optional LLM slot parser are not done. The WPF
+  unsaved-edits guard and the re-check after the reload are wired in `MainViewModel` without tests of their own (the
+  view model is too heavy to build in a test); the window XAML has no load test. Accept writes the file and the tree
+  follows through the file watcher, so the tree's own Ctrl+Z history is cleared; Undo last is the way back.
 - Live JVGR22 WatchList differs from the reference (not changed): SmokeSanity missing in SP2023R2SP2-Five Nodes,
   SP2023R2SP2P01-Five Nodes and SP2026-Five Nodes; SP2023R2SP2-Five Nodes mail body lacks the Drop Location line;
   only SP2026P01-Five Nodes sets `PatchBuildBasePath`.
