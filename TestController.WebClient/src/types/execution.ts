@@ -20,6 +20,8 @@ export interface SessionSummary {
   patches?: string;
   /** Product build plus patches, e.g. "B1 + P01". */
   buildLabel?: string;
+  /** [_PatchBuildNumber] of a patch run (its last patch); empty for a non-patch run. */
+  patchBuildNumber?: string;
   /** Fabricated by the Demo toggle. Never counted in the real totals. */
   isDemo?: boolean;
   /** One-line "why it failed", saved when the run finished; absent when nothing failed. */

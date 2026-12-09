@@ -85,8 +85,19 @@ export function SessionCard({
           {/* Pipeline name */}
           <span className="text-text-primary">{session.watchItemTag}</span>
 
-          {/* Build number, plus patches when the run installed any */}
-          {(session.buildLabel || session.buildNumber) && (
+          {/* A patch run is listed under its patch build, with the product build beside it */}
+          {session.patchBuildNumber ? (
+            <>
+              <span className="text-[11px] font-mono text-text-muted" title={session.buildLabel}>
+                {session.patchBuildNumber}
+              </span>
+              {session.buildNumber && (
+                <span className="text-[11px] font-mono text-text-muted" title="Product build the patch was installed on">
+                  base {session.buildNumber}
+                </span>
+              )}
+            </>
+          ) : (session.buildLabel || session.buildNumber) && (
             <span className="text-[11px] font-mono text-text-muted">
               {session.buildLabel || session.buildNumber}
             </span>

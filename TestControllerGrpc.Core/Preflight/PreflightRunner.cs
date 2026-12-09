@@ -78,6 +78,7 @@ public sealed partial class PreflightRunner
         {
             WatchItemTag = request.Pipeline?.Tag ?? "",
             WatchItemPath = request.Pipeline?.Path ?? "",
+            Patch = request.Pipeline is { } pipeline ? PipelinePatchSettings.From(pipeline) : null,
         };
 
         CheckSettings(request, ctx, report);

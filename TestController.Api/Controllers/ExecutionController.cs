@@ -1518,6 +1518,7 @@ public class ExecutionController : ControllerBase
             .GetValueOrDefault("_BuildNumber", ""),
         patches = s.Patches,
         buildLabel = s.BuildLabel,
+        patchBuildNumber = s.PatchBuildNumber,
         totalActions = SnapshotExpander.CountLeafActions(s.SnapshotNodes, s.SnapshotTemplates),
         completedActions = s.ActionResults.Count,
         passedActions = s.SucceededCount,

@@ -4,7 +4,7 @@ status: Implemented
 owner: Vinodkumar Javvadi
 code: [TestControllerGrpc.Core/Preflight/PipelineValidator.cs, TestControllerGrpc.Core/Preflight/ValidateAllCli.cs, TestControllerGrpc.Core/Preflight/NodePathOwner.cs, TestControllerGrpc/App.ValidateAll.cs, TestControllerGrpc/ViewModels/MainViewModel.ValidateAll.cs, TestControllerGrpc/ViewModels/ValidateAllViewModel.cs, TestControllerGrpc/Views/Dialogs/ValidateAllWindow.xaml, TestController.Api/Controllers/PipelineValidationController.cs, TestController.WebApi/Endpoints/PipelineValidationEndpoints.cs, TestController.WebClient/src/components/watchlist/ValidateAllModal.tsx, TestController.WebClient/src/stores/validationStore.ts, deploy/Invoke-Patch.ps1]
 tests: [TestControllerGrpc.Tests/Preflight/PipelineValidatorTests.cs, TestControllerGrpc.Tests/Preflight/Fleet10ValidateAllTests.cs, TestControllerGrpc.Tests/Preflight/ValidateAllCliTests.cs, TestControllerGrpc.Tests/Ui/ValidateAllWindowTests.cs, TestControllerGrpc.Tests/Fixtures/Fleet10, TestController.WebApi.Tests/Preflight, TestController.WebClient/src/stores/validationStore.test.ts, TestController.WebClient/src/components/watchlist/ValidateAllModal.test.tsx]
-last-verified: 2026-12-03
+last-verified: 2026-12-10
 ---
 
 # Validate All Pipelines
@@ -23,6 +23,10 @@ last-verified: 2026-12-03
   the controller.
 - Release rule: the text before the first `-` of the pipeline name, minus a trailing `Pnn`, must equal `_ReleaseName`
   (case-insensitive). A name not in `<Release>[Pnn]-<description>` form gets an Info note, not a warning.
+- Patch pipelines: `[_PatchBuildNumber]` resolves to the last `_PatchBuilds` folder. With no patch set only
+  PATCH_BUILD_SET is reported (no second unresolved-token error). A hand-set value that differs gets a WARN
+  "_PatchBuildNumber set by hand (X) differs from the patch build (Y) - remove the manual value". See
+  [PatchBuild](../PatchBuild/README.md).
 
 ## How to use
 - WPF: ribbon **Validate All** (next to Check only), or right-click the WatchList root / empty tree space >

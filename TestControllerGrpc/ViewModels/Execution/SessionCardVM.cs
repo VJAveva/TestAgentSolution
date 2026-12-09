@@ -28,6 +28,9 @@ public partial class SessionCardVM : ObservableObject
     [ObservableProperty] private string _status = "Running";
     [ObservableProperty] private string _elapsed = "00:00";
     [ObservableProperty] private string _buildNumber = "";
+
+    /// <summary>Product build of a patch run, shown beside the patch build; empty otherwise.</summary>
+    [ObservableProperty] private string _baseBuildNumber = "";
     [ObservableProperty] private int _totalActions;
     [ObservableProperty] private int _completedActions;
     [ObservableProperty] private int _passedActions;
@@ -48,6 +51,17 @@ public partial class SessionCardVM : ObservableObject
 
     /// <summary>Reached a terminal state, so "Clear finished" may dismiss it from the view.</summary>
     public bool IsFinished => Status != "Running";
+
+    /// <summary>A patch run is listed under its patch build ([_PatchBuildNumber]), with the product build beside it.</summary>
+    public void SetBuild(string? buildNumber, string? patches)
+    {
+        var patch = TestControllerGrpc.Services.PatchPlan.LastOf(patches);
+        BuildNumber = patch.Length > 0 ? patch : buildNumber ?? "";
+        BaseBuildNumber = patch.Length > 0 ? buildNumber ?? "" : "";
+    }
+
+    public void SetBuild(TestControllerGrpc.Models.ExecutionSession? session)
+        => SetBuild(session?.ResolvedParameters.GetValueOrDefault(TestControllerGrpc.Models.WatchListConstants.BuildNumberKey, ""), session?.Patches);
 
     public ObservableCollection<AgentRowVM> Agents { get; } = new();
 

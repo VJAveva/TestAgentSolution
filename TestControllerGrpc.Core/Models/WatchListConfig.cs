@@ -498,6 +498,9 @@ public sealed class ExecutionSession
     public string BuildLabel => Services.PatchPlan.LabelOf(
         ResolvedParameters.GetValueOrDefault(WatchListConstants.BuildNumberKey, ""), Patches);
 
+    /// <summary>[_PatchBuildNumber] of a patch run (its last patch); empty for a non-patch run.</summary>
+    public string PatchBuildNumber => Services.PatchPlan.LastOf(Patches);
+
     /// <summary>Agents locked by this session (resolved names).</summary>
     public string[] LockedAgents { get; set; } = Array.Empty<string>();
 
@@ -793,6 +796,7 @@ public static class PatchKeys
     public const string Builds = "_PatchBuilds";
 
     // Set per pass of a RunWhen="EachPatch" step, never persisted.
+    // [_PatchBuildNumber] outside a pass = the last patch folder (ParameterResolver.TryGetParameter).
     public const string BuildNumber = "_PatchBuildNumber";
     public const string DropLocation = "_PatchDropLocation";
     public const string Setup = "_PatchSetup";

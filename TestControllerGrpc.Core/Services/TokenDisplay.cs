@@ -18,6 +18,9 @@ public enum TokenLayer
     // Appended, not inserted: the members above are ordered by precedence but their numeric values
     // are implicit, so slotting this in beside Pipeline would renumber Trigger and Run.
     GlobalBuild,
+
+    // Computed, not stored: [_PatchBuildNumber] follows _PatchBuilds.
+    PatchBuild,
 }
 
 /// <summary>One token occurrence inside a display string.</summary>
@@ -56,6 +59,7 @@ public readonly record struct DisplaySegment(string Text, TokenHit? Token)
     public static string LayerName(TokenLayer layer) => layer switch
     {
         TokenLayer.GlobalBuild => "GlobalVars",
+        TokenLayer.PatchBuild => "the patch build",
         TokenLayer.Run => "this run",
         _ => layer.ToString(),
     };

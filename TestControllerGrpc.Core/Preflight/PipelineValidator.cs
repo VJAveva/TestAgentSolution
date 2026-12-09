@@ -275,6 +275,7 @@ public sealed partial class PipelineValidator : IPipelineValidator
         // A broken parameter file is one error, not one per token it would have supplied.
         if (!sourceFailed)
             AddTokenProblems(usage, ctx, triggerKeys, problems);
+        AddManualPatchBuildNumberCheck(pipeline, ctx, problems);
         AddReleaseCheck(pipeline, ctx, problems);
         AddAgentsGroupCheck(config, pipeline, ctx, problems);
 
@@ -353,6 +354,8 @@ public sealed partial class PipelineValidator : IPipelineValidator
         {
             // One cause, one error: the engine already named this token (e.g. patch selected but no patch build).
             if (problems.Any(p => p.Message.StartsWith($"[{token}]:", StringComparison.OrdinalIgnoreCase))) continue;
+            if (token.Equals(PatchKeys.BuildNumber, StringComparison.OrdinalIgnoreCase)
+                && problems.Any(p => p.RuleId == RuleIds.PatchBuildSet)) continue;
 
             var known = ParameterResolver.TryGetParameter(ctx, token, out var value);
             var stepList = steps.ToList();
@@ -383,6 +386,18 @@ public sealed partial class PipelineValidator : IPipelineValidator
                     $"[{token}] value contains unresolved {string.Join(", ", nested.Select(n => $"[{n}]"))}{UsedBy(stepList)}",
                     stepList, $"Define {string.Join(", ", nested)} too, or replace the token inside [{token}]'s value.", token, RuleIds.TokenResolves));
         }
+    }
+
+    /// <summary>[_PatchBuildNumber] follows _PatchBuilds; a hand-set value that no longer matches it is stale.</summary>
+    private static void AddManualPatchBuildNumberCheck(WatchItemConfig pipeline, PipelineExecutionContext ctx, List<PipelineProblem> problems)
+    {
+        if (!ctx.Parameters.TryGetValue(PatchKeys.BuildNumber, out var manual) || manual.Trim().Length == 0) return;
+        if (PatchPlan.LastBuildNumber(PipelinePatchSettings.From(pipeline), ctx.Parameters) is not { } derived) return;
+        if (string.Equals(manual.Trim(), derived, StringComparison.OrdinalIgnoreCase)) return;
+
+        problems.Add(new(PreflightStatus.Warn,
+            $"{PatchKeys.BuildNumber} set by hand ({manual.Trim()}) differs from the patch build ({derived}) - remove the manual value",
+            [], $"Delete {PatchKeys.BuildNumber} from the parameter file; it follows {PatchKeys.Builds} on its own.", PatchKeys.BuildNumber));
     }
 
     private static string UsedBy(IReadOnlyList<string> steps) =>

@@ -65,8 +65,16 @@ public static class PatchPlan
     public static string BuildLabel(string buildNumber, PipelinePatchSettings? settings, IReadOnlyDictionary<string, string> parameters)
         => LabelOf(buildNumber, Describe(For(settings, parameters)));
 
+    /// <summary>Built-in <c>[_PatchBuildNumber]</c> outside a patch pass: the folder name of the last patch, or null.</summary>
+    public static string? LastBuildNumber(PipelinePatchSettings? settings, IReadOnlyDictionary<string, string> parameters)
+        => For(settings, parameters) is { Count: > 0 } passes ? passes[^1].Folder : null;
+
     /// <summary>Patch folders in install order, comma-separated; empty when there are none.</summary>
     public static string Describe(IEnumerable<PatchPass> passes) => string.Join(", ", passes.Select(p => p.Folder));
+
+    /// <summary>The last patch of a <see cref="Describe"/> list - the run's <c>[_PatchBuildNumber]</c>; empty when none.</summary>
+    public static string LastOf(string? patches)
+        => (patches ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) is { Length: > 0 } p ? p[^1] : "";
 
     /// <summary>"B1 + P01, P02", or just the build when there is no patch.</summary>
     public static string LabelOf(string buildNumber, string patches)

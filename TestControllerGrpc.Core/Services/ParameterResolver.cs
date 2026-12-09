@@ -635,6 +635,14 @@ public static partial class ParameterResolver
             return true;
         }
 
+        // a value set by hand, or the pass value inside a RunWhen step, is stored and wins above
+        if (key.Equals(PatchKeys.BuildNumber, StringComparison.OrdinalIgnoreCase)
+            && PatchPlan.LastBuildNumber(ctx.Patch, ctx.Parameters) is { } patchBuild)
+        {
+            value = patchBuild;
+            return true;
+        }
+
         value = "";
         return false;
     }
@@ -666,6 +674,7 @@ public static partial class ParameterResolver
     {
         if (string.IsNullOrEmpty(ctx.WatchItemTag))
             ctx.WatchItemTag = watchItem.Tag;
+        ctx.Patch ??= PipelinePatchSettings.From(watchItem);
 
         foreach (var init in CollectInitializeNodes(watchItem))
         {

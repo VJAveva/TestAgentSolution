@@ -117,6 +117,25 @@ describe('SessionCard failure panel', () => {
   });
 });
 
+describe('SessionCard build', () => {
+  const ok: SessionSummary = { ...session, status: 'Success', failedActions: 0, failureVerdict: null };
+
+  it('Should_ShowThePatchBuildWithTheBaseBeside_When_TheRunPatched', () => {
+    render(<SessionCard session={{ ...ok, buildNumber: 'OAK_B1', patches: 'OAK_P01, OAK_P02',
+      buildLabel: 'OAK_B1 + OAK_P01, OAK_P02', patchBuildNumber: 'OAK_P02' }} isSelected={false} onSelect={() => {}} />);
+
+    expect(screen.getByText('OAK_P02')).toBeTruthy();
+    expect(screen.getByText('base OAK_B1')).toBeTruthy();
+  });
+
+  it('Should_ShowTheProductBuild_When_TheRunDidNotPatch', () => {
+    render(<SessionCard session={{ ...ok, buildNumber: 'OAK_B1', buildLabel: 'OAK_B1' }} isSelected={false} onSelect={() => {}} />);
+
+    expect(screen.getByText('OAK_B1')).toBeTruthy();
+    expect(screen.queryByText(/^base /)).toBeNull();
+  });
+});
+
 describe('failureAnalysisStore', () => {
   it('Should_FetchOnce_When_TheRunHasNotChanged', async () => {
     await useFailureAnalysisStore.getState().load('s1', '1|2|Failed');

@@ -437,6 +437,11 @@
                                                                    FontFamily="Consolas" Foreground="{DynamicResource TextDim}"
                                                                    Margin="8,0,0,0" VerticalAlignment="Center"
                                                                    Visibility="{Binding BuildNumber, Converter={StaticResource NullToCollapsed}}"/>
+                                                        <!-- Base build of a patch run -->
+                                                        <TextBlock Text="{Binding BaseBuildNumber, StringFormat='base {0}'}" FontSize="{StaticResource FontSize10}"
+                                                                   FontFamily="Consolas" Foreground="{DynamicResource TextDim}"
+                                                                   Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="Product build the patch was installed on"
+                                                                   Visibility="{Binding BaseBuildNumber, Converter={StaticResource NullToCollapsed}}"/>
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                                         <!-- User + role badge: who triggered this pipeline -->

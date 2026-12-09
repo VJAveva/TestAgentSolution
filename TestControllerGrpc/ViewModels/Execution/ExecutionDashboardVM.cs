@@ -293,12 +293,12 @@ public partial class ExecutionDashboardVM : ObservableObject, IDisposable
                 UserRole = session?.UserRole ?? "",
                 Source = e.Source,
                 Status = "Running",
-                BuildNumber = session?.BuildLabel ?? "",
                 LockedAgentsList = session != null
                     ? string.Join(", ", session.LockedAgents)
                     : "",
                 IsExpanded = true,
             };
+            card.SetBuild(session);
 
             // Pre-populate all action pills as "Pending" from the snapshot tree
             // so the user can see the full scope of the pipeline/group being executed.
@@ -336,12 +336,12 @@ public partial class ExecutionDashboardVM : ObservableObject, IDisposable
                     UserDisplayName = session?.UserDisplayName ?? "",
                     UserRole = session?.UserRole ?? "",
                     Source = session?.Source ?? "",
-                    BuildNumber = session?.BuildLabel ?? "",
                     LockedAgentsList = session != null
                         ? string.Join(", ", session.LockedAgents)
                         : "",
                     IsExpanded = false,
                 };
+                card.SetBuild(session);
                 Sessions.Insert(0, card);
             }
 
@@ -380,12 +380,12 @@ public partial class ExecutionDashboardVM : ObservableObject, IDisposable
                     UserRole = session?.UserRole ?? "",
                     Source = session?.Source ?? "",
                     Status = "Running",
-                    BuildNumber = session?.BuildLabel ?? "",
                     LockedAgentsList = session != null
                         ? string.Join(", ", session.LockedAgents)
                         : "",
                     IsExpanded = true,
                 };
+                card.SetBuild(session);
                 Sessions.Insert(0, card);
             }
 
@@ -800,10 +800,10 @@ public partial class ExecutionDashboardVM : ObservableObject, IDisposable
             UserRole = session.UserRole,
             Source = session.Source,
             Status = "Running",
-            BuildNumber = session.BuildLabel,
             LockedAgentsList = string.Join(", ", session.LockedAgents),
             IsExpanded = true,
         };
+        card.SetBuild(session);
 
         if (session.SnapshotNodes.Count > 0)
             PopulatePendingActions(
@@ -894,13 +894,11 @@ public partial class ExecutionDashboardVM : ObservableObject, IDisposable
                 UserRole = entry.UserRole,
                 Source = entry.Source + (entry.State == nameof(SessionState.Running) ? " (Crashed)" : " (Recovered)"),
                 Status = state,
-                BuildNumber = PatchPlan.LabelOf(
-                    entry.ResolvedParameters?.GetValueOrDefault(WatchListConstants.BuildNumberKey, "") ?? "",
-                    entry.Patches ?? ""),
                 LockedAgentsList = entry.LockedAgents != null ? string.Join(", ", entry.LockedAgents) : "",
                 IsExpanded = false,
                 ProgressPercent = 100,
             };
+            card.SetBuild(entry.ResolvedParameters?.GetValueOrDefault(WatchListConstants.BuildNumberKey, ""), entry.Patches);
 
             // Populate agent rows and action pills from persisted results
             foreach (var ar in entry.ActionResults ?? [])

@@ -2,9 +2,9 @@
 feature: PatchBuild
 status: In progress
 owner: wwApps
-code: [TestControllerGrpc.Core/Models/WatchListConfig.cs, TestControllerGrpc.Core/Services/WatchListXmlParser.cs, TestControllerGrpc.Core/Services/WatchListValidator.cs, TestControllerGrpc.Core/Services/PatchPlan.cs, TestControllerGrpc.Core/Services/PipelineExecutorBase.cs, TestControllerGrpc.Core/Services/PatchBuildStore.cs, TestControllerGrpc/ViewModels/MainViewModel.PatchBuild.cs, TestControllerGrpc.Core/Preflight/PreflightRunner.Patch.cs]
-tests: [TestControllerGrpc.Tests/Services/PatchBuildXmlTests.cs, TestControllerGrpc.Tests/Services/PatchExecutionTests.cs, TestControllerGrpc.Tests/Services/PatchBuildStoreTests.cs, TestControllerGrpc.Tests/Preflight/PreflightPatchTests.cs]
-last-verified: 2026-11-20
+code: [TestControllerGrpc.Core/Models/WatchListConfig.cs, TestControllerGrpc.Core/Services/WatchListXmlParser.cs, TestControllerGrpc.Core/Services/WatchListValidator.cs, TestControllerGrpc.Core/Services/PatchPlan.cs, TestControllerGrpc.Core/Services/ParameterResolver.cs, TestControllerGrpc.Core/Services/PipelineExecutorBase.cs, TestControllerGrpc.Core/Services/PatchBuildStore.cs, TestControllerGrpc/ViewModels/MainViewModel.PatchBuild.cs, TestControllerGrpc.Core/Preflight/PreflightRunner.Patch.cs, TestControllerGrpc.Core/Preflight/PipelineValidator.cs]
+tests: [TestControllerGrpc.Tests/Services/PatchBuildXmlTests.cs, TestControllerGrpc.Tests/Services/PatchExecutionTests.cs, TestControllerGrpc.Tests/Services/PatchBuildStoreTests.cs, TestControllerGrpc.Tests/Preflight/PreflightPatchTests.cs, TestControllerGrpc.Tests/Services/PatchBuildNumberTokenTests.cs, TestControllerGrpc.Tests/ViewModels/PatchBuildNumberTreeTests.cs]
+last-verified: 2026-12-10
 ---
 
 # Patch builds on top of the product build
@@ -22,6 +22,12 @@ last-verified: 2026-11-20
   `[_PatchSetup]` (read from the folder), `[_PatchIndex]`, `[_PatchCount]`; results are labelled "Patch k/N - folder";
   a failed patch stops the later ones. Exit 3010 inside a patch step = success, note "installed - restart needed".
   `[_BuildLabel]` = build number, plus the patch list when patches are selected.
+- Built-in `[_PatchBuildNumber]` outside an `EachPatch` step (mail, smoke tests, result folders): the folder name
+  of the LAST `_PatchBuilds` entry, trailing `\` dropped. Resolved only on pipelines with `PatchEnabled`; with
+  no patch it stays unresolved and Validate All reports only PATCH_BUILD_SET. A value set by hand (pipeline
+  entry or Global) still wins, and Validate All then WARNs "_PatchBuildNumber set by hand (X) differs from the
+  patch build (Y) - remove the manual value" when they differ. Save Patch / Save Patch to All Pipelines need
+  nothing extra: the WPF tree shows the derived value (tooltip "from the patch build") and follows the patch.
 - WPF Node Properties (Part 3), pipeline: section PRODUCT BUILD (was BUILD SOURCE), then the checkbox
   "Install a patch on top of the product build". Ticked shows PATCH BUILD:
   - Patch list field (empty = `_PatchBuilds`) and patch base path: saved to the WatchList with Apply Changes.
@@ -54,6 +60,9 @@ last-verified: 2026-11-20
   recovered) and web session cards show the same label. Session API: `buildNumber` unchanged, new `patches`
   and `buildLabel`. Web Node Properties shows Install patch / Patches / patch fields on a pipeline and
   "Run" on a group or Ref (view only).
+- Run history: a patch run is listed under `[_PatchBuildNumber]` (its last patch) with "base <build>" beside it,
+  on WPF dashboard cards (live and recovered) and web session cards (`patchBuildNumber` in the session API;
+  the full label is the web tooltip).
 
 ## Config / files
 - `_PatchBuilds` in the pipeline's `pipelines[tag]` entry, GlobalVariables.json, or a trigger file.
@@ -62,10 +71,15 @@ last-verified: 2026-11-20
 
 ## How to test
 ```powershell
-dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~PatchBuildXmlTests|FullyQualifiedName~PatchExecutionTests|FullyQualifiedName~PatchBuildStoreTests|FullyQualifiedName~PreflightPatchTests|FullyQualifiedName~ConsolidatedRunEmailBuilderTests"
+dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~PatchBuildXmlTests|FullyQualifiedName~PatchExecutionTests|FullyQualifiedName~PatchBuildStoreTests|FullyQualifiedName~PreflightPatchTests|FullyQualifiedName~ConsolidatedRunEmailBuilderTests|FullyQualifiedName~PatchBuildNumber"
 ```
 
 ## Known gaps
+- Results viewer (results-share build list, WPF and web): a patch run's folder is named by `[_PatchBuildNumber]`
+  when the WatchList copies results to `TestResults\[_PatchBuildNumber]\...`, but the list has no base-build
+  column - it reads folders only, and the web host has no run history to look the base build up in.
+- The call that adds the derived token to the WPF tree (`LoadTokensFromConfig`) is not covered by a test; the
+  helper it calls is.
 - Running a RunWhen step directly (Execute group / Execute template) runs it once, without patch passes.
 - The Node Properties layout is checked only by the static UI guards, not visually.
 - A SendMail step's own Title/Body are used as written (there is no default); put `[_BuildLabel]` in them to show
