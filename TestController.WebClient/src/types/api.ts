@@ -302,7 +302,7 @@ export interface LogEntry {
 // ?? Tree node (UI-side flattened model) ?????????????????????????????
 
 export type NodeKind = 'WatchList' | 'WatchItem' | 'Event' | 'ActionGroup' | 'Action' | 'Initialize' | 'Ref' | 'TemplateList' | 'Template';
-export type NodeStatus = 'Idle' | 'Running' | 'Success' | 'Failed' | 'Skipped' | 'Cancelled';
+export type NodeStatus = 'Idle' | 'Running' | 'Success' | 'Failed' | 'Skipped' | 'Cancelled' | 'Warning';
 
 export interface TreeNode {
   id: string;

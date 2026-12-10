@@ -94,6 +94,7 @@ const statusDot: Record<string, string> = {
   Failed:    'bg-acc-red',
   Skipped:   'bg-text-muted',
   Cancelled: 'bg-acc-yellow',
+  Warning:   'bg-acc-yellow',
 };
 
 const statusTitle: Record<string, string> = {
@@ -102,6 +103,7 @@ const statusTitle: Record<string, string> = {
   Failed:    'Failed',
   Skipped:   'Skipped',
   Cancelled: 'Cancelled',
+  Warning:   'Passed with a warning',
 };
 
 /**

@@ -38,15 +38,16 @@ public sealed class SendMailDiagnosticsTests : IDisposable
     }
 
     [Fact]
-    public async Task SendMail_Should_NameTheMissingOne_When_SemicolonSeparatedAttachmentsAreGiven()
+    public async Task SendMail_Should_SendWithAWarningNamingTheMissingOne_When_SemicolonSeparatedAttachmentsAreGiven()
     {
         var present = File("results.trx", 10).FullName;
         var gone = Path.Combine(_dir, "gone.zip");
 
-        var (outcome, error) = await Run("smtp.invalid", 25, Mail($"{present} ; {gone}"));
+        var (outcome, eml) = await Send(Mail($"{present} ; {gone}"));
 
-        Assert.Equal(ActionOutcome.Failed, outcome);
-        Assert.Equal($"SendMail not sent - Attachment file not found: {gone}", error);
+        Assert.Equal(ActionOutcome.Warning, outcome);
+        Assert.Contains($"Missing files: {gone}", eml);
+        Assert.Contains("results.trx", eml); // the file that exists is still attached
     }
 
     [Fact]
@@ -162,21 +163,102 @@ public sealed class SendMailDiagnosticsTests : IDisposable
         return (sessions.GetHistory(1).Single().ActionResults.Single().Outcome, error);
     }
 
-    private static ActionConfig Mail(string? attachment = null) => new()
+    private static ActionConfig Mail(string? attachment = null, string? embed = null) => new()
     {
         Tag = "Send results", Type = ActionType.SendMail, From = "ci@corp.com", To = "team@corp.com",
-        Title = "Results", Body = "done", Attachment = attachment ?? "",
+        Title = "Results", Body = "done", Attachment = attachment ?? "", Embed = embed ?? "",
     };
 
+    /// <summary>Runs the step against a pickup folder: the outcome and the mail exactly as it went out.</summary>
+    private async Task<(ActionOutcome Outcome, string Eml)> Send(ActionConfig mail)
+    {
+        var pickup = Directory.CreateDirectory(Path.Combine(_dir, "pickup-" + Guid.NewGuid().ToString("N")[..6])).FullName;
+        var cfg = new BuildResultsConfig { SmtpServer = "unused", SmtpPort = 25 };
+        var sessions = new ExecutionSessionManager();
+        var executor = new ActionPipelineExecutor(new Mock<IAgentGrpcDispatcher>().Object, sessions, NullLogger<ActionPipelineExecutor>.Instance,
+            new TrxResultsParser(), new BuildResultsAggregator(cfg), new BuildReportHtmlGenerator(cfg), cfg)
+        {
+            CreateSmtpClient = () => new SmtpClient("unused")
+            {
+                DeliveryMethod = SmtpDeliveryMethod.SpecifiedPickupDirectory, PickupDirectoryLocation = pickup,
+            },
+        };
+
+        await executor.ExecuteSingleActionTrackedAsync("P", mail, new PipelineExecutionContext(), CancellationToken.None);
+        var eml = Directory.GetFiles(pickup, "*.eml").SingleOrDefault() is { } f ? DecodedEml(f) : "";
+        return (sessions.GetHistory(1).Single().ActionResults.Single().Outcome, eml);
+    }
+
+    /// <summary>The .eml with any base64 / quoted-printable body parts decoded, so assertions read plain text.</summary>
+    private static string DecodedEml(string path)
+    {
+        var raw = System.IO.File.ReadAllText(path);
+        var decoded = new System.Text.StringBuilder(raw);
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(raw,
+                     @"Content-Transfer-Encoding: base64\r\n(?:[^\r\n]+\r\n)*\r\n(?<b>(?:[A-Za-z0-9+/=]+\r\n)+)"))
+        {
+            try { decoded.AppendLine(System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(m.Groups["b"].Value.Replace("\r\n", "")))); }
+            catch (FormatException) { }
+        }
+        return System.Text.RegularExpressions.Regex.Replace(decoded.ToString(), "=\r\n", "");
+    }
+
     [Fact]
-    public async Task SendMail_Should_FailWithThePath_When_AnAttachmentIsMissing()
+    public async Task SendMail_Should_SendWithAWarning_When_AnAttachmentIsMissing()
     {
         var gone = Path.Combine(_dir, "gone.trx");
 
-        var (outcome, error) = await Run("smtp.invalid", 25, Mail(gone));
+        var (outcome, eml) = await Send(Mail(gone));
 
-        Assert.Equal(ActionOutcome.Failed, outcome);
-        Assert.Equal($"SendMail not sent - Attachment file not found: {gone}", error);
+        Assert.Equal(ActionOutcome.Warning, outcome);
+        Assert.Contains("done", eml);
+        Assert.Contains($"Missing files: {gone}", eml);
+    }
+
+    [Fact]
+    public async Task SendMail_Should_SendTheBody_When_TheEmbedFileIsMissing()
+    {
+        var gone = Path.Combine(_dir, "email.html");
+
+        var (outcome, eml) = await Send(Mail(embed: gone));
+
+        Assert.Equal(ActionOutcome.Warning, outcome);
+        Assert.Contains("done", eml);
+        Assert.Contains($"Missing files: {gone}", eml);
+        Assert.DoesNotContain("File to be embedded not found", eml);
+    }
+
+    [Fact]
+    public async Task SendMail_Should_Succeed_When_EveryFileExists()
+    {
+        var trx = File("results.trx", 10).FullName;
+
+        var (outcome, eml) = await Send(Mail(trx));
+
+        Assert.Equal(ActionOutcome.Success, outcome);
+        Assert.DoesNotContain("Missing files", eml);
+    }
+
+    [Fact]
+    public async Task SendMail_Should_ReportWarningToTheTree_When_AFileIsMissing()
+    {
+        var cfg = new BuildResultsConfig { SmtpServer = "unused", SmtpPort = 25 };
+        var pickup = Directory.CreateDirectory(Path.Combine(_dir, "pickup-tree")).FullName;
+        var executor = new ActionPipelineExecutor(new Mock<IAgentGrpcDispatcher>().Object, new ExecutionSessionManager(),
+            NullLogger<ActionPipelineExecutor>.Instance, new TrxResultsParser(), new BuildResultsAggregator(cfg), new BuildReportHtmlGenerator(cfg), cfg)
+        {
+            CreateSmtpClient = () => new SmtpClient("unused")
+            {
+                DeliveryMethod = SmtpDeliveryMethod.SpecifiedPickupDirectory, PickupDirectoryLocation = pickup,
+            },
+        };
+        var statuses = new List<string>();
+        executor.NodeProgress += (node, status, _) => { if (node is ActionConfig) statuses.Add(status); };
+
+        var group = new ActionGroupConfig { Tag = "Mail", Children = [Mail(Path.Combine(_dir, "gone.trx"))] };
+        await executor.ExecuteGroupTrackedAsync("P", group, new PipelineExecutionContext(), CancellationToken.None);
+
+        Assert.Equal(["Running", "Warning"], statuses);
     }
 
     [Fact]

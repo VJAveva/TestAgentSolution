@@ -1468,6 +1468,7 @@ public class ExecutionController : ControllerBase
     private static string MapActionStatus(ActionOutcome outcome) => outcome switch
     {
         ActionOutcome.Success    => "Success",
+        ActionOutcome.Warning    => "Warning",
         ActionOutcome.Failed     => "Failed",
         ActionOutcome.Terminated => "Failed",
         ActionOutcome.TimedOut   => "Failed",

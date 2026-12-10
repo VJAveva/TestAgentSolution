@@ -63,6 +63,10 @@
                             <Setter Property="Background"  Value="{DynamicResource StatusFailedBg}"/>
                             <Setter Property="BorderBrush" Value="{DynamicResource StatusFailedFg}"/>
                         </DataTrigger>
+                        <DataTrigger Binding="{Binding Status}" Value="Warning">
+                            <Setter Property="Background"  Value="{DynamicResource StatusWarningBg}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource StatusWarningFg}"/>
+                        </DataTrigger>
                     </Style.Triggers>
                 </Style>
             </Border.Style>
@@ -81,6 +85,9 @@
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding Status}" Value="Failed">
                                     <Setter Property="Foreground" Value="{DynamicResource StatusFailedFg}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Status}" Value="Warning">
+                                    <Setter Property="Foreground" Value="{DynamicResource StatusWarningFg}"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>

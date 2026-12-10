@@ -566,7 +566,7 @@ public sealed class ExecutionSession
         => _actionResults.Where(r => r.IsRetryable);
 
     public int TotalActions => _actionResults.Count;
-    public int SucceededCount => _actionResults.Count(r => r.Outcome == ActionOutcome.Success);
+    public int SucceededCount => _actionResults.Count(r => r.Outcome is ActionOutcome.Success or ActionOutcome.Warning);
     public int FailedCount => _actionResults.Count(r => r.IsRetryable);
 
     /// <summary>
@@ -748,6 +748,7 @@ public sealed class ActionExecutionResult
     public string StatusIcon => Outcome switch
     {
         ActionOutcome.Success => "✓",
+        ActionOutcome.Warning => "⚠",
         ActionOutcome.Failed => "✗",
         ActionOutcome.Terminated => "⊘",
         ActionOutcome.TimedOut => "⏱",
@@ -774,6 +775,9 @@ public enum ActionOutcome
     Terminated = 3,
     TimedOut = 4,
     Skipped = 5,
+
+    /// <summary>The step did its job but something was missing (e.g. a mail attachment). Passed, never retried.</summary>
+    Warning = 6,
 }
 
 /// <summary>
@@ -833,7 +837,7 @@ public sealed class AgentSessionSummary
     /// failures even though they are not <see cref="ActionOutcome.Failed"/>.
     /// </summary>
     public string Status => Actions.Any(a => a.IsRetryable) ? "Failed"
-        : Actions.Count > 0 && Actions.All(a => a.Outcome is ActionOutcome.Success or ActionOutcome.Skipped) ? "Success"
+        : Actions.Count > 0 && Actions.All(a => a.Outcome is ActionOutcome.Success or ActionOutcome.Skipped or ActionOutcome.Warning) ? "Success"
         : "Executing";
 
     public System.Collections.Concurrent.ConcurrentBag<ActionExecutionResult> Actions { get; set; } = new();
@@ -844,7 +848,7 @@ public sealed class AgentSessionSummary
     public IReadOnlyList<ActionExecutionResult> OrderedActions =>
         Actions.OrderBy(a => a.Sequence).ToList();
 
-    public int SucceededCount => Actions.Count(a => a.Outcome == ActionOutcome.Success);
+    public int SucceededCount => Actions.Count(a => a.Outcome is ActionOutcome.Success or ActionOutcome.Warning);
     public int FailedCount => Actions.Count(a => a.IsRetryable);
     public int SkippedCount => Actions.Count(a => a.Outcome == ActionOutcome.Skipped);
 

@@ -309,6 +309,7 @@ public static class ConsolidatedRunEmailBuilder
     private static string OutcomeLabel(ActionOutcome outcome) => outcome switch
     {
         ActionOutcome.Success => "PASS",
+        ActionOutcome.Warning => "WARN",
         ActionOutcome.Failed => "FAIL",
         ActionOutcome.Terminated => "CANCELLED",
         ActionOutcome.TimedOut => "TIMEOUT",
@@ -319,6 +320,7 @@ public static class ConsolidatedRunEmailBuilder
     private static string OutcomeColour(ActionOutcome outcome) => outcome switch
     {
         ActionOutcome.Success => PassFg,
+        ActionOutcome.Warning => EmailPalette.Warning,
         ActionOutcome.Skipped => Faint,
         ActionOutcome.Unknown => Faint,
         _ => FailFg,

@@ -51,6 +51,11 @@ public sealed class PatchBuildNumberTokenTests : IDisposable
         Assert.Equal("OAK_26.0.1_20261207.5",
             ParameterResolver.Resolve(Token, Ctx(true, "OAK_26.0.1_20261207.5", basePath: @"\\DevTFSBldoaksp\REPL\Ado\SP-Patch")));
 
+    [Fact]
+    public void DisplayLookup_Should_ResolveTheToken_When_ThePipelinePatches() =>
+        Assert.Equal("OAK_SP2023R2SP2-P01_20261209.4",
+            TokenDisplay.Resolve(Token, ParameterResolver.DisplayLookup(Ctx(true, P01))).Text);
+
     [Theory]
     [InlineData("")]
     [InlineData(" ; ")]

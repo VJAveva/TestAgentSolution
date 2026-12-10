@@ -138,7 +138,7 @@ public partial class SessionCardVM : ObservableObject
     {
         CompletedActions = Agents.Sum(a => a.CompletedCount);
         PassedActions = Agents.Sum(a =>
-            a.Actions.Count(act => act.Status == "Success"));
+            a.Actions.Count(act => act.Status is "Success" or "Warning"));
         FailedActions = Agents.Sum(a =>
             a.Actions.Count(act => act.Status == "Failed"));
         TotalActions = Math.Max(TotalActions,

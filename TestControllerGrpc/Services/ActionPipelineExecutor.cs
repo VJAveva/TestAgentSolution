@@ -43,7 +43,11 @@ public sealed class ActionPipelineExecutor : PipelineExecutorBase
         _aggregator = aggregator;
         _htmlGenerator = htmlGenerator;
         _config = config;
+        CreateSmtpClient = () => new SmtpClient(_config.SmtpServer, _config.SmtpPort) { UseDefaultCredentials = true };
     }
+
+    /// <summary>Tests swap in a pickup-folder client to see the mail exactly as it went out.</summary>
+    internal Func<SmtpClient> CreateSmtpClient { get; init; }
 
     // ?? Action execution with smart retry ??????????????????????????????
 
@@ -192,22 +196,16 @@ public sealed class ActionPipelineExecutor : PipelineExecutorBase
         }
         using var message = composed;
 
-        // A mail that silently lacks its report is worse than no mail: stop before connecting.
-        var missing = MailDiagnostics.MissingFiles(resolved.Attachment, resolved.Embed);
-        if (missing.Count > 0)
-        {
-            var reason = $"SendMail not sent - {string.Join("; ", missing)}";
-            Log("SendMail", $"\u2717 {reason}");
-            return new ActionResult(false, -1, reason);
-        }
+        // A missing report must not cost the team the mail: send what exists and say what is missing.
+        var missing = MailDiagnostics.MissingPaths(resolved.Attachment, resolved.Embed);
+        var missingNote = missing.Count == 0 ? null : $"Missing files: {string.Join("; ", missing)}";
+        if (missingNote is not null)
+            Log("SendMail", $"\u26A0 Sending anyway - {missingNote}");
 
         var attached = new List<FileInfo>();
         try
         {
-            using var smtpClient = new SmtpClient(_config.SmtpServer, _config.SmtpPort)
-            {
-                UseDefaultCredentials = true
-            };
+            using var smtpClient = CreateSmtpClient();
 
             var body = resolved.Body ?? "";
             int linkCount = 0;
@@ -271,7 +269,6 @@ public sealed class ActionPipelineExecutor : PipelineExecutorBase
                     {
                         _logger.LogWarning("SendMail: Attachment file not found: {Path}", att);
                         Log("SendMail", $"\u26A0 Attachment file not found: {att}");
-                        body += Environment.NewLine + $"Attachment file not found: {att}";
                         continue;
                     }
 
@@ -301,18 +298,19 @@ public sealed class ActionPipelineExecutor : PipelineExecutorBase
             }
 
             // ?? Embed files ? inline content into body ?????????????????
+            if (missingNote is not null)
+                body += Environment.NewLine + missingNote;
+
             if (!string.IsNullOrWhiteSpace(resolved.Embed))
             {
                 var embeddedBody = "";
-                isHtml = true;
 
                 foreach (var em in MailDiagnostics.SplitPaths(resolved.Embed))
                 {
                     if (!File.Exists(em))
                     {
                         _logger.LogWarning("SendMail: File to be embedded not found: {Path}", em);
-                        Log("SendMail", $"? Embed file not found: {em}");
-                        embeddedBody += Environment.NewLine + $"File to be embedded not found: {em}";
+                        Log("SendMail", $"\u26A0 Embed file not found: {em} - using Body");
                         continue;
                     }
 
@@ -343,6 +341,7 @@ public sealed class ActionPipelineExecutor : PipelineExecutorBase
                 // Merge embedded content into the body as HTML
                 if (!string.IsNullOrWhiteSpace(embeddedBody))
                 {
+                    isHtml = true;
                     var wrappedBody = $"<br /><div style='white-space:pre-wrap'>{body}</div>";
 
                     // If the embedded file is HTML with a </body> tag, inject before it
@@ -391,7 +390,7 @@ public sealed class ActionPipelineExecutor : PipelineExecutorBase
             Log("SendMail", $"\u2713 {sent}");
             _logger.LogInformation("SendMail {Sent}", sent);
 
-            return new ActionResult(true, 0, "");
+            return new ActionResult(true, 0, "") { Warning = missingNote };
         }
         catch (Exception ex)
         {

@@ -619,6 +619,10 @@ public static partial class ParameterResolver
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+    /// <summary>Token lookup for display, through the run's own resolver (computed tokens included).</summary>
+    public static Func<string, (string Value, TokenLayer Layer)?> DisplayLookup(PipelineExecutionContext ctx)
+        => name => TryGetParameter(ctx, name, out var v) ? (v, TokenLayer.Unknown) : null;
+
     /// <summary>A parameter value, including computed tokens that are never stored.</summary>
     public static bool TryGetParameter(PipelineExecutionContext ctx, string key, out string value)
     {
@@ -628,23 +632,35 @@ public static partial class ParameterResolver
             return true;
         }
 
-        if (key.Equals(BuildLabelKey, StringComparison.OrdinalIgnoreCase)
-            && ctx.Parameters.TryGetValue("_BuildNumber", out var build))
-        {
-            value = PatchPlan.BuildLabel(build, ctx.Patch, ctx.Parameters);
-            return true;
-        }
+        return TryGetComputed(key, k => ctx.Parameters.TryGetValue(k, out var v) ? v : null, ctx.Patch, out value);
+    }
 
-        // a value set by hand, or the pass value inside a RunWhen step, is stored and wins above
-        if (key.Equals(PatchKeys.BuildNumber, StringComparison.OrdinalIgnoreCase)
-            && PatchPlan.LastBuildNumber(ctx.Patch, ctx.Parameters) is { } patchBuild)
-        {
-            value = patchBuild;
-            return true;
-        }
-
+    /// <summary>
+    /// Computed tokens ([_BuildLabel], [_PatchBuildNumber]) from stored values. The run and the editor preview both call
+    /// this, each with its own lookup, so they cannot disagree. A stored value of the same key wins and is checked first.
+    /// </summary>
+    public static bool TryGetComputed(string key, Func<string, string?> lookup, PipelinePatchSettings? patch, out string value)
+    {
         value = "";
-        return false;
+        // Before any lookup: a lookup that itself falls back to this method would otherwise recurse.
+        var isLabel = key.Equals(BuildLabelKey, StringComparison.OrdinalIgnoreCase);
+        if (!isLabel && !key.Equals(PatchKeys.BuildNumber, StringComparison.OrdinalIgnoreCase)) return false;
+
+        var parameters = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in new[] { "_BuildNumber", patch?.BuildsField ?? PatchKeys.Builds })
+            if (lookup(name) is { } found) parameters[name] = found;
+
+        if (isLabel)
+        {
+            if (!parameters.TryGetValue("_BuildNumber", out var build)) return false;
+            value = PatchPlan.BuildLabel(build, patch, parameters);
+            return true;
+        }
+
+        // a value set by hand, or the pass value inside a RunWhen step, is stored and wins before this
+        if (PatchPlan.LastBuildNumber(patch, parameters) is not { } patchBuild) return false;
+        value = patchBuild;
+        return true;
     }
 
     /// <summary>Canonical token names and consuming fields, shared by authoring and the execution gate.</summary>

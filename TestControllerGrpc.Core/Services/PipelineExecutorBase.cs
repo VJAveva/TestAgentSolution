@@ -116,9 +116,18 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
         public string? Error;
         public DateTime? RebootSentUtc;
         public DateTime? BackOnlineUtc;
+        public string? Warning;
     }
 
     private readonly AsyncLocal<ActionOutcomeCapture?> _actionCapture = new();
+
+    /// <summary>Actions whose last tracked run ended as Warning, so the tree can show it instead of Success.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<ActionConfig, byte> _warnedActions =
+        new(ReferenceEqualityComparer.Instance);
+
+    private string FinalStatus(IActionNode node, bool success)
+        => !success ? "Failed"
+            : node is ActionConfig action && _warnedActions.TryRemove(action, out _) ? "Warning" : "Success";
 
     /// <summary>
     /// Whether a dispatcher result counts as success. Inside a patch pass, exit 3010 (installed, restart needed) is
@@ -131,6 +140,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             capture.ExitCode = result.ExitCode;
             capture.RebootSentUtc = result.RebootSentUtc;
             capture.BackOnlineUtc = result.BackOnlineUtc;
+            capture.Warning = result.Success ? result.Warning : null;
         }
         if (result.Success) return true;
         if (ctx.CurrentPatch is null || result.ExitCode != PatchPlan.RestartNeededExitCode) return false;
@@ -792,7 +802,7 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
             PublishContainerProgress(node, session, "Failed");
             return false;
         }
-        OnNodeProgress(node, success ? "Success" : "Failed");
+        OnNodeProgress(node, FinalStatus(node, success));
         PublishContainerProgress(node, session, success ? "Success" : "Failed");
         return success;
     }
@@ -944,8 +954,10 @@ public abstract class PipelineExecutorBase : IActionPipelineExecutor
                 var capture = new ActionOutcomeCapture();
                 _actionCapture.Value = capture;
                 var actionSuccess = await DispatchActionAsync(action, ctx, ct);
-                result.Outcome = actionSuccess ? ActionOutcome.Success : ActionOutcome.Failed;
-                result.Note = capture.Note;
+                result.Outcome = !actionSuccess ? ActionOutcome.Failed
+                    : capture.Warning is null ? ActionOutcome.Success : ActionOutcome.Warning;
+                result.Note = capture.Note ?? capture.Warning;
+                if (result.Outcome == ActionOutcome.Warning) _warnedActions[action] = 0;
                 result.ExitCode = capture.ExitCode;
                 result.RebootSentUtc = capture.RebootSentUtc;
                 result.BackOnlineUtc = capture.BackOnlineUtc;

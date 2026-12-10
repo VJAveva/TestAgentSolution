@@ -60,6 +60,7 @@ public partial class ActionPillVM : ObservableObject
     public string StatusIcon => Status switch
     {
         "Success" => "\u2713",
+        "Warning" => "\u26A0",
         "Failed"  => "\u2717",
         "Running" => "\u25CF",
         "Skipped" => "\u2212",

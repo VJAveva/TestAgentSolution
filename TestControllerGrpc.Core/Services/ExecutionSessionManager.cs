@@ -163,6 +163,7 @@ public sealed class ExecutionSessionManager
         ActionOutcome.Terminated => "Failed",
         ActionOutcome.TimedOut   => "Failed",
         ActionOutcome.Skipped    => "Skipped",
+        ActionOutcome.Warning    => "Warning",
         // An action that finished without a recorded outcome is not evidence of success.
         _                        => "Failed",
     };

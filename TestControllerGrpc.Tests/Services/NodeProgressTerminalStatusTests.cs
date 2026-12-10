@@ -28,10 +28,11 @@ public class NodeProgressTerminalStatusTests
         private sealed class Noop : IDisposable { public void Dispose() { } }
     }
 
-    private static readonly string[] Terminal = ["Success", "Failed", "Skipped", "Cancelled"];
+    private static readonly string[] Terminal = ["Success", "Failed", "Skipped", "Cancelled", "Warning"];
 
     [Theory]
     [InlineData(ActionOutcome.Success)]
+    [InlineData(ActionOutcome.Warning)]
     [InlineData(ActionOutcome.Failed)]
     [InlineData(ActionOutcome.Terminated)]
     [InlineData(ActionOutcome.TimedOut)]

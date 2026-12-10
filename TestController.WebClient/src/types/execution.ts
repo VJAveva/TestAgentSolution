@@ -80,7 +80,8 @@ export type ActionStatus =
   | 'Running'
   | 'Success'
   | 'Failed'
-  | 'Skipped';
+  | 'Skipped'
+  | 'Warning';
 
 export interface DashboardLogEntry {
   timestamp: string;

@@ -552,6 +552,7 @@ public partial class ExecutionDashboardVM : ObservableObject, IDisposable
     private static string MapOutcome(ActionOutcome outcome) => outcome switch
     {
         ActionOutcome.Success    => "Success",
+        ActionOutcome.Warning    => "Warning",
         ActionOutcome.Failed     => "Failed",
         ActionOutcome.Terminated => "Failed",
         ActionOutcome.TimedOut   => "Failed",
@@ -910,6 +911,7 @@ public partial class ExecutionDashboardVM : ObservableObject, IDisposable
                     actionType: ar.ActionType,
                     command: ar.Command,
                     status: ar.Outcome == nameof(ActionOutcome.Success) ? "Success"
+                        : ar.Outcome == nameof(ActionOutcome.Warning) ? "Warning"
                         : ar.Outcome == nameof(ActionOutcome.Failed) ? "Failed"
                         : ar.Outcome == nameof(ActionOutcome.Terminated) ? "Failed"
                         : ar.Outcome == nameof(ActionOutcome.TimedOut) ? "Failed"

@@ -35,6 +35,10 @@ internal static class MailDiagnostics
         return missing;
     }
 
+    /// <summary>Attachment and Embed paths that do not exist, in field order.</summary>
+    internal static List<string> MissingPaths(string? attachment, string? embed) =>
+        [.. SplitPaths(attachment).Concat(SplitPaths(embed)).Where(p => !File.Exists(p))];
+
     /// <summary>
     /// "SendMail failed via host:port: Failure sending mail. -> Unable to connect ... [SMTP status ...] (attachments: a.trx, b.zip; 3.4 MB total)".
     /// SmtpClient's top message is always "Failure sending mail."; the cause is in the inner exceptions.

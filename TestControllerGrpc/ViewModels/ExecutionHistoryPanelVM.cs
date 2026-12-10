@@ -217,6 +217,7 @@ public sealed class HistoryActionItem
     public string OutcomeIcon => Outcome switch
     {
         ActionOutcome.Success => "\u2713",
+        ActionOutcome.Warning => "\u26A0",
         ActionOutcome.Failed => "\u2717",
         ActionOutcome.Terminated => "\u2298",
         ActionOutcome.TimedOut => "\u23F1",
@@ -245,6 +246,7 @@ public sealed class LiveActionItem
     {
         "Running" => "\u25B6",
         "Success" => "\u2713",
+        "Warning" => "\u26A0",
         "Failed" => "\u2717",
         "Skipped" => "\u2014",
         _ => "\u2026"

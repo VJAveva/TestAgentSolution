@@ -2,9 +2,9 @@
 feature: PatchBuild
 status: In progress
 owner: wwApps
-code: [TestControllerGrpc.Core/Models/WatchListConfig.cs, TestControllerGrpc.Core/Services/WatchListXmlParser.cs, TestControllerGrpc.Core/Services/WatchListValidator.cs, TestControllerGrpc.Core/Services/PatchPlan.cs, TestControllerGrpc.Core/Services/ParameterResolver.cs, TestControllerGrpc.Core/Services/PipelineExecutorBase.cs, TestControllerGrpc.Core/Services/PatchBuildStore.cs, TestControllerGrpc/ViewModels/MainViewModel.PatchBuild.cs, TestControllerGrpc.Core/Preflight/PreflightRunner.Patch.cs, TestControllerGrpc.Core/Preflight/PipelineValidator.cs]
-tests: [TestControllerGrpc.Tests/Services/PatchBuildXmlTests.cs, TestControllerGrpc.Tests/Services/PatchExecutionTests.cs, TestControllerGrpc.Tests/Services/PatchBuildStoreTests.cs, TestControllerGrpc.Tests/Preflight/PreflightPatchTests.cs, TestControllerGrpc.Tests/Services/PatchBuildNumberTokenTests.cs, TestControllerGrpc.Tests/ViewModels/PatchBuildNumberTreeTests.cs]
-last-verified: 2026-12-10
+code: [TestControllerGrpc.Core/Models/WatchListConfig.cs, TestControllerGrpc.Core/Services/WatchListXmlParser.cs, TestControllerGrpc.Core/Services/WatchListValidator.cs, TestControllerGrpc.Core/Services/PatchPlan.cs, TestControllerGrpc.Core/Services/ParameterResolver.cs, TestControllerGrpc.Core/Services/PipelineExecutorBase.cs, TestControllerGrpc.Core/Services/PatchBuildStore.cs, TestControllerGrpc/ViewModels/MainViewModel.PatchBuild.cs, TestControllerGrpc.Core/Preflight/PreflightRunner.Patch.cs, TestControllerGrpc.Core/Preflight/PipelineValidator.cs, TestControllerGrpc.Core/Services/AgentWait.cs, TestControllerGrpc/Services/AgentGrpcDispatcher.cs, deploy/Set-WaitNodesLiveConfig.ps1]
+tests: [TestControllerGrpc.Tests/Services/PatchBuildXmlTests.cs, TestControllerGrpc.Tests/Services/PatchExecutionTests.cs, TestControllerGrpc.Tests/Services/PatchBuildStoreTests.cs, TestControllerGrpc.Tests/Preflight/PreflightPatchTests.cs, TestControllerGrpc.Tests/Services/PatchBuildNumberTokenTests.cs, TestControllerGrpc.Tests/ViewModels/PatchBuildNumberTreeTests.cs, TestControllerGrpc.Tests/Services/AgentWaitTests.cs]
+last-verified: 2026-12-11
 ---
 
 # Patch builds on top of the product build
@@ -27,7 +27,15 @@ last-verified: 2026-12-10
   no patch it stays unresolved and Validate All reports only PATCH_BUILD_SET. A value set by hand (pipeline
   entry or Global) still wins, and Validate All then WARNs "_PatchBuildNumber set by hand (X) differs from the
   patch build (Y) - remove the manual value" when they differ. Save Patch / Save Patch to All Pipelines need
-  nothing extra: the WPF tree shows the derived value (tooltip "from the patch build") and follows the patch.
+  nothing extra: the WPF tree and Node Properties compute it on display with the run's own resolver
+  (`ParameterResolver.TryGetComputed`), from the parameter file, GlobalVars or the values a run used, so a reload
+  never drops it (tooltip "from the patch build"). The web "Show resolved command" uses the same resolver.
+- Restart steps (`IsReboot`) succeed only after the agent has stopped answering AND answers again; a delayed
+  `shutdown /t 120` used to report "REBOOT OK" while the agent was still up (run 39abaa). Each phase waits up to
+  `RebootWaitReadySeconds`; "never went offline" and "not back" fail the step.
+- Built-in controller step `WaitForAgents [_AgentsGroup] /poll:15 /timeout:1200 /settle:300` (RunCommand, no agent):
+  waits until every agent is registered and answers a ping, then settles; fails with "Agents still offline after
+  20 min: <names>". Templates WaitWarmNodes / WaitSanityNodes run it before WarmTestPrep and SmokeSanity(Patch).
 - WPF Node Properties (Part 3), pipeline: section PRODUCT BUILD (was BUILD SOURCE), then the checkbox
   "Install a patch on top of the product build". Ticked shows PATCH BUILD:
   - Patch list field (empty = `_PatchBuilds`) and patch base path: saved to the WatchList with Apply Changes.
@@ -71,15 +79,15 @@ last-verified: 2026-12-10
 
 ## How to test
 ```powershell
-dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~PatchBuildXmlTests|FullyQualifiedName~PatchExecutionTests|FullyQualifiedName~PatchBuildStoreTests|FullyQualifiedName~PreflightPatchTests|FullyQualifiedName~ConsolidatedRunEmailBuilderTests|FullyQualifiedName~PatchBuildNumber"
+dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~PatchBuildXmlTests|FullyQualifiedName~PatchExecutionTests|FullyQualifiedName~PatchBuildStoreTests|FullyQualifiedName~PreflightPatchTests|FullyQualifiedName~ConsolidatedRunEmailBuilderTests|FullyQualifiedName~PatchBuildNumber|FullyQualifiedName~AgentWaitTests"
 ```
 
 ## Known gaps
 - Results viewer (results-share build list, WPF and web): a patch run's folder is named by `[_PatchBuildNumber]`
   when the WatchList copies results to `TestResults\[_PatchBuildNumber]\...`, but the list has no base-build
   column - it reads folders only, and the web host has no run history to look the base build up in.
-- The call that adds the derived token to the WPF tree (`LoadTokensFromConfig`) is not covered by a test; the
-  helper it calls is.
+- The call that sets each pipeline's patch settings for the WPF tree (`LoadTokensFromConfig`) is not covered by a
+  test; the lookup it feeds is.
 - Running a RunWhen step directly (Execute group / Execute template) runs it once, without patch passes.
 - The Node Properties layout is checked only by the static UI guards, not visually.
 - A SendMail step's own Title/Body are used as written (there is no default); put `[_BuildLabel]` in them to show
@@ -95,8 +103,11 @@ dotnet test TestControllerGrpc.Tests -c Release --filter "FullyQualifiedName~Pat
   controller (pre-Part 1). Order: deploy the PatchBuild build (deploy-controller skill) -> run the script without
   `-Apply` and review -> `-Apply` (refuses on an old controller or while agent locks are held; backs up to
   `C:\TestControllerService\_patchbuild_backup\<time>`) -> run pre-flight on the pipeline.
-- Part 6 adds a settle + agent check after each patch restart: the reboot wait returns while a delayed
-  `shutdown /t 90` is still pending (see BACKLOG), which would let the next patch pass start before the reboot.
+- Part 6 adds a settle + agent check after each patch restart. The reboot wait now also waits for the agent to go
+  offline, so that check is belt and braces.
+- Wait templates are added to the live WatchList by `deploy/Set-WaitNodesLiveConfig.ps1` (report only by default;
+  `-Apply` after the controller with WaitForAgents is deployed, refuses while agent locks are held, backs up to
+  `_waitnodes_backup\<time>`). Not applied yet.
 
 ## Part 6 - live change (`deploy/Set-PatchBuildLiveConfig.ps1`)
 Default is report only (writes proposed files to `%TEMP%\PatchBuildPart6`). Changes on the SP2023R2SP2 pipeline:

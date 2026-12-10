@@ -486,6 +486,12 @@ public sealed partial class TreeNodeViewModel : ObservableObject
                 StatusTooltip = "Completed successfully";
                 FailureMessage = "";
                 break;
+            case "Warning":
+                StatusSymbol = "\u26A0";  // ⚠
+                StatusColor = "#FFF9E2AF"; // Amber
+                StatusTooltip = "Completed with a warning (e.g. a mail file was missing)";
+                FailureMessage = "";
+                break;
             case var s when s is not null && s.StartsWith("Failed"):
                 StatusSymbol = "\u2716";  // ✖
                 StatusColor = "#FFF38BA8"; // Red
@@ -631,7 +637,7 @@ public sealed partial class TreeNodeViewModel : ObservableObject
             {
                 case "Failed" or "PartialFailure": hasFailed = true; break;
                 case "Running": hasRunning = true; break;
-                case "Success": hasSuccess = true; break;
+                case "Success" or "Warning": hasSuccess = true; break;
                 case "Cancelled": hasCancelled = true; break;
                 case "Skipped": hasSkipped = true; break;
                 case "NotRun": hasNotRun = true; break;
@@ -735,10 +741,16 @@ public sealed partial class TreeNodeViewModel : ObservableObject
     /// <summary>Values every pipeline inherits.</summary>
     public static Dictionary<string, string> SharedTokens => TokensFor(SharedScope);
 
+    /// <summary>Each pipeline's patch settings, so computed tokens preview exactly as the run computes them.</summary>
+    private static readonly Dictionary<string, PipelinePatchSettings> PatchSettings = new(StringComparer.OrdinalIgnoreCase);
+
+    public static void SetPatchSettings(string scope, PipelinePatchSettings settings) => PatchSettings[scope] = settings;
+
     public static void ClearTokenScopes()
     {
         TokenScopes.Clear();
         TokenLayers.Clear();
+        PatchSettings.Clear();
     }
 
     public static void ClearTokenScope(string? scope)
@@ -1014,6 +1026,13 @@ public sealed partial class TreeNodeViewModel : ObservableObject
 
         if (TryGet(SharedTokens, name, out var shared))
             return (shared, LayerFor(SharedScope, name, TokenLayer.Global));
+
+        // Same function the run uses, over the same layered values.
+        var key = name.StartsWith('_') ? name : "_" + name;
+        if (ParameterResolver.TryGetComputed(key, k => LookupToken(k, scope)?.Value,
+                PatchSettings.GetValueOrDefault(scope), out var computed))
+            return (computed, key.Equals(PatchKeys.BuildNumber, StringComparison.OrdinalIgnoreCase)
+                ? TokenLayer.PatchBuild : TokenLayer.Unknown);
 
         return null;
 

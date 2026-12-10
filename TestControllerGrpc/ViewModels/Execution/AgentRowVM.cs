@@ -52,7 +52,7 @@ public partial class AgentRowVM : ObservableObject
             // Success/Failed/Skipped, a stale "Running"/"Pending" record
             // (e.g. an out-of-order reconcile from a ConcurrentBag) must
             // not flip it back to in-progress.
-            var isTerminal = existing.Status is "Success" or "Failed" or "Skipped";
+            var isTerminal = existing.Status is "Success" or "Failed" or "Skipped" or "Warning";
             var demotion = status is "Running" or "Pending";
             if (isTerminal && demotion)
                 return;
@@ -102,7 +102,7 @@ public partial class AgentRowVM : ObservableObject
         }
 
         CompletedCount = Actions.Count(a =>
-            a.Status is "Success" or "Failed" or "Skipped");
+            a.Status is "Success" or "Failed" or "Skipped" or "Warning");
         ProgressPercent = TotalCount > 0
             ? (int)(CompletedCount * 100.0 / TotalCount) : 0;
 

@@ -6,6 +6,9 @@ public sealed record ActionResult(bool Success, int ExitCode, string ErrorMessag
     /// <summary>Set only by a reboot step: restart accepted, and agent answering again.</summary>
     public DateTime? RebootSentUtc { get; init; }
     public DateTime? BackOnlineUtc { get; init; }
+
+    /// <summary>Set when the step succeeded with something missing; the step is then reported as Warning.</summary>
+    public string? Warning { get; init; }
 }
 
 /// <summary>Log entry emitted by the action pipeline executor.</summary>

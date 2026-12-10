@@ -492,7 +492,7 @@ public partial class MonitorVM : ObservableObject
                 ActionCommand = !string.IsNullOrEmpty(e.Command) ? TruncateCommand(e.Command) : Empty;
                 ActionProgress = e.ProgressPercent.HasValue ? $"{e.ProgressPercent}%" : "Running";
             }
-            else if (e.Status is "Success" or "Failed" or "Skipped")
+            else if (e.Status is "Success" or "Failed" or "Skipped" or "Warning")
             {
                 ActionCommand = Empty;
                 ActionProgress = Empty;

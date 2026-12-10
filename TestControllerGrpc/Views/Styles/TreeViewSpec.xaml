@@ -668,6 +668,9 @@
                                 <DataTrigger Binding="{Binding ExecutionStatus}" Value="PartialFailure">
                                     <Setter Property="Visibility" Value="Visible" />
                                 </DataTrigger>
+                                <DataTrigger Binding="{Binding ExecutionStatus}" Value="Warning">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </mi:MaterialIcon.Style>

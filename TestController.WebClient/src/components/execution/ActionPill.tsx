@@ -21,6 +21,10 @@ const pillClasses: Record<string, { classes: string; icon: string }> = {
     classes: 'bg-bg-surface border-bdr text-text-muted',
     icon: '\u2212',
   },
+  Warning: {
+    classes: 'bg-acc-yellow/10 border-acc-yellow/30 text-acc-yellow',
+    icon: '\u26A0',
+  },
 };
 
 interface Props {

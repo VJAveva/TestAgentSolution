@@ -643,6 +643,7 @@ public static class ExecutionEndpoints
                 status = act.Outcome switch
                 {
                     ActionOutcome.Success => "Success",
+                    ActionOutcome.Warning => "Warning",
                     ActionOutcome.Failed => "Failed",
                     ActionOutcome.Terminated => "Failed",
                     ActionOutcome.TimedOut => "Failed",

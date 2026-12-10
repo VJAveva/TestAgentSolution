@@ -8,6 +8,7 @@ describe('toNodeStatus', () => {
     ['Failed', 'Failed'],
     ['Skipped', 'Skipped'],
     ['Cancelled', 'Cancelled'],
+    ['Warning', 'Warning'],
   ])('Should_Map_%s_To_%s', (input, expected) => {
     expect(toNodeStatus(input)).toBe(expected);
   });
@@ -34,6 +35,7 @@ describe('isTerminalNodeStatus', () => {
     expect(isTerminalNodeStatus('Failed')).toBe(true);
     expect(isTerminalNodeStatus('Skipped')).toBe(true);
     expect(isTerminalNodeStatus('Cancelled')).toBe(true);
+    expect(isTerminalNodeStatus('Warning')).toBe(true);
   });
 
   it('Should_ReportNonTerminal_When_StillInFlight', () => {

@@ -195,8 +195,7 @@ public class WatchListController : ControllerBase
 
         var ctx = new PipelineExecutionContext { WatchItemTag = watchItem.Tag };
         ParameterResolver.LoadForWatchItem(ctx, watchItem);
-        string Show(string? raw) => TokenDisplay.Resolve(raw,
-            name => ctx.Parameters.TryGetValue(name, out var v) ? (v, TokenLayer.Unknown) : null).Text;
+        string Show(string? raw) => TokenDisplay.Resolve(raw, ParameterResolver.DisplayLookup(ctx)).Text;
 
         return Ok(new { text = RunInfoText.ResolvedCommand(Show(action.AgentName), Show(action.Command), Show(action.Parameters)) });
     }

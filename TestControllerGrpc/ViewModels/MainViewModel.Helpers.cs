@@ -259,11 +259,11 @@ public sealed partial class MainViewModel
         }
 
         foreach (var wi in config.WatchItems)
+        {
+            TreeNodeViewModel.SetPatchSettings(wi.Tag, PipelinePatchSettings.From(wi));
             foreach (var ev in wi.Events)
                 LoadTokensFromChildren(ev.Children, wi.Tag, previous);
-
-        foreach (var wi in config.WatchItems)
-            AddDerivedPatchBuildNumber(wi);
+        }
 
         // Templates are deliberately NOT loaded: a template has no settings of its own, so any value
         // previewed against it would be a guess at which pipeline will run it.
@@ -306,26 +306,6 @@ public sealed partial class MainViewModel
                 RevalidateQuietly("parameter file changed");
             });
         return monitor;
-    }
-
-    /// <summary>
-    /// [_PatchBuildNumber] is computed from _PatchBuilds, not stored, so a patch pipeline's scope gets it here.
-    /// A value set by hand (pipeline or shared) wins.
-    /// </summary>
-    internal static void AddDerivedPatchBuildNumber(WatchItemConfig wi)
-    {
-        var settings = PipelinePatchSettings.From(wi);
-        if (!settings.Enabled) return;
-
-        var own = TreeNodeViewModel.TokensFor(wi.Tag);
-        if (own.ContainsKey(PatchKeys.BuildNumber) || TreeNodeViewModel.SharedTokens.ContainsKey(PatchKeys.BuildNumber)) return;
-
-        var values = new Dictionary<string, string>(TreeNodeViewModel.SharedTokens, StringComparer.OrdinalIgnoreCase);
-        foreach (var (key, value) in own) values[key] = value;
-        if (PatchPlan.LastBuildNumber(settings, values) is not { } derived) return;
-
-        TreeNodeViewModel.SetToken(wi.Tag, PatchKeys.BuildNumber, derived, TokenLayer.PatchBuild);
-        TreeNodeViewModel.SetToken(wi.Tag, PatchKeys.BuildNumber[1..], derived, TokenLayer.PatchBuild);
     }
 
     private void LoadTokensFromChildren(

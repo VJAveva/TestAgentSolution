@@ -627,13 +627,13 @@ public sealed class AgentGrpcDispatcher : IAgentGrpcDispatcher
                         $"[{agentName}] REBOOT initiated — waiting up to 5 min for agent to come back online");
                     StatusChanged?.Invoke(agentName, "Rebooting\u2026 waiting for agent");
                     rebootSent = DateTime.UtcNow;
-                    if (await WaitForAgentReady(client, agentName, TimeSpan.FromSeconds(_timeouts.RebootWaitReadySeconds), resilienceCt))
+                    notBack = await WaitForRebootAsync(client, agentName, resilienceCt);
+                    if (notBack is null)
                     {
                         backOnline = DateTime.UtcNow;
                         _appLogger.Info("Dispatch",
                             $"[{agentName}] REBOOT complete — agent back online");
                     }
-                    else notBack = NotBackMessage(agentName);
                 }
 
                 var exitCode = streamResult.ExitCode;
@@ -701,8 +701,8 @@ public sealed class AgentGrpcDispatcher : IAgentGrpcDispatcher
                     StatusChanged?.Invoke(agentName, "Rebooting (out-of-band)\u2026 waiting for agent");
                     var client = endpoint.GetClient();
                     var rebootSent = DateTime.UtcNow;
-                    if (!await WaitForAgentReady(client, agentName, TimeSpan.FromSeconds(_timeouts.RebootWaitReadySeconds), ct))
-                        return new ActionResult(false, 0, NotBackMessage(agentName)) { RebootSentUtc = rebootSent };
+                    if (await WaitForRebootAsync(client, agentName, ct) is { } notBackOob)
+                        return new ActionResult(false, 0, notBackOob) { RebootSentUtc = rebootSent };
                     _appLogger.Info("Dispatch",
                         $"[{agentName}] REBOOT complete — agent back online (out-of-band recovery)");
                     RecordSuccess(agentName);
@@ -987,13 +987,13 @@ public sealed class AgentGrpcDispatcher : IAgentGrpcDispatcher
                     $"[{agentName}] REBOOT initiated — waiting up to 5 min for agent to come back online");
                 StatusChanged?.Invoke(agentName, "Rebooting\u2026 waiting for agent");
                 rebootSent = DateTime.UtcNow;
-                if (await WaitForAgentReady(client, agentName, TimeSpan.FromSeconds(_timeouts.RebootWaitReadySeconds), ct))
+                notBack = await WaitForRebootAsync(client, agentName, ct);
+                if (notBack is null)
                 {
                     backOnline = DateTime.UtcNow;
                     _appLogger.Info("Dispatch",
                         $"[{agentName}] REBOOT complete — agent back online");
                 }
-                else notBack = NotBackMessage(agentName);
             }
 
             var exitCode = streamResult.ExitCode;
@@ -1034,8 +1034,8 @@ public sealed class AgentGrpcDispatcher : IAgentGrpcDispatcher
                 StatusChanged?.Invoke(agentName, "Rebooting (out-of-band)\u2026 waiting for agent");
                 var client = endpoint.GetClient();
                 var rebootSent = DateTime.UtcNow;
-                if (!await WaitForAgentReady(client, agentName, TimeSpan.FromSeconds(_timeouts.RebootWaitReadySeconds), ct))
-                    return new ActionResult(false, 0, NotBackMessage(agentName)) { RebootSentUtc = rebootSent };
+                if (await WaitForRebootAsync(client, agentName, ct) is { } notBackOob)
+                    return new ActionResult(false, 0, notBackOob) { RebootSentUtc = rebootSent };
                 _appLogger.Info("Dispatch",
                     $"[{agentName}] REBOOT complete — agent back online (out-of-band recovery)");
                 RecordSuccess(agentName);
@@ -1083,6 +1083,9 @@ public sealed class AgentGrpcDispatcher : IAgentGrpcDispatcher
         ActionConfig action, PipelineExecutionContext ctx, CancellationToken ct)
     {
         var resolved = ParameterResolver.ResolveAction(action, ctx);
+
+        if (AgentWait.TryParse(resolved.Command, resolved.Parameters, out var waitRequest, out var waitError))
+            return waitError is not null ? new ActionResult(false, -1, waitError) : await WaitForAgentsAsync(waitRequest!, ct);
 
         try
         {
@@ -1402,61 +1405,69 @@ public sealed class AgentGrpcDispatcher : IAgentGrpcDispatcher
         return $"Reboot issued; agent not back within {minutes} min";
     }
 
-    /// <summary>True once the agent answers after going down; false when the wait budget runs out (the reboot was still issued).</summary>
-    private async Task<bool> WaitForAgentReady(
-        TestAgentService.TestAgentServiceClient client,
-        string agentName, TimeSpan timeout, CancellationToken ct)
+    /// <summary>
+    /// Null once the agent has stopped answering AND answers again; otherwise why the restart step fails. A delayed
+    /// <c>shutdown /t 120</c> keeps the agent answering for minutes, so answering alone is not "back" (run 39abaa).
+    /// </summary>
+    private async Task<string?> WaitForRebootAsync(
+        TestAgentService.TestAgentServiceClient client, string agentName, CancellationToken ct)
     {
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cts.CancelAfter(timeout);
-        try
+        var budget = TimeSpan.FromSeconds(_timeouts.RebootWaitReadySeconds);
+        var poll = TimeSpan.FromSeconds(Math.Max(1, _timeouts.RebootRecoveryPollIntervalSeconds));
+
+        async Task<bool> Answers(CancellationToken token)
         {
-            await WaitForAgentReadyCore(client, agentName, cts.Token);
-            return !cts.IsCancellationRequested;
+            using var probe = CancellationTokenSource.CreateLinkedTokenSource(token);
+            probe.CancelAfter(TimeSpan.FromSeconds(Math.Max(1, _timeouts.PingTimeoutSeconds)));
+            try
+            {
+                await client.GetStateAsync(new Empty(), cancellationToken: probe.Token);
+                return true;
+            }
+            catch (Exception ex) when (!token.IsCancellationRequested)
+            {
+                _logger.LogDebug(ex, "Agent {Name} not answering during reboot", agentName);
+                return false;
+            }
         }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+
+        var wait = await AgentWait.WaitForRebootAsync(Answers, poll, budget, budget, Task.Delay, ct);
+        switch (wait.Outcome)
         {
-            return false;
+            case AgentWait.RebootResult.BackOnline:
+                StatusChanged?.Invoke(agentName, "Back online");
+                return null;
+            case AgentWait.RebootResult.NeverWentOffline:
+                var minutes = Math.Max(1, _timeouts.RebootWaitReadySeconds / 60);
+                _appLogger.Warn("Dispatch", $"[{agentName}] REBOOT issued but the agent never went offline within {minutes} min");
+                return $"Reboot issued; agent never went offline within {minutes} min";
+            default:
+                return NotBackMessage(agentName);
         }
     }
 
-    private async Task WaitForAgentReadyCore(
-        TestAgentService.TestAgentServiceClient client, string agentName, CancellationToken token)
+    /// <summary>
+    /// Built-in controller step <c>WaitForAgents</c>: every named agent must be registered and answer a ping; then
+    /// the step settles so services on the agents finish starting.
+    /// </summary>
+    private async Task<ActionResult> WaitForAgentsAsync(AgentWait.WaitRequest request, CancellationToken ct)
     {
-        using var cts = CancellationTokenSource.CreateLinkedTokenSource(token);
+        _appLogger.Info("Dispatch",
+            $"WaitForAgents: {string.Join(", ", request.Agents)} (poll {request.Poll.TotalSeconds:0}s, timeout {request.Timeout.TotalMinutes:0.#} min, settle {request.Settle.TotalMinutes:0.#} min)");
 
-        // Phase 1: Wait for the agent to become unreachable (reboot in progress)
-        // or transition to Ready. If after 30s the agent is still Running,
-        // it means the reboot hasn't taken effect yet — keep waiting.
-        bool sawUnreachable = false;
+        var offline = await AgentWait.WaitForAgentsAsync(request,
+            async (name, token) => _agents.ContainsKey(name) && await PingAsync(name, token),
+            Task.Delay, ct);
 
-        while (!cts.Token.IsCancellationRequested)
+        if (offline.Count == 0)
         {
-            await Task.Delay(_timeouts.RebootRecoveryPollIntervalSeconds * 1000, cts.Token);
-            try
-            {
-                var reply = await client.GetStateAsync(new Empty(), cancellationToken: cts.Token);
-                if (reply.State == AgentState.Ready)
-                {
-                    // Agent is Ready — either it rebooted quickly or came back
-                    StatusChanged?.Invoke(agentName, "Back online");
-                    return;
-                }
-                // Agent still Running — only treat as "back" if we saw it go down first
-                if (reply.State == AgentState.Running && sawUnreachable)
-                {
-                    StatusChanged?.Invoke(agentName, "Back online");
-                    return;
-                }
-                // Still Running without having gone down — reboot hasn't kicked in yet
-            }
-            catch (Exception ex)
-            {
-                // Agent unreachable — reboot is in progress
-                sawUnreachable = true;
-                _logger.LogDebug(ex, "Agent {Name} still rebooting", agentName);
-            }
+            _appLogger.Info("Dispatch", $"WaitForAgents: all {request.Agents.Count} agent(s) online");
+            return new ActionResult(true, 0, "");
         }
+
+        var message = AgentWait.OfflineMessage(request, offline);
+        _appLogger.Error("Dispatch", $"WaitForAgents: {message}");
+        return new ActionResult(false, 1, message);
     }
 
     /// <summary>

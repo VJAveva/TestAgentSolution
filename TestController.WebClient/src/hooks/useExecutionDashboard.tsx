@@ -265,7 +265,8 @@ export function reducer(state: ExecutionDashboardState, action: Action): Executi
           } else if (actionIdx >= 0) {
             // Never downgrade a terminal status (matches WPF AgentRowVM logic)
             const currentStatus = agent.actions[actionIdx].status;
-            const isTerminal = currentStatus === 'Success' || currentStatus === 'Failed' || currentStatus === 'Skipped';
+            const isTerminal = currentStatus === 'Success' || currentStatus === 'Failed' || currentStatus === 'Skipped'
+              || currentStatus === 'Warning';
             const isDemotion = actionStatus === 'Running' || actionStatus === 'Pending';
             if (!(isTerminal && isDemotion)) {
               agent.actions = [...agent.actions];
@@ -281,7 +282,7 @@ export function reducer(state: ExecutionDashboardState, action: Action): Executi
 
           // Update agent counters
           agent.completedCount = agent.actions
-            .filter(a => a.status === 'Success' || a.status === 'Failed').length;
+            .filter(a => a.status === 'Success' || a.status === 'Failed' || a.status === 'Warning').length;
           agent.totalCount = Math.max(agent.totalCount, agent.actions.length);
           agent.progressPercent = agent.totalCount > 0
             ? Math.round(agent.completedCount / agent.totalCount * 100)
@@ -308,7 +309,7 @@ export function reducer(state: ExecutionDashboardState, action: Action): Executi
           .reduce((sum, a) => sum + a.completedCount, 0);
         session.passedActions = session.agents
           .reduce((sum, a) =>
-            sum + a.actions.filter(act => act.status === 'Success').length, 0);
+            sum + a.actions.filter(act => act.status === 'Success' || act.status === 'Warning').length, 0);
         session.failedActions = session.agents
           .reduce((sum, a) =>
             sum + a.actions.filter(act => act.status === 'Failed').length, 0);
