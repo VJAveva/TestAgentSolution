@@ -3,8 +3,8 @@ feature: PreFlightCheck
 status: Implemented
 owner: Vinodkumar Javvadi
 code: [TestControllerGrpc.Core/Preflight, TestController.Api/Controllers/PreflightController.cs, TestController.WebApi/Endpoints/PreflightEndpoints.cs, TestControllerGrpc/Views/Dialogs/PreflightDialog.xaml, TestControllerGrpc/ViewModels/MainViewModel.Preflight.cs, TestControllerGrpc/ViewModels/ParameterEntryViewModel.cs]
-tests: [TestControllerGrpc.Tests/Preflight, TestControllerGrpc.Tests/Preflight/PreflightPathTokenTests.cs, TestControllerGrpc.Tests/ViewModels/PreflightDialogViewModelTests.cs, TestControllerGrpc.Tests/Features/FeatureUsagePreflightTests.cs, TestControllerGrpc.Tests/ViewModels/ParameterSecretMaskingTests.cs]
-last-verified: 2026-12-03
+tests: [TestControllerGrpc.Tests/Preflight, TestControllerGrpc.Tests/Preflight/PreflightPathTokenTests.cs, TestControllerGrpc.Tests/ViewModels/PreflightDialogViewModelTests.cs, TestControllerGrpc.Tests/Features/FeatureUsagePreflightTests.cs, TestControllerGrpc.Tests/ViewModels/ParameterSecretMaskingTests.cs, TestController.WebClient/src/components/watchlist/PreflightButton.test.tsx]
+last-verified: 2026-12-12
 ---
 
 # Pre-flight check
@@ -42,6 +42,8 @@ last-verified: 2026-12-03
 ## How to use
 - WPF: run a pipeline or node; the pre-flight dialog opens when there is anything to report.
 - REST: `POST /api/preflight/{tag}`.
+- Web: "Check only" on a pipeline row opens the report as a full-screen dialog. It is rendered into `document.body`
+  (portal): inside the tree's transformed virtual row it was pinned to the row and drew over the pipelines below.
 
 ## Config / files
 - Reads the pipeline's layered `*-pipeline-config.json` (global, profiles, pipelines) and `GlobalVariables.json`.

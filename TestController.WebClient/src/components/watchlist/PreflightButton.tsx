@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { apiFetch } from '../../lib/api';
 
 /** One finding from the controller's pre-flight check. */
@@ -101,7 +102,8 @@ export function PreflightReportModal({
       .sort((a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status]),
   })).filter(g => g.checks.length > 0);
 
-  return (
+  // Portal: the button sits in a transformed virtual row, which would pin position:fixed to that row.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
       onClick={onClose}
@@ -155,6 +157,7 @@ export function PreflightReportModal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
